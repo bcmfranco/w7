@@ -914,6 +914,12 @@
             font-size: clamp(1.2rem, 5vh, 1rem);
             line-height: 1.2;
             border: 1px solid #f5f5f5;
+            border-left: 3px solid transparent;
+        }
+
+        .team-cell-midfielder,
+        .team-cell-goalkeeper {
+            border-left-color: var(--accent);
         }
 
         .team-column-title {
@@ -1132,10 +1138,51 @@
             color: var(--muted);
         }
 
-        .wizard-team-list,
         .wizard-kit-list {
             display: grid;
             gap: 12px;
+        }
+
+        .wizard-team-selection {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .wizard-team-slot {
+            min-width: 0;
+            padding: 10px 12px;
+            background: #f0f2ec;
+            color: var(--muted);
+        }
+
+        .wizard-team-slot strong {
+            display: block;
+            margin-top: 4px;
+            color: var(--ink);
+            font-weight: 400;
+            overflow-wrap: anywhere;
+        }
+
+        .wizard-team-list {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-rows: repeat(4, minmax(64px, auto));
+            gap: 8px;
+        }
+
+        .wizard-team-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .wizard-team-page-label {
+            color: var(--muted);
+            font-size: 0.9rem;
         }
 
         .wizard-team-card,
@@ -1145,9 +1192,15 @@
         }
 
         .wizard-team-card.wizard-choice {
-            width: 100%;
-            padding: clamp(14px, 2.5vw, 24px);
-            text-align: left;
+            min-width: 0;
+            padding: 8px 4px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .wizard-team-card.wizard-choice:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .wizard-team-card h3,
@@ -1157,7 +1210,6 @@
             font-weight: 400;
         }
 
-        .wizard-team-actions,
         .wizard-kit-options {
             display: flex;
             flex-wrap: wrap;
@@ -1259,11 +1311,23 @@
                 padding: 14px;
             }
 
-            .wizard-choice,
             .wizard-kit-option {
                 flex: 1 1 120px;
                 justify-content: center;
                 padding: 10px;
+            }
+
+            .wizard-team-selection {
+                gap: 8px;
+            }
+
+            .wizard-team-list {
+                gap: 5px;
+                grid-template-rows: repeat(4, minmax(56px, auto));
+            }
+
+            .wizard-team-card.wizard-choice {
+                font-size: 0.82rem;
             }
         }
     </style>
@@ -1336,7 +1400,7 @@
     <script src="teams.js"></script>
     <script>
         var teams = window.gameTeams;
-        if (!Array.isArray(teams) || teams.length !== 2 || teams.some(function(team) {
+        if (!Array.isArray(teams) || teams.length < 2 || teams.some(function(team) {
             return !team || !team.id || !team.name || !Array.isArray(team.lineup) || !team.lineup.length ||
                 !team.jersey || ["home-kit", "away-kit"].some(function(kitName) {
                     return !Array.isArray(team.jersey[kitName]) || team.jersey[kitName].length !== 2 ||
@@ -1347,14 +1411,20 @@
                 team.lineup.some(function(player) {
                     return !player || !player.key || !player.name || !player.position;
                 });
-        }) || teams[0].id === teams[1].id) {
-            throw new Error("teams.js debe definir dos equipos válidos, con alineación y camisetas local/visitante con colores hexadecimales.");
+        }) || teams.some(function(team, index) {
+            return teams.slice(index + 1).some(function(otherTeam) {
+                return team.id === otherTeam.id;
+            });
+        })) {
+            throw new Error("teams.js debe definir al menos dos equipos válidos, con identificadores únicos, alineación y camisetas local/visitante con colores hexadecimales.");
         }
 
         var homeTeam = teams[0];
         var awayTeam = teams[1];
         var selectedTeamIds = [];
         var selectedKitTypes = {};
+        var teamGridPage = 0;
+        var teamsPerPage = 24;
         var wizardStep = 1;
         var wizardContent = document.getElementById("wizard-step-content");
         var wizardSubtitle = document.getElementById("pre-match-subtitle");
@@ -1389,16 +1459,42 @@
             list.className = wizardStep === 1 ? "wizard-team-list" : "wizard-kit-list";
 
             if (wizardStep === 1) {
-                teams.forEach(function(team) {
+                var selection = document.createElement("div");
+                selection.className = "wizard-team-selection";
+                [
+                    { label: "Local", teamId: selectedTeamIds[0] },
+                    { label: "Visitante", teamId: selectedTeamIds[1] }
+                ].forEach(function(side) {
+                    var slot = document.createElement("div");
+                    slot.className = "wizard-team-slot";
+                    slot.textContent = side.label;
+                    var teamName = document.createElement("strong");
+                    var selectedTeam = teams.find(function(team) {
+                        return team.id === side.teamId;
+                    });
+                    teamName.textContent = selectedTeam ? selectedTeam.name : "Elegir equipo";
+                    slot.appendChild(teamName);
+                    selection.appendChild(slot);
+                });
+                wizardContent.appendChild(selection);
+
+                var pageCount = Math.ceil(teams.length / teamsPerPage);
+                var pageStart = teamGridPage * teamsPerPage;
+                teams.slice(pageStart, pageStart + teamsPerPage).forEach(function(team) {
                     var card = document.createElement("button");
                     card.type = "button";
                     card.className = "wizard-team-card";
                     card.classList.add("wizard-choice");
                     card.textContent = team.name;
-                    card.setAttribute("aria-pressed", selectedTeamIds.indexOf(team.id) !== -1 ? "true" : "false");
+                    var isSelected = selectedTeamIds.indexOf(team.id) !== -1;
+                    card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+                    card.disabled = selectedTeamIds.length === 2 && !isSelected;
                     card.addEventListener("click", function() {
                         var selectedIndex = selectedTeamIds.indexOf(team.id);
                         if (selectedIndex === -1) {
+                            if (selectedTeamIds.length === 2) {
+                                return;
+                            }
                             selectedTeamIds.push(team.id);
                         } else {
                             selectedTeamIds.splice(selectedIndex, 1);
@@ -1408,8 +1504,37 @@
                     });
                     list.appendChild(card);
                 });
+                wizardContent.appendChild(list);
+
+                var pagination = document.createElement("div");
+                pagination.className = "wizard-team-pagination";
+                var previousPageButton = document.createElement("button");
+                previousPageButton.type = "button";
+                previousPageButton.className = "wizard-nav-button";
+                previousPageButton.textContent = "← Anterior";
+                previousPageButton.setAttribute("aria-label", "Página anterior de equipos");
+                previousPageButton.addEventListener("click", function() {
+                    teamGridPage = (teamGridPage - 1 + pageCount) % pageCount;
+                    renderPreMatchWizard();
+                });
+                var pageLabel = document.createElement("span");
+                pageLabel.className = "wizard-team-page-label";
+                pageLabel.textContent = "Página " + (teamGridPage + 1) + " de " + pageCount;
+                var nextPageButton = document.createElement("button");
+                nextPageButton.type = "button";
+                nextPageButton.className = "wizard-nav-button";
+                nextPageButton.textContent = "Siguiente →";
+                nextPageButton.setAttribute("aria-label", "Página siguiente de equipos");
+                nextPageButton.addEventListener("click", function() {
+                    teamGridPage = (teamGridPage + 1) % pageCount;
+                    renderPreMatchWizard();
+                });
+                pagination.appendChild(previousPageButton);
+                pagination.appendChild(pageLabel);
+                pagination.appendChild(nextPageButton);
+                wizardContent.appendChild(pagination);
                 wizardNextButton.textContent = "Elegir camisetas";
-                wizardNextButton.disabled = selectedTeamIds.length !== teams.length;
+                wizardNextButton.disabled = selectedTeamIds.length !== 2;
             } else {
                 selectedTeamIds.forEach(function(teamId) {
                     var team = teams.find(function(candidate) {
@@ -1465,9 +1590,11 @@
                 });
             }
 
-            wizardContent.appendChild(list);
+            if (wizardStep === 2) {
+                wizardContent.appendChild(list);
+            }
             wizardSubtitle.textContent = wizardStep === 1
-                ? "Elegí Argentina y Brasil para continuar."
+                ? "Elegí dos países para continuar."
                 : "El partido se jugará con estas camisetas.";
         }
 
@@ -1478,7 +1605,7 @@
 
         wizardNextButton.addEventListener("click", function() {
             if (wizardStep === 1) {
-                if (selectedTeamIds.length !== teams.length) {
+                if (selectedTeamIds.length !== 2) {
                     return;
                 }
                 wizardStep = 2;
@@ -1492,8 +1619,10 @@
                 return;
             }
 
-            var selectedTeams = teams.filter(function(team) {
-                return selectedTeamIds.indexOf(team.id) !== -1;
+            var selectedTeams = selectedTeamIds.map(function(teamId) {
+                return teams.find(function(team) {
+                    return team.id === teamId;
+                });
             });
             homeTeam = selectedTeams[0];
             awayTeam = selectedTeams[1];
