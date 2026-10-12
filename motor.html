@@ -144,7 +144,6 @@
             flex-direction: column;
             gap: 3px;
             padding: 7px 10px;
-            border-left: 2px solid rgba(255, 255, 255, 0.2);
             background: rgba(255, 255, 255, 0.035);
         }
 
@@ -152,6 +151,9 @@
         .visualizer-player-position {
             color: #9ca3af;
             font-size: 0.72rem;
+            background-color: #ebebeb;
+            width: fit-content;
+            border-radius: 4px;
         }
 
         .visualizer-player-name {
@@ -660,21 +662,31 @@
         }
 
         .visualizer-player {
-            border-left: 2px solid var(--accent);
-            background: rgba(255, 255, 255, 0.55);
+            border-left: 0;
+            background: var(--home-kit-background);
+            color: var(--home-kit-foreground);
         }
 
         .visualizer-player-role,
         .visualizer-player-position,
         .visualizer-result {
-            color: var(--muted);
+            color: inherit;
         }
 
-        .visualizer-player-name,
         .visualizer-dice-value,
         .visualizer-action-name {
             color: var(--ink);
             font-weight: 400;
+        }
+
+        .visualizer-player-name {
+            color: inherit;
+            font-weight: 400;
+        }
+
+        .visualizer-player-role,
+        .visualizer-player-position {
+            background: transparent;
         }
 
         .visualizer-dice-value {
@@ -905,6 +917,9 @@
         }
 
         .team-column-title {
+            padding: 4px 0;
+            background: var(--home-kit-background);
+            color: var(--home-kit-foreground);
             font-size: clamp(1rem, 1.7vh, 0.98rem);
             line-height: 1.1;
         }
@@ -1036,15 +1051,243 @@
                 font-size: 0.85rem;
             }
         }
+
+        #pre-match {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: auto;
+            padding: clamp(24px, 6vh, 64px) clamp(24px, 8vw, 120px);
+            background: var(--surface);
+            color: var(--ink);
+        }
+
+        .pre-match-header {
+            max-width: 760px;
+            margin: 0 auto clamp(22px, 5vh, 48px);
+            width: 100%;
+        }
+
+        .pre-match-eyebrow,
+        .wizard-step-label {
+            color: var(--pitch);
+            font-size: 0.78rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .pre-match-header h1 {
+            margin: 10px 0 8px;
+            font-size: clamp(2.5rem, 7vw, 5rem);
+            font-weight: 300;
+            letter-spacing: -0.06em;
+        }
+
+        .pre-match-header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: clamp(1rem, 2vw, 1.2rem);
+        }
+
+        .wizard-progress {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto 24px;
+        }
+
+        .wizard-progress-step {
+            flex: 1;
+            padding: 10px 0;
+            border-bottom: 2px solid var(--line);
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .wizard-progress-step.active {
+            border-bottom-color: var(--accent);
+            color: var(--ink);
+        }
+
+        #wizard-step-content {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .wizard-step-heading {
+            margin: 0 0 18px;
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+            font-weight: 300;
+            letter-spacing: -0.04em;
+        }
+
+        .wizard-step-description {
+            margin: -10px 0 22px;
+            color: var(--muted);
+        }
+
+        .wizard-team-list,
+        .wizard-kit-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .wizard-team-card,
+        .wizard-kit-team {
+            padding: clamp(14px, 2.5vw, 24px);
+            background: #f0f2ec;
+        }
+
+        .wizard-team-card.wizard-choice {
+            width: 100%;
+            padding: clamp(14px, 2.5vw, 24px);
+            text-align: left;
+        }
+
+        .wizard-team-card h3,
+        .wizard-kit-team h3 {
+            margin: 0 0 14px;
+            font-size: 1.2rem;
+            font-weight: 400;
+        }
+
+        .wizard-team-actions,
+        .wizard-kit-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .wizard-choice,
+        .wizard-kit-option,
+        .wizard-nav-button {
+            border: 0;
+            border-radius: 0;
+            background: #fff;
+            color: var(--ink);
+            padding: 11px 16px;
+            font: inherit;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .wizard-choice:hover,
+        .wizard-kit-option:hover {
+            background: #e5eadc;
+        }
+
+        .wizard-choice[aria-pressed="true"],
+        .wizard-kit-option[aria-pressed="true"] {
+            background: var(--accent);
+        }
+
+        .wizard-kit-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 170px;
+            text-align: left;
+        }
+
+        .wizard-kit-option[aria-pressed="false"] {
+            opacity: 1;
+        }
+
+        .wizard-kit-team.has-selection .wizard-kit-option[aria-pressed="false"] {
+            opacity: 0.38;
+        }
+
+        .wizard-kit-option[aria-pressed="true"] {
+            outline: 2px solid var(--ink);
+            outline-offset: 2px;
+            opacity: 1;
+        }
+
+        .wizard-kit-swatch {
+            display: inline-flex;
+            flex-direction: column;
+            width: 38px;
+            height: 38px;
+            overflow: hidden;
+        }
+
+        .wizard-kit-swatch span {
+            flex: 1;
+        }
+
+        .wizard-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            max-width: 760px;
+            margin: clamp(24px, 5vh, 48px) auto 0;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+
+        .wizard-nav-button.primary {
+            background: var(--accent);
+        }
+
+        .wizard-nav-button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 560px) {
+            #pre-match {
+                padding: 20px;
+            }
+
+            .pre-match-header {
+                margin-bottom: 20px;
+            }
+
+            .wizard-progress {
+                margin-bottom: 18px;
+            }
+
+            .wizard-team-card,
+            .wizard-kit-team {
+                padding: 14px;
+            }
+
+            .wizard-choice,
+            .wizard-kit-option {
+                flex: 1 1 120px;
+                justify-content: center;
+                padding: 10px;
+            }
+        }
     </style>
 </head>
 <body>
-    <div id="app">
+    <section id="pre-match" aria-labelledby="pre-match-title">
+        <header class="pre-match-header">
+            <span class="pre-match-eyebrow">Antes del partido</span>
+            <h1 id="pre-match-title">Prepará el encuentro</h1>
+            <p id="pre-match-subtitle">Elegí los equipos para este partido.</p>
+        </header>
+        <div class="wizard-progress" aria-label="Progreso">
+            <div class="wizard-progress-step active" id="wizard-progress-teams">01 / Países</div>
+            <div class="wizard-progress-step" id="wizard-progress-kits">02 / Camisetas</div>
+        </div>
+        <div id="wizard-step-content"></div>
+        <footer class="wizard-footer">
+            <button type="button" id="wizard-back" class="wizard-nav-button hidden">Volver</button>
+            <button type="button" id="wizard-next" class="wizard-nav-button primary" disabled>Elegir camisetas</button>
+        </footer>
+    </section>
+    <div id="app" class="hidden">
         <main id="game-panel">
             <div id="scoreboard" aria-label="Marcador de goles">
-                <span class="goal-marker" id="argentina-goals" data-team="Argentina" title="Doble clic para sumar un gol de Argentina">0</span>
-                <span>Argentina - Brasil</span>
-                <span class="goal-marker" id="brasil-goals" data-team="Brasil" title="Doble clic para sumar un gol de Brasil">0</span>
             </div>
             <div id="clock">0</div>
             <div id="field"></div>
@@ -1090,7 +1333,213 @@
         </aside>
     </div>
 
+    <script src="teams.js"></script>
     <script>
+        var teams = window.gameTeams;
+        if (!Array.isArray(teams) || teams.length !== 2 || teams.some(function(team) {
+            return !team || !team.id || !team.name || !Array.isArray(team.lineup) || !team.lineup.length ||
+                !team.jersey || ["home-kit", "away-kit"].some(function(kitName) {
+                    return !Array.isArray(team.jersey[kitName]) || team.jersey[kitName].length !== 2 ||
+                        !team.jersey[kitName].every(function(color) {
+                            return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color);
+                        });
+                }) ||
+                team.lineup.some(function(player) {
+                    return !player || !player.key || !player.name || !player.position;
+                });
+        }) || teams[0].id === teams[1].id) {
+            throw new Error("teams.js debe definir dos equipos válidos, con alineación y camisetas local/visitante con colores hexadecimales.");
+        }
+
+        var homeTeam = teams[0];
+        var awayTeam = teams[1];
+        var selectedTeamIds = [];
+        var selectedKitTypes = {};
+        var wizardStep = 1;
+        var wizardContent = document.getElementById("wizard-step-content");
+        var wizardSubtitle = document.getElementById("pre-match-subtitle");
+        var wizardBackButton = document.getElementById("wizard-back");
+        var wizardNextButton = document.getElementById("wizard-next");
+        var wizardTeamsProgress = document.getElementById("wizard-progress-teams");
+        var wizardKitsProgress = document.getElementById("wizard-progress-kits");
+
+        function getSelectedKit(team) {
+            return team.jersey[selectedKitTypes[team.id] || "home-kit"];
+        }
+
+        function renderPreMatchWizard() {
+            wizardContent.innerHTML = "";
+            wizardTeamsProgress.classList.toggle("active", wizardStep === 1);
+            wizardKitsProgress.classList.toggle("active", wizardStep === 2);
+            wizardBackButton.classList.toggle("hidden", wizardStep === 1);
+
+            var heading = document.createElement("h2");
+            heading.className = "wizard-step-heading";
+            heading.textContent = wizardStep === 1 ? "Elegí los países" : "Elegí las camisetas";
+            wizardContent.appendChild(heading);
+
+            var description = document.createElement("p");
+            description.className = "wizard-step-description";
+            description.textContent = wizardStep === 1
+                ? "Seleccioná los dos equipos que van a jugar."
+                : "Seleccioná la camiseta que usará cada equipo en este partido.";
+            wizardContent.appendChild(description);
+
+            var list = document.createElement("div");
+            list.className = wizardStep === 1 ? "wizard-team-list" : "wizard-kit-list";
+
+            if (wizardStep === 1) {
+                teams.forEach(function(team) {
+                    var card = document.createElement("button");
+                    card.type = "button";
+                    card.className = "wizard-team-card";
+                    card.classList.add("wizard-choice");
+                    card.textContent = team.name;
+                    card.setAttribute("aria-pressed", selectedTeamIds.indexOf(team.id) !== -1 ? "true" : "false");
+                    card.addEventListener("click", function() {
+                        var selectedIndex = selectedTeamIds.indexOf(team.id);
+                        if (selectedIndex === -1) {
+                            selectedTeamIds.push(team.id);
+                        } else {
+                            selectedTeamIds.splice(selectedIndex, 1);
+                            delete selectedKitTypes[team.id];
+                        }
+                        renderPreMatchWizard();
+                    });
+                    list.appendChild(card);
+                });
+                wizardNextButton.textContent = "Elegir camisetas";
+                wizardNextButton.disabled = selectedTeamIds.length !== teams.length;
+            } else {
+                selectedTeamIds.forEach(function(teamId) {
+                    var team = teams.find(function(candidate) {
+                        return candidate.id === teamId;
+                    });
+                    var card = document.createElement("section");
+                    card.className = "wizard-kit-team";
+                    var title = document.createElement("h3");
+                    title.textContent = team.name;
+                    if (selectedKitTypes[team.id]) {
+                        card.classList.add("has-selection");
+                    }
+                    card.appendChild(title);
+
+                    var options = document.createElement("div");
+                    options.className = "wizard-kit-options";
+                    [
+                        { id: "home-kit", label: "Camiseta local" },
+                        { id: "away-kit", label: "Camiseta visitante" }
+                    ].forEach(function(kit) {
+                        var colors = team.jersey[kit.id];
+                        var button = document.createElement("button");
+                        button.type = "button";
+                        button.className = "wizard-kit-option";
+                        button.setAttribute("aria-pressed", selectedKitTypes[team.id] === kit.id ? "true" : "false");
+                        button.style.backgroundColor = colors[0];
+                        button.style.color = colors[1];
+
+                        var swatch = document.createElement("span");
+                        swatch.className = "wizard-kit-swatch";
+                        var backgroundColor = document.createElement("span");
+                        backgroundColor.style.backgroundColor = colors[0];
+                        var foregroundColor = document.createElement("span");
+                        foregroundColor.style.backgroundColor = colors[1];
+                        swatch.appendChild(backgroundColor);
+                        swatch.appendChild(foregroundColor);
+                        var label = document.createElement("span");
+                        label.textContent = kit.label;
+                        button.appendChild(swatch);
+                        button.appendChild(label);
+                        button.addEventListener("click", function() {
+                            selectedKitTypes[team.id] = kit.id;
+                            renderPreMatchWizard();
+                        });
+                        options.appendChild(button);
+                    });
+                    card.appendChild(options);
+                    list.appendChild(card);
+                });
+                wizardNextButton.textContent = "Comenzar partido";
+                wizardNextButton.disabled = selectedTeamIds.some(function(teamId) {
+                    return !selectedKitTypes[teamId];
+                });
+            }
+
+            wizardContent.appendChild(list);
+            wizardSubtitle.textContent = wizardStep === 1
+                ? "Elegí Argentina y Brasil para continuar."
+                : "El partido se jugará con estas camisetas.";
+        }
+
+        wizardBackButton.addEventListener("click", function() {
+            wizardStep = 1;
+            renderPreMatchWizard();
+        });
+
+        wizardNextButton.addEventListener("click", function() {
+            if (wizardStep === 1) {
+                if (selectedTeamIds.length !== teams.length) {
+                    return;
+                }
+                wizardStep = 2;
+                renderPreMatchWizard();
+                return;
+            }
+
+            if (selectedTeamIds.some(function(teamId) {
+                return !selectedKitTypes[teamId];
+            })) {
+                return;
+            }
+
+            var selectedTeams = teams.filter(function(team) {
+                return selectedTeamIds.indexOf(team.id) !== -1;
+            });
+            homeTeam = selectedTeams[0];
+            awayTeam = selectedTeams[1];
+            teams = [homeTeam, awayTeam];
+            defaultAttacker = getDefaultAttacker(homeTeam);
+            renderTeamColumns();
+            updateCurrentSelectionDisplay();
+            options(defaultAttacker);
+            updateScoreboard();
+            document.getElementById("app").classList.remove("hidden");
+            document.getElementById("pre-match").classList.add("hidden");
+        });
+
+        function getDefaultAttacker(team) {
+            return team.lineup.slice().reverse().find(function(player) {
+                return player.position === "A";
+            }) || team.lineup[team.lineup.length - 1];
+        }
+
+        renderPreMatchWizard();
+
+        var scoreboardElement = document.getElementById("scoreboard");
+        var teamGoalElements = {};
+        var teamNamesElement = document.createElement("span");
+        teams.forEach(function(team) {
+            var goalElement = document.createElement("span");
+            goalElement.className = "goal-marker";
+            goalElement.id = "team-" + team.id + "-goals";
+            goalElement.dataset.team = team.name;
+            goalElement.title = "Doble clic para sumar un gol de " + team.name;
+            goalElement.textContent = "0";
+            teamGoalElements[team.id] = goalElement;
+            goalElement.addEventListener("dblclick", function() {
+                goal(team.id);
+            });
+        });
+        function renderScoreboard() {
+            teamNamesElement.textContent = homeTeam.name + " - " + awayTeam.name;
+            scoreboardElement.innerHTML = "";
+            scoreboardElement.appendChild(teamGoalElements[homeTeam.id]);
+            scoreboardElement.appendChild(teamNamesElement);
+            scoreboardElement.appendChild(teamGoalElements[awayTeam.id]);
+            scoreboardElement.setAttribute("aria-label", "Marcador de goles: " + homeTeam.name + " y " + awayTeam.name);
+        }
+        renderScoreboard();
+
         var choiceList = document.getElementById("choice-list");
         var currentPlayerLabel = document.querySelector("#current-player strong");
         var visualizerContent = document.getElementById("visualizer-content");
@@ -1654,181 +2103,6 @@
             });
         });
 
-        var burgos = {
-            name: "Burgos",
-            position: "Q",
-            energy: 8
-        };
-
-        var ayala = {
-            name: "Ayala",
-            position: "D",
-            energy: 7
-        };
-
-        var samuel = {
-            name: "Samuel",
-            position: "D",  
-            energy: 8
-        };
-
-        var vivas = {
-            name: "Vivas",
-            position: "D",
-            energy: 7
-        };
-
-        var zanetti = {
-            name: "Zanetti",
-            position: "M",
-            energy: 9
-        };
-
-        var simeone = {
-            name: "Simeone",
-            position: "M",
-            energy: 8
-        };
-
-        var veron = {
-            name: "Verón",
-            position: "M",
-            energy: 8
-        };
-
-        var gonzalezk = {
-            name: "González K.",
-            position: "M",
-            energy: 7
-        };
-
-        var ortega = {
-            name: "Ortega",
-            position: "A",
-            energy: 9
-        };
-
-        var lopez = {
-            name: "López",
-            position: "A",
-            energy: 8
-        };
-
-        var crespo = {
-            name: "Crespo",
-            position: "A",
-            energy: 9
-        };
-
-        var marcos = {
-            name: "Marcos",
-            position: "Q",
-            energy: 8
-        };
-
-        var cafu = {
-            name: "Cafu",
-            position: "D",
-            energy: 9
-        };
-
-        var lucio = {
-            name: "Lúcio",
-            position: "D",
-            energy: 8
-        };
-
-        var roquejr = {
-            name: "Roque Jr.",
-            position: "D",
-            energy: 7
-        };
-
-        var rcarlos = {
-            name: "R. Carlos",
-            position: "D",
-            energy: 9
-        };
-
-        var gilbertos = {
-            name: "Gilberto S.",
-            position: "M",
-            energy: 8
-        };
-
-        var kleberson = {
-            name: "Kléberson",
-            position: "M",
-            energy: 8
-        };
-
-        var edilson = {
-            name: "Edílson",
-            position: "M",
-            energy: 7
-        };
-
-        var ronaldinho = {
-            name: "Ronaldinho",
-            position: "A",
-            energy: 9
-        };
-
-        var rivaldo = {
-            name: "Rivaldo",
-            position: "A",
-            energy: 8
-        };
-
-        var ronaldo = {
-            name: "Ronaldo",
-            position: "A",
-            energy: 9
-        };
-
-        var sorin = {
-            name: "Sorin",
-            position: "D",
-            energy: 8
-        }; 
-
-        // Alineaciones de los equipos
-        var argentina = {
-            name: "Argentina",
-            strategy: "3-4-3",
-            lineup: [
-                burgos,
-                ayala,
-                samuel, 
-                vivas,
-                zanetti,
-                simeone,
-                veron,
-                gonzalezk,
-                ortega,
-                lopez,
-                crespo
-            ]
-        };
-
-        var brasil = {
-            name: "Brasil",
-            strategy: "4-4-2",
-            lineup: [
-                marcos,
-                cafu,
-                lucio,
-                roquejr,
-                rcarlos,
-                gilbertos,
-                kleberson,
-                edilson,
-                ronaldinho,
-                rivaldo,
-                ronaldo,
-            ]   
-        };
-
         var optionCatalog = {
             dribble: {
                 id: "dribble",
@@ -2100,10 +2374,10 @@
                                 return;
                             }
 
-                            if (argentina.lineup.indexOf(shotAttacker) !== -1) {
-                                shotDefender = brasil.lineup[0] || null;
-                            } else if (brasil.lineup.indexOf(shotAttacker) !== -1) {
-                                shotDefender = argentina.lineup[0] || null;
+                            var shotTeam = getTeamForPlayer(shotAttacker);
+                            var opposingShotTeam = shotTeam ? getOpposingTeam(shotTeam) : null;
+                            if (opposingShotTeam) {
+                                shotDefender = opposingShotTeam.lineup[0] || null;
                             }
 
                             if (!shotDefender) {
@@ -2237,32 +2511,36 @@
             return player.name || String(player);
         }
 
+        var allPlayers = teams.reduce(function(players, team) {
+            return players.concat(team.lineup);
+        }, []);
+        var defaultAttacker = getDefaultAttacker(homeTeam);
+
+        function getPlayerFromRef(playerRef) {
+            if (typeof playerRef !== "string") {
+                return allPlayers.indexOf(playerRef) !== -1 ? playerRef : null;
+            }
+
+            return allPlayers.find(function(player) {
+                return playerKey(player) === playerRef || player.name === playerRef;
+            }) || null;
+        }
+
         function getTeamForPlayer(playerRef) {
             if (!playerRef) {
                 return null;
             }
 
-            if (argentina.lineup.indexOf(playerRef) !== -1) {
-                return argentina;
-            }
+            var player = getPlayerFromRef(playerRef);
+            return player ? teams.find(function(team) {
+                return team.lineup.indexOf(player) !== -1;
+            }) || null : null;
+        }
 
-            if (brasil.lineup.indexOf(playerRef) !== -1) {
-                return brasil;
-            }
-
-            if (typeof playerRef === "string") {
-                var foundPlayer = argentina.lineup.concat(brasil.lineup).find(function(player) {
-                    return playerKey(player) === playerRef;
-                });
-
-                if (!foundPlayer) {
-                    return null;
-                }
-
-                return argentina.lineup.indexOf(foundPlayer) !== -1 ? argentina : brasil;
-            }
-
-            return null;
+        function getOpposingTeam(team) {
+            return teams.find(function(candidate) {
+                return candidate !== team;
+            }) || null;
         }
 
         function resolveCrossAttacker(playerRef) {
@@ -2270,17 +2548,9 @@
                 return null;
             }
 
-            if (typeof playerRef === "string") {
-                var foundPlayer = argentina.lineup.concat(brasil.lineup).find(function(player) {
-                    return playerKey(player) === playerRef;
-                });
-                if (foundPlayer) {
-                    return foundPlayer;
-                }
-            }
-
-            if (argentina.lineup.indexOf(playerRef) !== -1 || brasil.lineup.indexOf(playerRef) !== -1) {
-                return playerRef;
+            var player = getPlayerFromRef(playerRef);
+            if (player) {
+                return player;
             }
 
             var team = getTeamForPlayer(playerRef);
@@ -2328,7 +2598,7 @@
                     slot.classList.remove("pass-eligible", "pass-blocked");
                 });
 
-                var optionsPlayer = currentSelection.attacker || attacker || crespo;
+                var optionsPlayer = currentSelection.attacker || attacker || defaultAttacker;
                 options(optionsPlayer);
                 renderVisualizer([
                     { name: "Estado", value: "Funciones reiniciadas" },
@@ -2337,21 +2607,18 @@
             });
         }
 
-        var argentinaGoals = 0;
-        var brasilGoals = 0;
+        var teamGoals = {};
+        teams.forEach(function(team) {
+            teamGoals[team.id] = 0;
+        });
         var gameTime = 0;
         var clockElement = document.getElementById("clock");
-        var scoreboardElement = document.getElementById("scoreboard");
-        var argentinaGoalsElement = document.getElementById("argentina-goals");
-        var brasilGoalsElement = document.getElementById("brasil-goals");
 
         function updateScoreboard() {
-            if (argentinaGoalsElement) {
-                argentinaGoalsElement.textContent = String(argentinaGoals);
-            }
-            if (brasilGoalsElement) {
-                brasilGoalsElement.textContent = String(brasilGoals);
-            }
+            teams.forEach(function(team) {
+                teamGoalElements[team.id].textContent = String(teamGoals[team.id]);
+            });
+            renderScoreboard();
         }
 
         function renderVisualizer(entries) {
@@ -2431,9 +2698,7 @@
                 return playerRef;
             }
 
-            return argentina.lineup.concat(brasil.lineup).find(function(player) {
-                return playerKey(player) === playerRef || player.name === playerRef;
-            }) || playerRef;
+            return getPlayerFromRef(playerRef) || playerRef;
         }
 
         function playerAbility(playerRef) {
@@ -2523,6 +2788,12 @@
                 players.forEach(function(item) {
                     var playerCard = document.createElement("div");
                     playerCard.className = "visualizer-player";
+                    var playerTeam = getTeamForPlayer(item.player);
+                    if (playerTeam) {
+                        var playerKit = getSelectedKit(playerTeam);
+                        playerCard.style.setProperty("--home-kit-background", playerKit[0]);
+                        playerCard.style.setProperty("--home-kit-foreground", playerKit[1]);
+                    }
                     var roleLabel = document.createElement("span");
                     roleLabel.className = "visualizer-player-role";
                     roleLabel.textContent = item.role;
@@ -2600,8 +2871,8 @@
 
         function load(timeValue, localScore, awayScore) {
             gameTime = Number(timeValue) || 0;
-            argentinaGoals = Number(localScore) || 0;
-            brasilGoals = Number(awayScore) || 0;
+            teamGoals[homeTeam.id] = Number(localScore) || 0;
+            teamGoals[awayTeam.id] = Number(awayScore) || 0;
 
             if (clockElement) {
                 if (gameTime >= 90) {
@@ -2616,8 +2887,8 @@
             updateScoreboard();
             var result = {
                 time: gameTime,
-                local: argentinaGoals,
-                away: brasilGoals
+                local: teamGoals[homeTeam.id],
+                away: teamGoals[awayTeam.id]
             };
             showFunctionResult("load", result);
             return result;
@@ -2656,12 +2927,16 @@
             });
         }
 
-        function createTeamColumn(title, values) {
+        function createTeamColumn(team, values) {
             var column = document.createElement("div");
             column.className = "team-column";
+            column.dataset.teamId = team.id;
+            var kitColors = getSelectedKit(team);
+            column.style.setProperty("--home-kit-background", kitColors[0]);
+            column.style.setProperty("--home-kit-foreground", kitColors[1]);
             var label = document.createElement("strong");
             label.className = "team-column-title";
-            label.textContent = title;
+            label.textContent = team.name;
             var list = document.createElement("ul");
             list.className = "team-column-list";
 
@@ -2710,34 +2985,33 @@
             return column;
         }
 
+        function renderTeamColumns() {
+            field.innerHTML = "";
+            teams.forEach(function(team, index) {
+                var lineup = team.lineup.slice();
+                if (index === 0) {
+                    lineup.push("X");
+                } else {
+                    lineup.reverse();
+                    lineup.unshift("X");
+                }
+                field.appendChild(createTeamColumn(team, lineup));
+            });
+        }
+
         function goal(teamName) {
             var normalizedTeamName = String(teamName || "").trim().toLowerCase();
-            var result = null;
+            var scoringTeam = teams.find(function(team) {
+                return team.id.toLowerCase() === normalizedTeamName ||
+                    team.name.trim().toLowerCase() === normalizedTeamName;
+            }) || getTeamForPlayer(teamName);
+            var result;
 
-            if (normalizedTeamName === "argentina") {
-                argentinaGoals += 1;
-                result = "Gol de Argentina";
-            } else if (normalizedTeamName === "brasil") {
-                brasilGoals += 1;
-                result = "Gol de Brasil";
+            if (scoringTeam) {
+                teamGoals[scoringTeam.id] += 1;
+                result = "Gol de " + scoringTeam.name;
             } else {
-                var attackerName = playerKey(teamName);
-
-                if (argentina.lineup.indexOf(teamName) !== -1 ||
-                    (typeof teamName === "string" && argentina.lineup.some(function(player) {
-                        return playerKey(player) === teamName;
-                    }))) {
-                    argentinaGoals += 1;
-                    result = "Gol de Argentina";
-                } else if (brasil.lineup.indexOf(teamName) !== -1 ||
-                    (typeof teamName === "string" && brasil.lineup.some(function(player) {
-                        return playerKey(player) === teamName;
-                    }))) {
-                    brasilGoals += 1;
-                    result = "Gol de Brasil";
-                } else {
-                    result = "No se pudo detectar el equipo del goleador";
-                }
+                result = "No se pudo detectar el equipo del goleador";
             }
 
             updateScoreboard();
@@ -2745,24 +3019,7 @@
             return result;
         }
 
-        if (argentinaGoalsElement) {
-            argentinaGoalsElement.addEventListener("dblclick", function() {
-                goal("Argentina");
-            });
-        }
-
-        if (brasilGoalsElement) {
-            brasilGoalsElement.addEventListener("dblclick", function() {
-                goal("Brasil");
-            });
-        }
-
         updateScoreboard();
-
-        // var playerPairs = new Map([
-        //     [crespo, cafu],
-        //     [cafu, crespo]
-        // ]);
 
         function duel(player, providedDefender) {
             var activePlayer = player || currentSelection.attacker || attacker;
@@ -2772,22 +3029,14 @@
                 if (playerPairs.has(activePlayer)) {
                     opponent = playerPairs.get(activePlayer);
                 } else {
-                    var playerIndex = -1;
-                    var team = null;
-
-                    if (argentina.lineup.indexOf(activePlayer) !== -1) {
-                        team = argentina;
-                        playerIndex = argentina.lineup.indexOf(activePlayer);
-                    } else if (brasil.lineup.indexOf(activePlayer) !== -1) {
-                        team = brasil;
-                        playerIndex = brasil.lineup.indexOf(activePlayer);
-                    }
+                    var team = getTeamForPlayer(activePlayer);
+                    var playerIndex = team ? team.lineup.indexOf(activePlayer) : -1;
 
                     if (team === null || playerIndex === -1 || playerIndex === 0) {
                         return null;
                     }
 
-                    var otherTeam = team === argentina ? brasil : argentina;
+                    var otherTeam = getOpposingTeam(team);
                     var otherLineup = otherTeam.lineup || [];
                     var opponentIndex = otherLineup.length - playerIndex;
 
@@ -2811,18 +3060,6 @@
             showFunctionResult("duel", result.summary);
             return result;
         }
-
-        var argentinaValues = (argentina.lineup || []).slice();
-        argentinaValues.push("X");
-
-        var brasilValues = (brasil.lineup || []).slice().reverse();
-        brasilValues.unshift("X");
-
-        field.appendChild(createTeamColumn("Argentina", argentinaValues));
-        field.appendChild(createTeamColumn("Brasil", brasilValues));
-
-        updateCurrentSelectionDisplay();
-        options(crespo);
 
         // JavaScript code can be added here
         console.log("Motor page loaded");  
@@ -2892,7 +3129,7 @@
                 return { summary: noAttackerResult, outcome: "Error" };
             }
 
-            var otherTeam = team === argentina ? brasil : argentina;
+            var otherTeam = getOpposingTeam(team);
             var otherLineup = otherTeam.lineup || [];
             var attackerIndex = teamLineup.indexOf(actualAttacker);
             var defenderIndex = otherLineup.length - attackerIndex;
@@ -2952,17 +3189,11 @@
         function dribble(attacker, defender, bias, attackerDice, defenderDice) {
 
             if (typeof attacker === "string") {
-                var attackerFound = argentina.lineup.concat(brasil.lineup).find(function(player) {
-                    return playerKey(player) === attacker;
-                });
-                attacker = attackerFound || attacker;
+                attacker = getPlayerFromRef(attacker) || attacker;
             }
 
             if (typeof defender === "string") {
-                var defenderFound = argentina.lineup.concat(brasil.lineup).find(function(player) {
-                    return playerKey(player) === defender;
-                });
-                defender = defenderFound || defender;
+                defender = getPlayerFromRef(defender) || defender;
             }
 
             // bias = cada jugador que pasa de manera exitosa, suma 1 de bias para enfrentar al siguiente
@@ -3040,9 +3271,7 @@
             var selectedAttacker = attacker;
 
             if (typeof selectedAttacker === "string") {
-                selectedAttacker = argentina.lineup.concat(brasil.lineup).find(function(player) {
-                    return playerKey(player) === selectedAttacker;
-                });
+                selectedAttacker = getPlayerFromRef(selectedAttacker);
             }
 
             diceRoll = Number(diceRoll);
@@ -3051,13 +3280,9 @@
                 return null;
             }
 
-            if (argentina.lineup.indexOf(selectedAttacker) !== -1) {
-                team = argentina;
-                teamLineup = argentina.lineup;
-                playerIndex = teamLineup.indexOf(selectedAttacker);
-            } else if (brasil.lineup.indexOf(selectedAttacker) !== -1) {
-                team = brasil;
-                teamLineup = brasil.lineup;
+            team = getTeamForPlayer(selectedAttacker);
+            if (team) {
+                teamLineup = team.lineup;
                 playerIndex = teamLineup.indexOf(selectedAttacker);
             }
 
@@ -3066,10 +3291,10 @@
                 return null;
             }
 
-            var defenderCount = Number((team.strategy || "3-4-3").split("-")[0]) || 0;
+            var defenderCount = Number((team.strategy || "1").split("-")[0]) || 0;
             var midfieldStartIndex = defenderCount + 1;
             var targetIndex = midfieldStartIndex + diceRoll - 1;
-            var otherTeam = team === argentina ? brasil : argentina;
+            var otherTeam = getOpposingTeam(team);
             var otherLineup = otherTeam.lineup || [];
 
             if (targetIndex >= teamLineup.length) {
@@ -3105,31 +3330,14 @@
         }
 
         function pass(attacker) {
-            var team = null;
-            var teamLineup = null;
-            var playerIndex = -1;
-            var attackerName = playerKey(attacker);
-
-            if (argentina.lineup.indexOf(attacker) !== -1) {
-                team = argentina;
-                teamLineup = argentina.lineup;
-                playerIndex = teamLineup.indexOf(attacker);
-            } else if (brasil.lineup.indexOf(attacker) !== -1) {
-                team = brasil;
-                teamLineup = brasil.lineup;
-                playerIndex = teamLineup.indexOf(attacker);
-            } else if (typeof attacker === "string") {
-                var foundPlayer = argentina.lineup.concat(brasil.lineup).find(function(player) {
-                    return playerKey(player) === attacker;
-                });
-
-                if (foundPlayer) {
-                    team = argentina.lineup.indexOf(foundPlayer) !== -1 ? argentina : brasil;
-                    teamLineup = team.lineup;
-                    playerIndex = teamLineup.indexOf(foundPlayer);
-                    attackerName = playerKey(foundPlayer);
-                }
+            var resolvedAttacker = getPlayerFromRef(attacker);
+            if (resolvedAttacker) {
+                attacker = resolvedAttacker;
             }
+            var team = getTeamForPlayer(attacker);
+            var teamLineup = team ? team.lineup : null;
+            var playerIndex = teamLineup ? teamLineup.indexOf(attacker) : -1;
+            var attackerName = playerKey(attacker);
 
             if (!team || !teamLineup || playerIndex === -1) {
                 showFunctionResult("pass", []);
@@ -3222,11 +3430,9 @@
             // bias = cuando un jugador patea desde fuera del área, tiene 2 de bias por la distancia
             var defender = null;
 
-            if (argentina.lineup.indexOf(attacker) !== -1) {
-                defender = brasil.lineup[0];
-            } else if (brasil.lineup.indexOf(attacker) !== -1) {
-                defender = argentina.lineup[0];
-            }
+            var attackingTeam = getTeamForPlayer(attacker);
+            var opposingTeam = attackingTeam ? getOpposingTeam(attackingTeam) : null;
+            defender = opposingTeam && opposingTeam.lineup[0] || null;
 
             if (!bias) {
                 bias = 0;
