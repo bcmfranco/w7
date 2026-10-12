@@ -1098,25 +1098,23 @@
             font-size: clamp(1rem, 2vw, 1.2rem);
         }
 
-        .wizard-progress {
-            display: flex;
-            gap: 12px;
+        .pre-match-progress {
             width: 100%;
             max-width: 760px;
+            height: 5px;
+            flex: 0 0 5px;
             margin: 0 auto 24px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #c4ccc0;
         }
 
-        .wizard-progress-step {
-            flex: 1;
-            padding: 10px 0;
-            border-bottom: 2px solid var(--line);
-            color: var(--muted);
-            font-size: 0.85rem;
-        }
-
-        .wizard-progress-step.active {
-            border-bottom-color: var(--accent);
-            color: var(--ink);
+        .pre-match-progress-fill {
+            width: 0;
+            height: 100%;
+            background: var(--accent);
+            border-radius: inherit;
+            transition: width 240ms ease;
         }
 
         #wizard-step-content {
@@ -1381,7 +1379,7 @@
                 margin-bottom: 20px;
             }
 
-            .wizard-progress {
+            .pre-match-progress {
                 margin-bottom: 18px;
             }
 
@@ -1427,10 +1425,17 @@
             <h1 id="pre-match-title">Prepará el encuentro</h1>
             <p id="pre-match-subtitle">Elegí los equipos para este partido.</p>
         </header>
-        <div class="wizard-progress" aria-label="Progreso">
-            <div class="wizard-progress-step active" id="wizard-progress-teams">01 / Países</div>
-            <div class="wizard-progress-step" id="wizard-progress-kits">02 / Camisetas</div>
-            <div class="wizard-progress-step" id="wizard-progress-lineups">03 / Alineaciones</div>
+        <div
+            class="pre-match-progress"
+            id="pre-match-progress"
+            role="progressbar"
+            aria-label="Progreso del encuentro"
+            aria-valuemin="1"
+            aria-valuemax="3"
+            aria-valuenow="1"
+            aria-valuetext="Paso 1 de 3"
+        >
+            <div class="pre-match-progress-fill" id="pre-match-progress-fill"></div>
         </div>
         <div id="wizard-step-content"></div>
         <footer class="wizard-footer">
@@ -1522,9 +1527,8 @@
         var wizardSubtitle = document.getElementById("pre-match-subtitle");
         var wizardBackButton = document.getElementById("wizard-back");
         var wizardNextButton = document.getElementById("wizard-next");
-        var wizardTeamsProgress = document.getElementById("wizard-progress-teams");
-        var wizardKitsProgress = document.getElementById("wizard-progress-kits");
-        var wizardLineupsProgress = document.getElementById("wizard-progress-lineups");
+        var wizardProgress = document.getElementById("pre-match-progress");
+        var wizardProgressFill = document.getElementById("pre-match-progress-fill");
 
         function getSelectedKit(team) {
             return team.jersey[selectedKitTypes[team.id] || "home-kit"];
@@ -1644,9 +1648,9 @@
 
         function renderPreMatchWizard() {
             wizardContent.innerHTML = "";
-            wizardTeamsProgress.classList.toggle("active", wizardStep === 1);
-            wizardKitsProgress.classList.toggle("active", wizardStep === 2);
-            wizardLineupsProgress.classList.toggle("active", wizardStep === 3);
+            wizardProgress.setAttribute("aria-valuenow", String(wizardStep));
+            wizardProgress.setAttribute("aria-valuetext", "Paso " + wizardStep + " de 3");
+            wizardProgressFill.style.width = (wizardStep / 3 * 100) + "%";
             wizardBackButton.classList.toggle("hidden", wizardStep === 1);
 
             var heading = document.createElement("h2");
