@@ -257,17 +257,17 @@ window.gameTeams = [
         id: "portugal",
         name: "Portugal",
         jersey: {
-            "home-kit": ["#204a1d", "#f5f5f5"],
+            "home-kit": ["#4a1d1d", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#111145"]
         },
         strategy: "4-4-2",
         lineup: [
-            { key: "vitorbaia", name: "Vitor Baia", position: "Q", energy: 8 },
+            { key: "vitorbaia", name: "Baia", position: "Q", energy: 8 },
             { key: "beto", name: "Beto", position: "D", energy: 7 },
-            { key: "fernandocouto", name: "F Couto", position: "D", energy: 8 },
-            { key: "jorgecosta", name: "J Costa", position: "D", energy: 8 },
+            { key: "fernandocouto", name: "Couto F", position: "D", energy: 8 },
+            { key: "jorgecosta", name: "Costa J", position: "D", energy: 8 },
             { key: "ruijorge", name: "Rui Jorge", position: "D", energy: 7 },
-            { key: "sergioconceicao", name: "S Conceicao", position: "M", energy: 8 },
+            { key: "sergioconceicao", name: "Conceicao S", position: "M", energy: 8 },
             { key: "costinha", name: "Costinha", position: "M", energy: 8 },
             { key: "ruicosta", name: "Rui Costa", position: "M", energy: 9 },
             { key: "figo", name: "Figo", position: "M", energy: 9 },
@@ -276,7 +276,7 @@ window.gameTeams = [
         ],
         substitutes: [
             { key: "ricardo", name: "Ricardo", position: "Q", energy: 7 },
-            { key: "abelxavier", name: "A Xavier", position: "D", energy: 7 },
+            { key: "abelxavier", name: "Xavier", position: "D", energy: 7 },
             { key: "maniche", name: "Maniche", position: "M", energy: 8 },
             { key: "simao", name: "Simao", position: "M", energy: 8 },
             { key: "nunogomes", name: "Nuno Gomes", position: "A", energy: 8 }
@@ -291,22 +291,22 @@ window.gameTeams = [
         },
         strategy: "3-5-2",
         lineup: [
-            { key: "oswaldo", name: "O Sanchez", position: "Q", energy: 8 },
-            { key: "rafaelmarquez", name: "R Marquez", position: "D", energy: 9 },
-            { key: "claudiosuarez", name: "C Suarez", position: "D", energy: 8 },
+            { key: "operez", name: "Perez", position: "Q", energy: 8 },
+            { key: "rafaelmarquez", name: "Marquez", position: "D", energy: 9 },
+            { key: "claudiosuarez", name: "Suarez C", position: "D", energy: 8 },
             { key: "manuelvidrio", name: "Vidrio", position: "D", energy: 7 },
-            { key: "pavel", name: "Pavel Pardo", position: "M", energy: 8 },
+            { key: "pavel", name: "Pardo", position: "M", energy: 8 },
             { key: "torrado", name: "Torrado", position: "M", energy: 8 },
-            { key: "ramonmorales", name: "R Morales", position: "M", energy: 8 },
+            { key: "ramonmorales", name: "Morales R", position: "M", energy: 8 },
             { key: "arellano", name: "Arellano", position: "M", energy: 8 },
             { key: "blanco", name: "Blanco", position: "M", energy: 9 },
             { key: "borgetti", name: "Borgetti", position: "A", energy: 9 },
-            { key: "luismatador", name: "Luis Hernandez", position: "A", energy: 8 }
+            { key: "luismatador", name: "Hernandez L", position: "A", energy: 8 }
         ],
         substitutes: [
-            { key: "sanchez2", name: "Sanchez", position: "Q", energy: 7 },
+            { key: "sanchezo", name: "Sanchez O", position: "Q", energy: 7 },
             { key: "salcido", name: "Salcido", position: "D", energy: 7 },
-            { key: "gerardo", name: "Gerardo Torrado", position: "M", energy: 7 },
+            { key: "gerardo", name: "Torrado", position: "M", energy: 7 },
             { key: "zague", name: "Zague", position: "A", energy: 7 },
             { key: "palencia", name: "Palencia", position: "A", energy: 8 }
         ]
@@ -408,21 +408,21 @@ window.gameTeams = [
         strategy: "4-4-2",
         lineup: [
             { key: "rustu", name: "Rustu", position: "Q", energy: 9 },
-            { key: "fatihakyel", name: "Fatih Akyel", position: "D", energy: 7 },
+            { key: "fatihakyel", name: "Fatih", position: "D", energy: 7 },
             { key: "alpay", name: "Alpay", position: "D", energy: 8 },
             { key: "bulent", name: "Bulent", position: "D", energy: 8 },
-            { key: "hakanunsal", name: "Hakan Unsal", position: "D", energy: 8 },
+            { key: "hakanunsal", name: "HUnsal", position: "D", energy: 8 },
             { key: "emre", name: "Emre", position: "M", energy: 9 },
             { key: "tugay", name: "Tugay", position: "M", energy: 8 },
-            { key: "hasansas", name: "Hasan Sas", position: "M", energy: 9 },
+            { key: "hasansas", name: "Sas", position: "M", energy: 9 },
             { key: "ergun", name: "Ergun", position: "M", energy: 8 },
-            { key: "sukur", name: "Hakan Sukur", position: "A", energy: 9 },
-            { key: "ilhan", name: "Ilhan Mansız", position: "A", energy: 9 }
+            { key: "sukur", name: "Sukur", position: "A", energy: 9 },
+            { key: "ilhan", name: "Mansız", position: "A", energy: 9 }
         ],
         substitutes: [
-            { key: "okur", name: "Omer Catkıc", position: "Q", energy: 7 },
-            { key: "umit", name: "Umit Ozat", position: "D", energy: 7 },
-            { key: "okan", name: "Okan Buruk", position: "M", energy: 8 },
+            { key: "okur", name: "Omer", position: "Q", energy: 7 },
+            { key: "umit", name: "Umit O", position: "D", energy: 7 },
+            { key: "okan", name: "Okan", position: "M", energy: 8 },
             { key: "basturk", name: "Yıldıray", position: "M", energy: 8 },
             { key: "serhat", name: "Serhat", position: "A", energy: 7 }
         ]
@@ -436,24 +436,24 @@ window.gameTeams = [
         },
         strategy: "4-4-2",
         lineup: [
-            { key: "tonysylva", name: "Tony Sylva", position: "Q", energy: 8 },
+            { key: "tonysylva", name: "Sylva T", position: "Q", energy: 8 },
             { key: "coly", name: "Coly", position: "D", energy: 7 },
             { key: "diatta", name: "Diatta", position: "D", energy: 8 },
-            { key: "papediallo", name: "P Malick Diop", position: "D", energy: 7 },
-            { key: "omardaf", name: "Omar Daf", position: "D", energy: 8 },
-            { key: "alioucisse", name: "Aliou Cisse", position: "M", energy: 8 },
-            { key: "papabouba", name: "Papa Bouba Diop", position: "M", energy: 9 },
+            { key: "papediallo", name: "Diop P M", position: "D", energy: 7 },
+            { key: "omardaf", name: "Daf", position: "D", energy: 8 },
+            { key: "alioucisse", name: "Cisse A", position: "M", energy: 8 },
+            { key: "papabouba", name: "Diop P B", position: "M", energy: 9 },
             { key: "fadiga", name: "Fadiga", position: "M", energy: 9 },
-            { key: "salifdiao", name: "Salif Diao", position: "M", energy: 8 },
-            { key: "diouf", name: "El Hadji Diouf", position: "A", energy: 9 },
-            { key: "henricamara", name: "Henri Camara", position: "A", energy: 8 }
+            { key: "salifdiao", name: "Diao S", position: "M", energy: 8 },
+            { key: "diouf", name: "Diouf", position: "A", energy: 9 },
+            { key: "henricamara", name: "Camara H", position: "A", energy: 8 }
         ],
         substitutes: [
-            { key: "diouf2", name: "Oumar Diallo", position: "Q", energy: 7 },
-            { key: "lameck", name: "Lamine Diatta", position: "D", energy: 7 },
+            { key: "diouf2", name: "Diallo O", position: "Q", energy: 7 },
+            { key: "lameck", name: "Diatta L", position: "D", energy: 7 },
             { key: "bocande", name: "Bocande", position: "M", energy: 7 },
             { key: "ndoye", name: "Ndiaye", position: "M", energy: 7 },
-            { key: "souleycamara", name: "Souleymane Camara", position: "A", energy: 7 }
+            { key: "souleycamara", name: "Camara S", position: "A", energy: 7 }
         ]
     },
         {
@@ -468,7 +468,7 @@ window.gameTeams = [
             { key: "vandersar", name: "Van der Sar", position: "Q", energy: 9 },
             { key: "reiziger", name: "Reiziger", position: "D", energy: 7 },
             { key: "stam", name: "Stam", position: "D", energy: 9 },
-            { key: "fdeboer", name: "F de Boer", position: "D", energy: 8 },
+            { key: "fdeboer", name: "De Boer F", position: "D", energy: 8 },
             { key: "vanbronckhorst", name: "Van Bronckhorst", position: "D", energy: 8 },
             { key: "davids", name: "Davids", position: "M", energy: 9 },
             { key: "cocu", name: "Cocu", position: "M", energy: 8 },
@@ -498,7 +498,7 @@ window.gameTeams = [
             { key: "mendez", name: "Mendez", position: "D", energy: 7 },
             { key: "montero", name: "Montero", position: "D", energy: 9 },
             { key: "lembo", name: "Lembo", position: "D", energy: 7 },
-            { key: "rodriguez", name: "Rodriguez", position: "D", energy: 8 },
+            { key: "rodriguez", name: "Rodriguez D", position: "D", energy: 8 },
             { key: "guigou", name: "Guigou", position: "M", energy: 7 },
             { key: "garcia", name: "Garcia", position: "M", energy: 8 },
             { key: "recoba", name: "Recoba", position: "M", energy: 9 },
@@ -531,7 +531,7 @@ window.gameTeams = [
             { key: "acuna", name: "Acuna", position: "M", energy: 8 },
             { key: "paredes", name: "Paredes", position: "M", energy: 8 },
             { key: "bonet", name: "Bonet", position: "M", energy: 7 },
-            { key: "jorgecampos", name: "J Campos", position: "M", energy: 7 },
+            { key: "jorgecampos", name: "Campos", position: "M", energy: 7 },
             { key: "santacruz", name: "Santa Cruz", position: "A", energy: 9 },
             { key: "cardozo", name: "Cardozo", position: "A", energy: 8 }
         ],
@@ -554,10 +554,10 @@ window.gameTeams = [
         lineup: [
             { key: "pletikosa", name: "Pletikosa", position: "Q", energy: 8 },
             { key: "simic", name: "Simic", position: "D", energy: 8 },
-            { key: "kovacr", name: "R Kovac", position: "D", energy: 8 },
+            { key: "kovacr", name: "Kovac R", position: "D", energy: 8 },
             { key: "tudor", name: "Tudor", position: "D", energy: 8 },
             { key: "srna", name: "Srna", position: "M", energy: 8 },
-            { key: "kovacn", name: "N Kovac", position: "M", energy: 8 },
+            { key: "kovacn", name: "Kovac N", position: "M", energy: 8 },
             { key: "prosinecki", name: "Prosinecki", position: "M", energy: 8 },
             { key: "rapaic", name: "Rapaic", position: "M", energy: 8 },
             { key: "jarni", name: "Jarni", position: "M", energy: 8 },
@@ -581,22 +581,22 @@ window.gameTeams = [
         },
         strategy: "4-3-3",
         lineup: [
-            { key: "sorensen", name: "T Sørensen", position: "Q", energy: 8 },
+            { key: "sorensen", name: "Sorensen", position: "Q", energy: 8 },
             { key: "helveg", name: "Helveg", position: "D", energy: 8 },
             { key: "henriksen", name: "Henriksen", position: "D", energy: 7 },
             { key: "laursen", name: "Laursen", position: "D", energy: 8 },
-            { key: "niclasjensen", name: "N Jensen", position: "D", energy: 7 },
+            { key: "niclasjensen", name: "Jensen N", position: "D", energy: 7 },
             { key: "gravesen", name: "Gravesen", position: "M", energy: 8 },
             { key: "tomasson", name: "Tomasson", position: "M", energy: 9 },
             { key: "rommedahl", name: "Rommedahl", position: "M", energy: 8 },
-            { key: "jorgensen", name: "Jørgensen", position: "A", energy: 8 },
-            { key: "sand", name: "Eb Sand", position: "A", energy: 8 },
-            { key: "brianlaudrup", name: "B Laudrup", position: "A", energy: 8 }
+            { key: "jorgensen", name: "Jorgensen", position: "A", energy: 8 },
+            { key: "sand", name: "Sand E", position: "A", energy: 8 },
+            { key: "brianlaudrup", name: "Laudrup B", position: "A", energy: 8 }
         ],
         substitutes: [
             { key: "kjaer", name: "Kjær", position: "Q", energy: 7 },
             { key: "christiansen", name: "Christiansen", position: "D", energy: 7 },
-            { key: "danieljensen", name: "D Jensen", position: "M", energy: 7 },
+            { key: "danieljensen", name: "Jensen D", position: "M", energy: 7 },
             { key: "tofting", name: "Tofting", position: "M", energy: 7 },
             { key: "madsen", name: "Madsen", position: "A", energy: 7 }
         ]
@@ -924,8 +924,8 @@ window.gameTeams = [
     id: "irlanda",
     name: "Irlanda",
     jersey: {
-        "home-kit": ["#168447", "#ffffff"],
-        "away-kit": ["#ffffff", "#168447"]
+        "home-kit": ["#1c3b2a", "#e3e3e3"],
+        "away-kit": ["#704914", "#252525"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -953,28 +953,28 @@ window.gameTeams = [
     id: "noruega",
     name: "Noruega",
     jersey: {
-        "home-kit": ["#d71920", "#ffffff"],
-        "away-kit": ["#ffffff", "#183b70"]
+        "home-kit": ["#511416", "#f1efef"],
+        "away-kit": ["#f1efef", "#0f203a"]
     },
     strategy: "4-4-2",
     lineup: [
         { key: "myhre", name: "Myhre", position: "Q", energy: 7 },
-        { key: "bergdahl", name: "Bergdølmo", position: "D", energy: 7 },
+        { key: "bergdahl", name: "Bergdolmo", position: "D", energy: 7 },
         { key: "henningberg", name: "Henning Berg", position: "D", energy: 8 },
         { key: "johnsen", name: "Johnsen", position: "D", energy: 8 },
         { key: "riise", name: "Riise", position: "D", energy: 8 },
         { key: "solbakken", name: "Solbakken", position: "M", energy: 7 },
         { key: "andresen", name: "Andresen", position: "M", energy: 7 },
         { key: "leonhardsen", name: "Leonhardsen", position: "M", energy: 8 },
-        { key: "oveflo", name: "Øvrebø", position: "M", energy: 6 },
+        { key: "oveflo", name: "Ovrebp", position: "M", energy: 6 },
         { key: "carew", name: "Carew", position: "A", energy: 8 },
-        { key: "flo", name: "Tore André Flo", position: "A", energy: 8 }
+        { key: "flo", name: "Flo T", position: "A", energy: 8 }
     ],
     substitutes: [
         { key: "jmt", name: "Johnsen", position: "Q", energy: 7 },
-        { key: "haestad", name: "Håstad", position: "D", energy: 6 },
+        { key: "haestad", name: "Hastad", position: "D", energy: 6 },
         { key: "bakke", name: "Bakke", position: "M", energy: 7 },
-        { key: "solskjaer", name: "Solskjær", position: "A", energy: 9 },
+        { key: "solskjaer", name: "Solskjaer", position: "A", energy: 9 },
         { key: "iversen", name: "Iversen", position: "A", energy: 8 }
     ]
 },
@@ -987,22 +987,22 @@ window.gameTeams = [
     },
     strategy: "4-4-2",
     lineup: [
-        { key: "cech", name: "Čech", position: "Q", energy: 8 },
+        { key: "cech", name: "Cech", position: "Q", energy: 8 },
         { key: "grygera", name: "Grygera", position: "D", energy: 7 },
         { key: "bolder", name: "Bolf", position: "D", energy: 7 },
-        { key: "repka", name: "Řepka", position: "D", energy: 8 },
+        { key: "repka", name: "Repka", position: "D", energy: 8 },
         { key: "jankulovski", name: "Jankulovski", position: "D", energy: 8 },
-        { key: "galasek", name: "Galásek", position: "M", energy: 8 },
-        { key: "rosicky", name: "Rosický", position: "M", energy: 9 },
-        { key: "nedved", name: "Nedvěd", position: "M", energy: 9 },
-        { key: "poborsky", name: "Poborský", position: "M", energy: 8 },
+        { key: "galasek", name: "Galasek", position: "M", energy: 8 },
+        { key: "rosicky", name: "Rosicky", position: "M", energy: 9 },
+        { key: "nedved", name: "Nedved", position: "M", energy: 9 },
+        { key: "poborsky", name: "Poborsky", position: "M", energy: 8 },
         { key: "koller", name: "Koller", position: "A", energy: 9 },
-        { key: "baros", name: "Baroš", position: "A", energy: 8 }
+        { key: "baros", name: "Baros", position: "A", energy: 8 }
     ],
     substitutes: [
-        { key: "blazek", name: "Blažek", position: "Q", energy: 7 },
-        { key: "ude", name: "Ujfaluši", position: "D", energy: 8 },
-        { key: "smicer", name: "Šmicer", position: "M", energy: 8 },
+        { key: "blazek", name: "Blazek", position: "Q", energy: 7 },
+        { key: "ude", name: "Ujfalusi", position: "D", energy: 8 },
+        { key: "smicer", name: "Smicer", position: "M", energy: 8 },
         { key: "berger", name: "Berger", position: "M", energy: 8 },
         { key: "lokvenc", name: "Lokvenc", position: "A", energy: 7 }
     ]
@@ -1011,8 +1011,8 @@ window.gameTeams = [
     id: "grecia",
     name: "Grecia",
     jersey: {
-        "home-kit": ["#ffffff", "#2456a6"],
-        "away-kit": ["#2456a6", "#ffffff"]
+        "home-kit": ["#ebebeb", "#343434"],
+        "away-kit": ["#183057", "#ebebeb"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1040,8 +1040,8 @@ window.gameTeams = [
     id: "chile",
     name: "Chile",
     jersey: {
-        "home-kit": ["#d71920", "#ffffff"],
-        "away-kit": ["#ffffff", "#2456a6"]
+        "home-kit": ["#880e12", "#ebebeb"],
+        "away-kit": ["#ebebeb", "#183057"]
     },
     strategy: "3-5-2",
     lineup: [
@@ -1069,8 +1069,8 @@ window.gameTeams = [
     id: "colombia",
     name: "Colombia",
     jersey: {
-        "home-kit": ["#f4d21f", "#2456a6"],
-        "away-kit": ["#2456a6", "#ffffff"]
+        "home-kit": ["#b49914", "#203350"],
+        "away-kit": ["#203350", "#ffffff"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1099,7 +1099,7 @@ window.gameTeams = [
     name: "Australia",
     jersey: {
         "home-kit": ["#e9d92b", "#176b3a"],
-        "away-kit": ["#176b3a", "#ffffff"]
+        "away-kit": ["#101331", "#ececec"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1127,8 +1127,8 @@ window.gameTeams = [
     id: "iran",
     name: "Irán",
     jersey: {
-        "home-kit": ["#ffffff", "#168447"],
-        "away-kit": ["#d71920", "#ffffff"]
+        "home-kit": ["#e6e6e6", "#133e27"],
+        "away-kit": ["#611618", "#e6e6e6"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1156,8 +1156,8 @@ window.gameTeams = [
     id: "jamaica",
     name: "Jamaica",
     jersey: {
-        "home-kit": ["#f4d21f", "#168447"],
-        "away-kit": ["#168447", "#f4d21f"]
+        "home-kit": ["#dbc34c", "#3a3b3a"],
+        "away-kit": ["#1f4530", "#dbc34c"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1185,8 +1185,8 @@ window.gameTeams = [
     id: "bolivia",
     name: "Bolivia",
     jersey: {
-        "home-kit": ["#168447", "#ffffff"],
-        "away-kit": ["#ffffff", "#168447"]
+        "home-kit": ["#21351a", "#e0e0e0"],
+        "away-kit": ["#ffffff", "#5f1619"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1214,8 +1214,8 @@ window.gameTeams = [
     id: "peru",
     name: "Perú",
     jersey: {
-        "home-kit": ["#ffffff", "#d71920"],
-        "away-kit": ["#d71920", "#ffffff"]
+        "home-kit": ["#f1f1f1", "#510d0f"],
+        "away-kit": ["#510d0f", "#f1f1f1"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1243,8 +1243,8 @@ window.gameTeams = [
     id: "honduras",
     name: "Honduras",
     jersey: {
-        "home-kit": ["#ffffff", "#2456a6"],
-        "away-kit": ["#2456a6", "#ffffff"]
+        "home-kit": ["#ffffff", "#161b24"],
+        "away-kit": ["#161b24", "#ffffff"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1273,7 +1273,7 @@ window.gameTeams = [
     name: "Egipto",
     jersey: {
         "home-kit": ["#d71920", "#ffffff"],
-        "away-kit": ["#ffffff", "#d71920"]
+        "away-kit": ["#ffffff", "#1e1e1e"]
     },
     strategy: "3-5-2",
     lineup: [
@@ -1301,8 +1301,8 @@ window.gameTeams = [
     id: "marruecos",
     name: "Marruecos",
     jersey: {
-        "home-kit": ["#d71920", "#168447"],
-        "away-kit": ["#ffffff", "#d71920"]
+        "home-kit": ["#d71920", "#ededed"],
+        "away-kit": ["#ffffff", "#335f2a"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1330,8 +1330,8 @@ window.gameTeams = [
     id: "ghana",
     name: "Ghana",
     jersey: {
-        "home-kit": ["#ffffff", "#168447"],
-        "away-kit": ["#168447", "#f4d21f"]
+        "home-kit": ["#ffffff", "#1e1e1e"],
+        "away-kit": ["#b9ab12", "#1e1e1e"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1356,32 +1356,32 @@ window.gameTeams = [
     ]
 },
 {
-    id: "serbia",
-    name: "Serbia y M",
+    id: "yugoslavia",
+    name: "Yugoslavia",
     jersey: {
-        "home-kit": ["#ffffff", "#d71920"],
-        "away-kit": ["#2456a6", "#ffffff"]
-    },
+        "home-kit": ["#202241", "#ffffff"],
+        "away-kit": ["#ffffff", "#561a1a"]
+    },  
     strategy: "4-4-2",
     lineup: [
-        { key: "jevr ic", name: "Jevrić", position: "Q", energy: 8 },
+        { key: "jevr ic", name: "Jevric", position: "Q", energy: 8 },
         { key: "dulej", name: "Dulej", position: "D", energy: 7 },
-        { key: "vidic", name: "Vidić", position: "D", energy: 9 },
-        { key: "krstajic", name: "Krstajić", position: "D", energy: 8 },
-        { key: "dragutinovic", name: "Dragutinović", position: "D", energy: 8 },
-        { key: "stankovic", name: "Stanković", position: "M", energy: 9 },
-        { key: "dule savic", name: "Savićević", position: "M", energy: 8 },
+        { key: "vidic", name: "Vidic", position: "D", energy: 9 },
+        { key: "krstajic", name: "Krstajic", position: "D", energy: 8 },
+        { key: "dragutinovic", name: "Dragutinovic", position: "D", energy: 8 },
+        { key: "stankovic", name: "Stankovic", position: "M", energy: 9 },
+        { key: "dule savic", name: "Savicevic", position: "M", energy: 8 },
         { key: "krasic", name: "Krasic", position: "M", energy: 8 },
         { key: "ljuboja", name: "Ljuboja", position: "M", energy: 8 },
         { key: "ke zman", name: "Kezman", position: "A", energy: 8 },
-        { key: "mijatovic", name: "Mijatović", position: "A", energy: 9 }
+        { key: "mijatovic", name: "Mijatovic", position: "A", energy: 9 }
     ],
     substitutes: [
-        { key: "kovacevic", name: "Kovačević", position: "Q", energy: 7 },
-        { key: "gav r an", name: "Gavrančić", position: "D", energy: 7 },
+        { key: "kovacevic", name: "Kovacevic", position: "Q", energy: 7 },
+        { key: "gav r an", name: "Gavrancic", position: "D", energy: 7 },
         { key: "dule savic2", name: "Duljaj", position: "M", energy: 7 },
-        { key: "ilic", name: "Ilić", position: "M", energy: 7 },
-        { key: "milosevic", name: "Milošević", position: "A", energy: 8 }
+        { key: "ilic", name: "Ilic", position: "M", energy: 7 },
+        { key: "milosevic", name: "Milosevic", position: "A", energy: 8 }
     ]
 }
 ];
