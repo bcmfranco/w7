@@ -281,8 +281,21 @@
             margin-top: 8px;
         }
 
-        .die-button {
+        .die-control {
+            display: grid;
             flex: 1;
+            gap: 4px;
+            text-align: center;
+        }
+
+        .die-control-label {
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .die-button {
+            width: 100%;
             min-height: 58px;
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 12px;
@@ -876,7 +889,7 @@
                 gap: 8px !important;
                 padding: 20px 8px;
             }
-
+                
             #field > div {
                 flex-basis: 170px;
                 width: 170px;
@@ -1340,7 +1353,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             align-items: stretch;
             gap: 12px;
-            margin-bottom: 16px;
+            margin-top: 16px;
         }
 
         .wizard-team-slot {
@@ -1645,8 +1658,14 @@
                         <fieldset class="dice-fieldset">
                             <legend>Dados</legend>
                             <div class="dice-row">
-                                <button type="button" id="attacker-die" class="die-button" title="Tirar dado del atacante" disabled>🎲</button>
-                                <button type="button" id="defender-die" class="die-button" title="Tirar dado del defensor" disabled>🎲</button>
+                                <div class="die-control">
+                                    <span class="die-control-label">Atacante</span>
+                                    <button type="button" id="attacker-die" class="die-button" title="Tirar dado del atacante" disabled>🎲</button>
+                                </div>
+                                <div class="die-control">
+                                    <span class="die-control-label">Defensor</span>
+                                    <button type="button" id="defender-die" class="die-button" title="Tirar dado del defensor" disabled>🎲</button>
+                                </div>
                             </div>
                         </fieldset>
                     </div>
@@ -1698,6 +1717,7 @@
         var wizardNextButton = document.getElementById("wizard-next");
         var wizardProgress = document.getElementById("pre-match-progress");
         var wizardProgressFill = document.getElementById("pre-match-progress-fill");
+        var recieverPlayer = null;
 
         function getSelectedKit(team) {
             return team.jersey[selectedKitTypes[team.id] || "home-kit"];
@@ -1829,7 +1849,7 @@
             var button = document.createElement("button");
             button.type = "button";
             button.className = "wizard-lineup-player";
-            button.textContent = player.name + " · " + player.position;
+            button.textContent = player.name + " · " + player.position + " " + player.energy;
             var isSelected = pendingLineupSwap && pendingLineupSwap.teamId === team.id &&
                 pendingLineupSwap.group === group && pendingLineupSwap.index === index;
             var isDimmed = pendingLineupSwap && pendingLineupSwap.teamId === team.id &&
@@ -2188,7 +2208,6 @@
                     }
                     selection.appendChild(slot);
                 });
-                wizardContent.appendChild(selection);
 
                 var pageCount = Math.ceil(teams.length / teamsPerPage);
                 var pageStart = teamGridPage * teamsPerPage;
@@ -2243,6 +2262,7 @@
                 pagination.appendChild(pageLabel);
                 pagination.appendChild(nextPageButton);
                 wizardContent.appendChild(pagination);
+                wizardContent.appendChild(selection);
                 wizardNextButton.textContent = "Elegir camisetas";
                 wizardNextButton.disabled = !selectedTeamIds[0] || !selectedTeamIds[1] ||
                     teamSelectionSide !== 2;
@@ -2255,6 +2275,9 @@
                     card.className = "wizard-kit-team";
                     var title = document.createElement("h3");
                     title.textContent = team.name;
+                    if (!selectedKitTypes[team.id]) {
+                        selectedKitTypes[team.id] = "home-kit";
+                    }
                     if (selectedKitTypes[team.id]) {
                         card.classList.add("has-selection");
                     }
@@ -2433,7 +2456,6 @@
         };
         var attacker = null;
         var defender = null;
-        var nextSelectionRole = "attacker";
         var activeAction = null;
         var pendingActionTimeout = null;
         var visualizerActionId = null;
@@ -2449,7 +2471,7 @@
             if (!playerRef) {
                 return "sin selección";
             }
-            return playerKey(playerRef);
+            return playerRef.name || playerKey(playerRef);
         }
 
         function updateCurrentSelectionDisplay() {
@@ -2499,17 +2521,22 @@
         }
 
         function setCurrentSelection(playerRef) {
-            if (!playerRef) {
-                syncCurrentSelection();
+            if (!playerRef || playerRef === defender) {
                 return currentSelection;
             }
 
-            if (nextSelectionRole === "attacker") {
-                setActiveAttacker(playerRef);
-                nextSelectionRole = "defender";
+            if (!attacker) {
+                attacker = defender || playerRef;
+                if (defender) {
+                    defender = playerRef;
+                }
+            } else if (!defender) {
+                if (playerRef !== attacker) {
+                    defender = playerRef;
+                }
             } else {
-                setActiveDefender(playerRef);
-                nextSelectionRole = "attacker";
+                attacker = defender;
+                defender = playerRef;
             }
 
             syncCurrentSelection();
@@ -2519,18 +2546,12 @@
 
         function clearActiveAttacker() {
             setActiveAttacker(null);
-            if (!defender) {
-                nextSelectionRole = "attacker";
-            }
             syncCurrentSelection();
             updateCurrentSelectionDisplay();
         }
 
         function clearActiveDefender() {
             setActiveDefender(null);
-            if (!attacker) {
-                nextSelectionRole = "attacker";
-            }
             syncCurrentSelection();
             updateCurrentSelectionDisplay();
         }
@@ -2538,7 +2559,6 @@
         function clearCurrentSelection() {
             attacker = null;
             defender = null;
-            nextSelectionRole = "attacker";
             syncCurrentSelection();
             updateCurrentSelectionDisplay();
             return currentSelection;
@@ -2592,8 +2612,11 @@
             activeAction = {
                 type: "cross",
                 attacker: crossPlayer,
+                defender: currentSelection.defender || defender || null,
                 attackerDice: null,
-                defenderDice: null
+                defenderDice: null,
+                attackerRollComplete: false,
+                defenderRollComplete: false
             };
             attackerDieButton.disabled = false;
             defenderDieButton.disabled = false;
@@ -2604,16 +2627,20 @@
             setDicePanelVisible(true);
         }
 
-        function updateDisputeDice(actionType) {
-            if (!activeAction || activeAction.type !== actionType) {
+        function updateDisputeDice(actionType, completedRole) {
+            if (!activeAction || activeAction.type !== actionType || activeAction.resultResolved) {
                 return;
             }
 
-            var hasAttackerRoll = activeAction.attackerDice !== null;
-            var hasDefenderRoll = activeAction.defenderDice !== null;
+            if (completedRole) {
+                activeAction[completedRole + "RollComplete"] = true;
+            }
+
+            var hasAttackerRoll = activeAction.attackerRollComplete;
+            var hasDefenderRoll = activeAction.defenderRollComplete;
             if (!hasAttackerRoll || !hasDefenderRoll) {
-                attackerDieButton.disabled = hasAttackerRoll;
-                defenderDieButton.disabled = hasDefenderRoll;
+                attackerDieButton.disabled = activeAction.attackerDice !== null;
+                defenderDieButton.disabled = activeAction.defenderDice !== null;
                 var entries = [{ name: "Acción", value: actionType }];
                 if (hasAttackerRoll) {
                     entries.push({ name: "Dado atacante", value: activeAction.attackerDice });
@@ -2631,6 +2658,7 @@
                 return;
             }
 
+            activeAction.resultResolved = true;
             var result;
             var resultEntries;
             if (actionType === "dribble") {
@@ -2709,12 +2737,25 @@
                     { name: "Resultado", value: result }
                 ];
             } else if (actionType === "cross") {
-                result = cross(activeAction.attacker, activeAction.attackerDice, activeAction.defenderDice);
+                result = cross({
+                    attacker: activeAction.attacker,
+                    defender: activeAction.defender
+                }, activeAction.attackerDice, activeAction.defenderDice);
                 resultEntries = [
                     { name: "Acción", value: "cross" },
                     { name: "Atacante", value: playerKey(result.attacker || activeAction.attacker) },
                     { name: "Dado atacante", value: activeAction.attackerDice },
                     { name: "Defensor", value: playerKey(result.defender || currentSelection.defender || "defensor") },
+                    { name: "Dado defensor", value: activeAction.defenderDice },
+                    { name: "Resultado", value: result.summary }
+                ];
+            } else if (actionType === "corner_kick") {
+                result = corner_kick(activeAction.attacker, activeAction.attackerDice, activeAction.defenderDice);
+                resultEntries = [
+                    { name: "Acción", value: "corner_kick" },
+                    { name: "Atacante", value: playerKey(result.attacker || activeAction.attacker) },
+                    { name: "Dado atacante", value: activeAction.attackerDice },
+                    { name: "Defensor", value: playerKey(result.defender || activeAction.defender || "defensor") },
                     { name: "Dado defensor", value: activeAction.defenderDice },
                     { name: "Resultado", value: result.summary }
                 ];
@@ -2771,7 +2812,7 @@
                 activeAction.attackerDice = attackerRoll;
                 activeAction.attackerBaseEnergy = Number(activeAction.attacker.energy) || 0;
                 animateDie(attackerDieButton, attackerRoll).then(function() {
-                    updateDisputeDice("dribble");
+                    updateDisputeDice("dribble", "attacker");
                 });
                 return;
             }
@@ -2783,7 +2824,7 @@
                 var headerAttackerRoll = Math.floor(Math.random() * 6) + 1;
                 activeAction.attackerDice = headerAttackerRoll;
                 animateDie(attackerDieButton, headerAttackerRoll).then(function() {
-                    updateDisputeDice("cabezazo");
+                    updateDisputeDice("cabezazo", "attacker");
                 });
                 return;
             }
@@ -2796,7 +2837,7 @@
                 activeAction.attackerDice = shotRoll;
                 activeAction.attackerBaseEnergy = Number(activeAction.attacker.energy) || 0;
                 animateDie(attackerDieButton, shotRoll).then(function() {
-                    updateDisputeDice("shot");
+                    updateDisputeDice("shot", "attacker");
                 });
                 return;
             }
@@ -2813,7 +2854,7 @@
                     }
 
                     if (activeAction.type === "corner_kick") {
-                        updateDisputeDice("corner_kick");
+                        updateDisputeDice("corner_kick", "attacker");
                         return;
                     }
 
@@ -2875,7 +2916,7 @@
                 }
                 activeAction.attackerDice = Math.floor(Math.random() * 6) + 1;
                 animateDie(attackerDieButton, activeAction.attackerDice).then(function() {
-                    updateDisputeDice("cross");
+                    updateDisputeDice("cross", "attacker");
                 });
                 return;
             }
@@ -2903,7 +2944,7 @@
                 }
                 activeAction.defenderDice = Math.floor(Math.random() * 6) + 1;
                 animateDie(defenderDieButton, activeAction.defenderDice).then(function() {
-                    updateDisputeDice("cross");
+                    updateDisputeDice("cross", "defender");
                 });
                 return;
             }
@@ -2944,7 +2985,7 @@
                 var defenderRoll = Math.floor(Math.random() * 6) + 1;
                 activeAction.defenderDice = defenderRoll;
                 animateDie(defenderDieButton, defenderRoll).then(function() {
-                    updateDisputeDice("dribble");
+                    updateDisputeDice("dribble", "defender");
                 });
                 return;
             }
@@ -2956,7 +2997,7 @@
                 var shotDefenderRoll = Math.floor(Math.random() * 6) + 1;
                 activeAction.defenderDice = shotDefenderRoll;
                 animateDie(defenderDieButton, shotDefenderRoll).then(function() {
-                    updateDisputeDice("shot");
+                    updateDisputeDice("shot", "defender");
                 });
                 return;
             }
@@ -2968,7 +3009,7 @@
                 var cornerDefenderRoll = Math.floor(Math.random() * 6) + 1;
                 activeAction.defenderDice = cornerDefenderRoll;
                 animateDie(defenderDieButton, cornerDefenderRoll).then(function() {
-                    updateDisputeDice("corner_kick");
+                    updateDisputeDice("corner_kick", "defender");
                 });
                 return;
             }
@@ -2980,7 +3021,7 @@
                 var headerDefenderRoll = Math.floor(Math.random() * 6) + 1;
                 activeAction.defenderDice = headerDefenderRoll;
                 animateDie(defenderDieButton, headerDefenderRoll).then(function() {
-                    updateDisputeDice("cabezazo");
+                    updateDisputeDice("cabezazo", "defender");
                 });
                 return;
             }
@@ -3141,17 +3182,32 @@
                                     { name: "Acción", value: option.id },
                                     { name: "Estado", value: "selecciona un atacante" }
                                 ]);
-                                resolve(option);
+                                resolve(option);    
                                 return;
-                            }       
+                            }
+
+                            // córner: mostrar desde ya quiénes disputan la pelota (sin avanzar el contador)
+                            var actionDefender = null;
+                            if (option.id === "corner_kick") {
+                                var cornerMatch = getCornerPair(actionAttacker, true);
+                                if (cornerMatch) {
+                                    actionAttacker = cornerMatch.attacker;
+                                    actionDefender = cornerMatch.defender;
+                                    setActiveAttacker(actionAttacker);
+                                    setActiveDefender(actionDefender);
+                                }
+                            }
 
                             resetDiceButtons();
                             setDicePanelVisible(true);
                             activeAction = {
                                 type: option.id,
                                 attacker: actionAttacker,
+                                defender: actionDefender,
                                 attackerDice: null,
-                                defenderDice: null
+                                defenderDice: null,
+                                attackerRollComplete: false,
+                                defenderRollComplete: false
                             };
                             attackerDieButton.dataset.action = option.id;
                             defenderDieButton.dataset.action = option.id;
@@ -3159,17 +3215,26 @@
                             defenderDieButton.disabled = option.id !== "corner_kick";
                             attackerDieButton.textContent = "🎲";
                             defenderDieButton.textContent = "🎲";
-                            renderVisualizer([
+
+                            var setPieceEntries = [
                                 { name: "Acción", value: option.id },
-                                { name: "Atacante", value: playerKey(actionAttacker) },
-                                { name: "Paso", value: option.id === "corner_kick"
+                                { name: "Atacante", value: playerKey(actionAttacker) }
+                            ];
+                            if (actionDefender) {
+                                setPieceEntries.push({ name: "Defensor", value: playerKey(actionDefender) });
+                            }
+                            setPieceEntries.push({
+                                name: "Paso",
+                                value: option.id === "corner_kick"
                                     ? "tirá el dado del atacante o del defensor"
-                                    : "tirá el dado del atacante" }
-                            ]);
+                                    : "tirá el dado del atacante"
+                            });
+                            renderVisualizer(setPieceEntries);
                             resolve(option);
                             return;
                         }
 
+                        
                         if (option.id === "long_ball") {
                             var longBallAttacker = currentSelection.attacker || player || null;
                             if (!longBallAttacker) {
@@ -3222,7 +3287,9 @@
                                 attacker: aerialAttacker,
                                 defender: aerialDefender,
                                 attackerDice: null,
-                                defenderDice: null
+                                defenderDice: null,
+                                attackerRollComplete: false,
+                                defenderRollComplete: false
                             };
                             attackerDieButton.dataset.action = "cabezazo";
                             defenderDieButton.dataset.action = "cabezazo";
@@ -3261,7 +3328,9 @@
                                 defender: defender,
                                 bias: biasValue,
                                 attackerDice: null,
-                                defenderDice: null
+                                defenderDice: null,
+                                attackerRollComplete: false,
+                                defenderRollComplete: false
                             };
                             attackerDieButton.dataset.action = "dribble";
                             defenderDieButton.dataset.action = "dribble";
@@ -3316,7 +3385,9 @@
                                 defender: shotDefender,
                                 bias: shotBiasValue,
                                 attackerDice: null,
-                                defenderDice: null
+                                defenderDice: null,
+                                attackerRollComplete: false,
+                                defenderRollComplete: false
                             };
                             attackerDieButton.dataset.action = "shot";
                             defenderDieButton.dataset.action = "shot";
@@ -3400,6 +3471,32 @@
                             return;
                         }
 
+                        if (option.id === "cross") {
+                            var crossBase = currentSelection.attacker || player || null;
+                            var crossPair = crossBase ? getCrossPair(crossBase) : null;
+
+                            if (!crossPair) {
+                                renderVisualizer([
+                                    { name: "Acción", value: "cross" },
+                                    { name: "Estado", value: "selecciona un atacante" }
+                                ]);
+                                resolve(option);
+                                return;
+                            }
+
+                            setActiveAttacker(crossPair.attacker);
+                            setActiveDefender(crossPair.defender);
+                            enableDiceForAction("cross", crossPair.attacker);
+                            renderVisualizer([
+                                { name: "Acción", value: "cross" },
+                                { name: "Atacante", value: playerKey(crossPair.attacker) },
+                                { name: "Defensor", value: playerKey(crossPair.defender) },
+                                { name: "Paso", value: "tirá el dado del atacante o del defensor" }
+                            ]);
+                            resolve(option);
+                            return;
+                        }
+
                         enableDiceForAction(option.id, player);
                         resolve(option);
                     });
@@ -3464,22 +3561,61 @@
             }) || null;
         }
 
-        function resolveCrossAttacker(playerRef) {
-            if (!playerRef) {
-                return null;
-            }
-
+        function getCrossPair(playerRef) {
             var player = getPlayerFromRef(playerRef);
-            if (player) {
-                return player;
-            }
-
-            var team = getTeamForPlayer(playerRef);
-            if (!team || !team.lineup || !team.lineup.length) {
+            var team = player ? getTeamForPlayer(player) : null;
+            var opposingTeam = team ? getOpposingTeam(team) : null;
+            if (!team || !opposingTeam) {
                 return null;
             }
 
-            return team.lineup[team.lineup.length - 1];
+            var lastForward = team.lineup[team.lineup.length - 1];
+            var firstDefender = opposingTeam.lineup[1];
+            if (!lastForward || !firstDefender) {
+                return null;
+            }
+
+            return { attacker: lastForward, defender: firstDefender };
+        }
+
+        function getCornerPair(playerRef, peek) {
+            var player = getPlayerFromRef(playerRef);
+            var kickingTeam = player ? getTeamForPlayer(player) : null;
+            var defendingTeam = kickingTeam ? getOpposingTeam(kickingTeam) : null;
+            if (!kickingTeam || !defendingTeam) {
+                return null;
+            }
+
+            // número de córner que toca (peek = true: solo mirar, sin avanzar el contador)
+            var nextCount = (getCornerPair.count || 0) + 1;
+
+            // 1ª, 2ª y 3ª pareja, y vuelta a empezar (equivale a dividir por 3 y quedarse con el resto)
+            var pairIndex = (nextCount - 1) % 3;
+
+            // los defensores están en los índices 1, 2 y 3 (el 0 es el arquero)
+            var lineupIndex = pairIndex + 1;
+            var kickerPlayer = kickingTeam.lineup[lineupIndex];
+            var defenderPlayer = defendingTeam.lineup[lineupIndex];
+            if (!kickerPlayer || !defenderPlayer) {
+                return null;
+            }
+
+            if (!peek) {
+                getCornerPair.count = nextCount;
+            }
+
+            return {
+                attacker: kickerPlayer,   // siempre primero: el equipo que tira el córner
+                defender: defenderPlayer, // segundo: el equipo que defiende
+                pair: pairIndex + 1,
+                summary: playerKey(kickerPlayer) + ": " + (kickerPlayer.energy || 0) + " - " +
+                    playerKey(defenderPlayer) + ": " + (defenderPlayer.energy || 0)
+            };
+        }
+
+        function resolveCrossAttacker(playerRef) {
+            var pair = getCrossPair(playerRef);
+            return pair ? pair.attacker : null;
         }
 
         var field = document.getElementById("field");
@@ -3508,6 +3644,14 @@
                 slot.classList.remove("pass-eligible", "pass-blocked");
                 slot.classList.add(isHighlighted ? "pass-eligible" : "pass-blocked");
             });
+        }
+
+        function highlightRecieverPlayer() {
+            if (!recieverPlayer) {
+                return;
+            }
+
+            highlightPlayerSlots([recieverPlayer]);
         }
 
         if (optionsResetButton) {
@@ -3672,6 +3816,12 @@
             var defenderDice = activeAction && activeAction.defenderDice != null
                 ? Number(activeAction.defenderDice)
                 : (defenderDiceEntry ? Number(defenderDiceEntry.value) : null);
+            if (activeAction && activeAction.attackerRollComplete === false) {
+                attackerDice = null;
+            }
+            if (activeAction && activeAction.defenderRollComplete === false) {
+                defenderDice = null;
+            }
             var usesAbilityInRoll = actionId === "dribble" || actionId === "shot";
             var appliesBias = usesAbilityInRoll;
             var biasInput = document.getElementById("bias-input");
@@ -3690,8 +3840,6 @@
                 var savedBase = activeAction && activeAction[role === "attacker" ? "attackerBaseEnergy" : "defenderBaseEnergy"];
                 if (savedBase !== undefined && savedBase !== null) {
                     value = Number(savedBase);
-                } else if (usesAbilityInRoll && activeAction && diceValue !== null && playerRef.energy !== undefined) {
-                    value = Number(playerRef.energy) - diceValue;
                 }
 
                 return role === "attacker" ? value - biasValue : value;
@@ -3744,9 +3892,9 @@
                     var position = document.createElement("span");
                     position.className = "visualizer-player-position";
                     var shownAbility = playerAbility(item.player);
-                    if (activeAction && activeAction.attacker === item.player && activeAction.attackerBaseEnergy !== undefined) {
+                    if (activeAction && !activeAction.resultResolved && activeAction.attacker === item.player && activeAction.attackerBaseEnergy !== undefined) {
                         shownAbility = Number(activeAction.attackerBaseEnergy);
-                    } else if (activeAction && activeAction.defender === item.player && activeAction.defenderBaseEnergy !== undefined) {
+                    } else if (activeAction && !activeAction.resultResolved && activeAction.defender === item.player && activeAction.defenderBaseEnergy !== undefined) {
                         shownAbility = Number(activeAction.defenderBaseEnergy);
                     }
                     position.textContent = (item.player && item.player.position ? item.player.position : "—") + " " +
@@ -3960,6 +4108,7 @@
                 result = "No se pudo detectar el equipo del goleador";
             }
 
+            // Cambiar el reciever al primer mediocampista
             updateScoreboard();
             showFunctionResult("goal", result);
             return result;
@@ -4062,30 +4211,36 @@
             return result;              
         }
 
+        function getFirstMidfielder(team) {
+            if (!team || !team.lineup) {
+                return null;
+            }
+
+            var defenderCount = Number((team.strategy || "1").split("-")[0]) || 0;
+            return team.lineup[defenderCount + 1] || null;
+        }
+
         function cross(attackerRef, attackerDice, defenderDice) {
-            var selectedAttacker = attackerRef && typeof attackerRef === "object" && attackerRef.attacker ? attackerRef.attacker : (attackerRef || currentSelection.attacker || attacker);
-            var selectedDefender = attackerRef && typeof attackerRef === "object" && attackerRef.defender ? attackerRef.defender : (currentSelection.defender || defender);
-            var team = getTeamForPlayer(selectedAttacker);
-            var teamLineup = team ? team.lineup : null;
-            var actualAttacker = resolveCrossAttacker(selectedAttacker);
+            // 1) detectar el atacante seleccionado actualmente
+            var selectedAttacker = (attackerRef && typeof attackerRef === "object" && "attacker" in attackerRef)
+                ? attackerRef.attacker
+                : attackerRef;
+            selectedAttacker = selectedAttacker || currentSelection.attacker || attacker;
 
-            if (!team || !teamLineup || !actualAttacker) {
-                var noAttackerResult = "No se pudo detectar el atacante del centro";
-                showFunctionResult("cross", noAttackerResult);
-                return { summary: noAttackerResult, outcome: "Error" };
+            // 2) último delantero del equipo atacante vs primer defensor del rival
+            var pair = getCrossPair(selectedAttacker);
+            if (!pair) {
+                var noPairResult = "No se pudo detectar el atacante del centro";
+                showFunctionResult("cross", noPairResult);
+                return { summary: noPairResult, outcome: "Error" };
             }
 
-            var otherTeam = getOpposingTeam(team);
-            var otherLineup = otherTeam.lineup || [];
-            var attackerIndex = teamLineup.indexOf(actualAttacker);
-            var defenderIndex = otherLineup.length - attackerIndex;
-            var resolvedDefender = selectedDefender || otherLineup[defenderIndex] || null;
+            var actualAttacker = pair.attacker;
+            var resolvedDefender = pair.defender;
 
-            if (!resolvedDefender) {
-                var noDefenderResult = "No tiene emparejamiento disponible para el centro";
-                showFunctionResult("cross", noDefenderResult);
-                return { summary: noDefenderResult, outcome: "Error", defender: null };
-            }
+            // 3) dejarlos seleccionados para que aparezcan en el visualizer
+            setActiveAttacker(actualAttacker);
+            setActiveDefender(resolvedDefender);
 
             var finalAttackerDice = Number(attackerDice) || Math.floor(Math.random() * 6) + 1;
             var finalDefenderDice = Number(defenderDice) || Math.floor(Math.random() * 6) + 1;
@@ -4100,34 +4255,54 @@
                 summary: ""
             };
 
+            var attackingTeam = getTeamForPlayer(actualAttacker);
+            var defendingTeam = getOpposingTeam(attackingTeam);
+            var firstMidfielder = getFirstMidfielder(defendingTeam);
+            recieverPlayer = null;
+
             if (difference > 2) {
                 result.outcome = "Gol";
                 result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
                 goal(actualAttacker);
+                recieverPlayer = null;
             } else if (difference === 2) {
                 result.outcome = "Corner";
                 result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
+                recieverPlayer = actualAttacker;
             } else if (difference === 1) {
                 result.outcome = "Fuera";
                 result.summary = playerKey(actualAttacker) + " gana por poco y el centro se va afuera";
+                recieverPlayer = defendingTeam.lineup[0] || null;
             } else if (difference === 0) {
                 result.outcome = "Penal";
                 result.summary = "Empate en el cabezazo: falta del defensor y penal para el atacante";
+                recieverPlayer = actualAttacker;
             } else if (difference <= -3) {
                 result.outcome = "Pérdida";
                 result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en poder del primer mediocampista";
+                recieverPlayer = firstMidfielder;
             } else if (difference === -2) {
                 result.outcome = "Pérdida";
                 result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en su poder";
+                recieverPlayer = resolvedDefender;
             } else {
                 result.outcome = "Pérdida";
                 result.summary = playerKey(resolvedDefender) + " gana por poco y la pelota queda en disputa del primer mediocampista y su emparejamiento";
+                recieverPlayer = null;
+                var midIndex = defendingTeam.lineup.indexOf(firstMidfielder);
+                result.contested = {
+                    defender: firstMidfielder,
+                    attacker: midIndex === -1 ? null : attackingTeam.lineup[attackingTeam.lineup.length - midIndex] || null
+                };
             }
+
+            result.recieverPlayer = recieverPlayer;
 
             var crossWinners = difference > 0
                 ? [actualAttacker]
                 : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
             highlightPlayerSlots(crossWinners);
+            highlightRecieverPlayer();
             showFunctionResult("cross", result.summary);
             return result;
         }
@@ -4184,11 +4359,11 @@
             var attackerEnergy = Number(attacker.energy) || 0;
             var defenderEnergy = Number(defender.energy) || 0;
 
-            attacker.energy = attackerEnergy + attackerRoll;
-            defender.energy = defenderEnergy + defenderRoll;
+            var attackerFinalEnergy = attackerEnergy + attackerRoll;
+            var defenderFinalEnergy = defenderEnergy + defenderRoll;
 
-            var attacker_power = attacker.energy - bias;
-            var defender_power = defender.energy;
+            var attacker_power = attackerFinalEnergy - bias;
+            var defender_power = defenderFinalEnergy;
 
             console.log("attacker_power", attacker_power, "defender_power", defender_power);
 
@@ -4197,17 +4372,29 @@
             if(result > 0) {
                 winner = playerKey(attacker);
                 highlightPlayerSlots([attacker]);
+                recieverPlayer = attacker;
             } else if(result < 0) {
                 winner = playerKey(defender);
                 highlightPlayerSlots([defender]);
+                recieverPlayer = defender;
             } else {
                 winner = "draw";
                 highlightPlayerSlots([attacker, defender]);
+                recieverPlayer = attacker;
             }
 
-            var outcome = winner + " " + attacker_power + "-" + defender_power + " | energía atacante: " + attacker.energy + " | energía defensor: " + defender.energy;
+            highlightRecieverPlayer();
+            resetBias();
+            var outcome = winner + " " + attacker_power + "-" + defender_power + " | energía atacante: " + attackerFinalEnergy + " | energía defensor: " + defenderFinalEnergy;
             showFunctionResult("dribble", outcome);
             return outcome;
+        }
+
+        function resetBias() {
+            var biasInput = document.getElementById("bias-input");
+            if (biasInput) {
+                biasInput.value = 0;
+            }
         }
 
         function kickup(attacker, diceRoll) {
@@ -4268,8 +4455,10 @@
                 defender: rivalPlayer,
                 summary: playerKey(advancedPlayer) + ": " + (advancedPlayer.energy || 0) + " - " + playerKey(rivalPlayer) + ": " + (rivalPlayer.energy || 0)
             };
+            recieverPlayer = advancedPlayer;
 
             highlightPlayerSlots([advancedPlayer, rivalPlayer]);
+            highlightRecieverPlayer();
 
             showFunctionResult("kickup", result.summary);
             return result;
@@ -4363,10 +4552,13 @@
             var result = null;
             if (dice % 2 === 0) {
                 result = defenderName + " se quedó con la pelota";
+                recieverPlayer = defender;
             } else {
                 result = attackerName + " continúa con la pelota";
+                recieverPlayer = attacker;
             }
 
+            highlightRecieverPlayer();
             showFunctionResult("intercept", result);
             return result;
         }
@@ -4404,26 +4596,32 @@
             var attackerEnergy = Number(attacker.energy) || 0;
             var defenderEnergy = Number(defender.energy) || 0;
 
-            attacker.energy = attackerEnergy + attackerRoll;
-            defender.energy = defenderEnergy + defenderRoll;
+            var attackerFinalEnergy = attackerEnergy + attackerRoll;
+            var defenderFinalEnergy = defenderEnergy + defenderRoll;
 
-            var attacker_power = attacker.energy - bias;
-            var defender_power = defender.energy;
+            var attacker_power = attackerFinalEnergy - bias;
+            var defender_power = defenderFinalEnergy;
 
             var result = attacker_power - defender_power;
 
             if (result > 0) {
                 winner = "Gol";
+                goal(attacker);
                 highlightPlayerSlots([attacker]);
+                recieverPlayer = attacker;
             } else if (result < 0) {
                 winner = "Atajado";
                 highlightPlayerSlots([defender]);
+                recieverPlayer = defender;
             } else {
                 winner = "Corner";
                 highlightPlayerSlots([attacker, defender]);
+                recieverPlayer = attacker;
             }
 
-            var outcome = winner + " " + attacker_power + "-" + defender_power + " | energía atacante: " + attacker.energy + " | energía defensor: " + defender.energy;
+            highlightRecieverPlayer();
+            resetBias();
+            var outcome = winner + " " + attacker_power + "-" + defender_power + " | energía atacante: " + attackerFinalEnergy + " | energía defensor: " + defenderFinalEnergy;
             showFunctionResult("shot", outcome);
             return outcome;
         }
@@ -4437,13 +4635,18 @@
             var winner;
             if (dice > 4) {
                 winner = "Gol";
+                goal(attacker);
+                recieverPlayer = attacker;
             } else if (dice === 4) {
                 winner = "Corner";
+                recieverPlayer = attacker;
             } else {
                 winner = "Atajado";
+                recieverPlayer = getOpposingTeam(getTeamForPlayer(attacker)).lineup[0] || null;
             }
 
             var result = winner;
+            highlightRecieverPlayer();
             showFunctionResult("free_kick", result);
             return result;
         }
@@ -4451,19 +4654,33 @@
         function penalty_kick(attacker, attackerDice) {
             var dice = Number(attackerDice);
             if (!Number.isInteger(dice) || dice < 1 || dice > 6) {
-                return "Tirada inválida: ingresa un dado entre 1 y 6";
+                var invalidResult = "Tirada inválida: ingresa un dado entre 1 y 6";
+                showFunctionResult("penalty_kick", invalidResult);
+                return invalidResult;
             }
 
             var winner;
             if (dice > 2) {
                 winner = "Gol";
+                recieverPlayer = attacker;
             } else if (dice === 1) {
                 winner = "Corner";
+                recieverPlayer = attacker;
             } else {
                 winner = "Atajado";
+                // el arquero del equipo rival se queda con la pelota
+                var shooter = getPlayerFromRef(attacker);
+                var shootingTeam = shooter ? getTeamForPlayer(shooter) : null;
+                var defendingTeam = shootingTeam ? getOpposingTeam(shootingTeam) : null;
+                recieverPlayer = defendingTeam && defendingTeam.lineup ? defendingTeam.lineup[0] || null : null;
             }
 
-            var result = winner;
+            var result = winner === "Gol" ? "Gol de " + playerKey(attacker) : winner;
+            if (winner === "Gol") {
+                goal(attacker);
+                highlightPlayerSlots([attacker]);
+            }
+            highlightRecieverPlayer();
             showFunctionResult("penalty_kick", result);
             return result;
         }
@@ -4473,29 +4690,91 @@
             var defenderRoll = Number(defenderDice);
             if (!Number.isInteger(attackerRoll) || attackerRoll < 1 || attackerRoll > 6 ||
                 !Number.isInteger(defenderRoll) || defenderRoll < 1 || defenderRoll > 6) {
-                return "Tiradas inválidas: ingresa dados entre 1 y 6";
+                var invalidResult = "Tiradas inválidas: ingresa dados entre 1 y 6";
+                showFunctionResult("corner_kick", invalidResult);
+                return { summary: invalidResult, outcome: "Error" };
             }
+
+            // pareja de este córner: primero quien lo tira, segundo quien defiende
+            var pair = getCornerPair(attacker);
+            if (!pair) {
+                var noPairResult = "No se pudo detectar la pareja del córner";
+                showFunctionResult("corner_kick", noPairResult);
+                return { summary: noPairResult, outcome: "Error" };
+            }
+
+            var actualAttacker = pair.attacker;
+            var resolvedDefender = pair.defender;
+
+            if (activeAction && activeAction.type === "corner_kick") {
+                activeAction.attacker = actualAttacker;
+                activeAction.defender = resolvedDefender;
+            }
+            setActiveAttacker(actualAttacker);
+            setActiveDefender(resolvedDefender);
 
             var difference = attackerRoll - defenderRoll;
-            var winner;
-            if (difference < 0) {
-                winner = "Atajado";
-            } else if (difference === 0) {
-                winner = "Penal";
-            } else if (difference === 1) {
-                winner = "Atajado";
+
+            var result = {
+                attacker: actualAttacker,
+                defender: resolvedDefender,
+                attackerDice: attackerRoll,
+                defenderDice: defenderRoll,
+                difference: difference,
+                summary: ""
+            };
+
+            var attackingTeam = getTeamForPlayer(actualAttacker);
+            var defendingTeam = getOpposingTeam(attackingTeam);
+            var firstMidfielder = getFirstMidfielder(defendingTeam);
+            recieverPlayer = null;
+
+            if (difference > 2) {
+                result.outcome = "Gol";
+                result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
+                goal(actualAttacker);
+                recieverPlayer = null;
             } else if (difference === 2) {
-                winner = "Corner";
+                result.outcome = "Corner";
+                result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
+                recieverPlayer = actualAttacker;
+            } else if (difference === 1) {
+                result.outcome = "Fuera";
+                result.summary = playerKey(actualAttacker) + " gana por poco y el centro se va afuera";
+                recieverPlayer = defendingTeam.lineup[0] || null;
+            } else if (difference === 0) {
+                result.outcome = "Penal";
+                result.summary = "Empate en el cabezazo: falta del defensor y penal para el atacante";
+                recieverPlayer = actualAttacker;
+            } else if (difference <= -3) {
+                result.outcome = "Pérdida";
+                result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en poder del primer mediocampista";
+                recieverPlayer = firstMidfielder;
+            } else if (difference === -2) {
+                result.outcome = "Pérdida";
+                result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en su poder";
+                recieverPlayer = resolvedDefender;
             } else {
-                winner = "Gol";
+                result.outcome = "Pérdida";
+                result.summary = playerKey(resolvedDefender) + " gana por poco y la pelota queda en disputa del primer mediocampista y su emparejamiento";
+                recieverPlayer = null;
+                var midIndex = defendingTeam.lineup.indexOf(firstMidfielder);
+                result.contested = {
+                    defender: firstMidfielder,
+                    attacker: midIndex === -1 ? null : attackingTeam.lineup[attackingTeam.lineup.length - midIndex] || null
+                };
             }
 
-            highlightPlayerSlots(difference > 0
-                ? [attacker]
-                : (difference < 0 ? [defender] : [attacker, defender]));
-            var outcome = winner + " " + difference;
-            showFunctionResult("corner_kick", outcome);
-            return outcome;
+            result.recieverPlayer = recieverPlayer;
+
+            // se enciende al ganador de la disputa (o a los dos si empatan)
+            var cornerWinners = difference > 0
+                ? [actualAttacker]
+                : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
+            highlightPlayerSlots(cornerWinners);
+            highlightRecieverPlayer();
+            showFunctionResult("corner_kick", result.summary);
+            return result;
         }
 
     </script>
