@@ -1,2 +1,1 @@
-    amonestaciones y expulsiones
-    agregarle recieverPlayer a las demás funciones    
+    corregí equipos hasta senegal, seguir para abajo

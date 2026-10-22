@@ -371,6 +371,22 @@
             filter: none;
         }
 
+        .player-slot.injured,
+        .player-slot.injured.pass-eligible,
+        .player-slot.injured.pass-blocked {
+            opacity: 0.18;
+            filter: grayscale(0.8);
+            cursor: pointer;
+        }
+
+        .player-slot.sent-off,
+        .player-slot.sent-off.pass-eligible,
+        .player-slot.sent-off.pass-blocked {
+            opacity: 0.18;
+            filter: grayscale(0.8);
+            cursor: default;
+        }
+
         #scoreboard {
             display: flex;
             align-items: center;
@@ -1648,6 +1664,7 @@
                         <button type="button" id="options-reset-button" class="options-reset-button">Opciones</button>
                         <button type="button" id="locker-home-button" class="options-reset-button">V Local</button>
                         <button type="button" id="locker-away-button" class="options-reset-button">V Visitante</button>
+                        <button type="button" id="chronicle-button" class="options-reset-button">Crónica</button>
                     </div>
                     <div class="bias-control">
                         <label for="bias-input">Bias</label>
@@ -1718,6 +1735,9 @@
         var wizardProgress = document.getElementById("pre-match-progress");
         var wizardProgressFill = document.getElementById("pre-match-progress-fill");
         var recieverPlayer = null;
+        var chronicle = []; // Donde se va haciendo append de las cosas que ocurren en el partido
+        var chronicleButton = document.getElementById("chronicle-button");
+
 
         function getSelectedKit(team) {
             return team.jersey[selectedKitTypes[team.id] || "home-kit"];
@@ -2044,6 +2064,8 @@
             return card;
         }
 
+        var substitutionNotice = "";
+
         function renderMatchSubstitution(team) {
             if (!team) {
                 return;
@@ -2056,12 +2078,20 @@
             setChoiceListVisible(true);
             setDicePanelVisible(false);
 
+            var pendingPlayer = pendingMatchSubstitution
+                ? team[pendingMatchSubstitution.group][pendingMatchSubstitution.index]
+                : null;
+
             var status = document.createElement("p");
             status.className = "substitution-status";
-            status.textContent = pendingMatchSubstitution
-                ? "Elegido: " + team[pendingMatchSubstitution.group][pendingMatchSubstitution.index].name +
-                    ". Elegí un jugador de la otra lista."
-                : "Elegí un titular y un suplente para hacer un cambio.";
+            status.textContent = substitutionNotice || (pendingMatchSubstitution
+                ? "Elegido: " + pendingPlayer.name + (isSentOff(pendingPlayer)
+                    ? " (expulsado). Solo puede cambiar de posición con otro titular."
+                    : isInjured(pendingPlayer)
+                        ? " (lesionado). Podés cambiarlo por un suplente o moverlo de posición con otro titular."
+                        : ". Elegí un jugador de la otra lista.")
+                : "Elegí un titular y un suplente para hacer un cambio.");
+            substitutionNotice = "";
             list.appendChild(status);
 
             [
@@ -2086,7 +2116,10 @@
                     var button = document.createElement("button");
                     button.type = "button";
                     button.className = "choice-btn substitution-player";
-                    button.textContent = player.name + " · " + player.position;
+                    var sentOff = group.key === "lineup" && isSentOff(player);
+                    var injured = group.key === "lineup" && !sentOff && isInjured(player);
+                    button.textContent = player.name + " · " + player.position +
+                        (sentOff ? " · expulsado" : injured ? " · lesionado" : "");
                     button.disabled = isRetired;
                     if (isRetired) {
                         button.classList.add("is-unavailable");
@@ -2102,10 +2135,34 @@
                             return;
                         }
 
+                        var clickedPlayer = group.players[index];
+
                         if (!pendingMatchSubstitution || pendingMatchSubstitution.group === group.key) {
+                            // dos titulares, uno de ellos expulsado o lesionado: se intercambian de posición
+                            if (pendingMatchSubstitution && group.key === "lineup" && !isSelected &&
+                                (isSentOff(clickedPlayer) || isSentOff(pendingPlayer) ||
+                                    isInjured(clickedPlayer) || isInjured(pendingPlayer))) {
+                                team.lineup[pendingMatchSubstitution.index] = clickedPlayer;
+                                team.lineup[index] = pendingPlayer;
+                                substitutionNotice = pendingPlayer.name + " y " + clickedPlayer.name + " intercambian posiciones.";
+                                pendingMatchSubstitution = null;
+                                renderTeamColumns();
+                                renderMatchSubstitution(team);
+                                return;
+                            }
+
                             pendingMatchSubstitution = isSelected
                                 ? null
                                 : { group: group.key, index: index };
+                            renderMatchSubstitution(team);
+                            return;
+                        }
+
+                        // titular vs suplente: un expulsado no puede ser reemplazado
+                        var lineupPlayer = group.key === "lineup" ? clickedPlayer : pendingPlayer;
+                        if (isSentOff(lineupPlayer)) {
+                            substitutionNotice = lineupPlayer.name + " está expulsado y no puede ser reemplazado por un suplente.";
+                            pendingMatchSubstitution = null;
                             renderMatchSubstitution(team);
                             return;
                         }
@@ -4061,7 +4118,19 @@
                 } else if (formationRole === "goalkeeper") {
                     item.classList.add("team-cell-goalkeeper");
                 }
+                var sentOff = isSentOff(value);
+                if (sentOff) {
+                    item.classList.add("sent-off");
+                    item.title = "Expulsado";
+                } else if (isInjured(value)) {
+                    item.classList.add("injured");
+                    item.title = "Lesionado";
+                }
                 item.addEventListener("click", function(event) {
+                    if (sentOff) {
+                        return;
+                    }
+
                     visualizerActionId = null;
                     visualizerResultText = null;
                     var selection = setCurrentSelection(value);
@@ -4093,6 +4162,190 @@
             });
         }
 
+        function getMinute() {
+            return gameTime;
+        }
+
+        function getBooked(player) {
+            var bookedPlayer = typeof player === "string" ? getPlayerFromRef(player) : player;
+            var bookedTeam = bookedPlayer ? getTeamForPlayer(bookedPlayer) : null;
+            var result;
+
+            if (bookedPlayer && bookedTeam) {
+                var bookedKey = playerKey(bookedPlayer);
+
+                // eventos previos de este jugador (se compara también el equipo, por si hay nombres repetidos)
+                var previousCards = chronicle.filter(function(entry) {
+                    return entry.player === bookedKey && entry.team === bookedTeam.name &&
+                        (entry.type === "y" || entry.type === "r");
+                });
+                var alreadySentOff = previousCards.some(function(entry) {
+                    return entry.type === "r";
+                });
+                var alreadyBooked = previousCards.some(function(entry) {
+                    return entry.type === "y";
+                });
+
+                if (alreadySentOff) {
+                    result = bookedKey + " (" + bookedTeam.name + ") ya fue expulsado";
+                } else if (alreadyBooked) {
+                    // segunda amarilla: se convierte en roja
+                    result = "Segunda amarilla: roja para " + bookedKey + " (" + bookedTeam.name + ")";
+
+                    // chronicle: minuto, "r" (red), equipo, jugador expulsado
+                    chronicle.push({
+                        minute: getMinute(),
+                        type: "r",
+                        team: bookedTeam.name,
+                        player: bookedKey
+                    });
+                    renderTeamColumns();
+                } else {
+                    result = "Amarilla para " + bookedKey + " (" + bookedTeam.name + ")";
+
+                    // chronicle: minuto, "y" (yellow), equipo, jugador amonestado
+                    chronicle.push({
+                        minute: getMinute(),
+                        type: "y",
+                        team: bookedTeam.name,
+                        player: bookedKey
+                    });
+                }
+            } else {
+                result = "No se pudo detectar al jugador amonestado";
+            }
+
+            showFunctionResult("getBooked", result);
+            return result;
+        }
+
+        function isSentOff(playerRef) {
+            var player = getPlayerFromRef(playerRef);
+            var team = player ? getTeamForPlayer(player) : null;
+            if (!player || !team) {
+                return false;
+            }
+
+            var key = playerKey(player);
+            return chronicle.some(function(entry) {
+                return entry.type === "r" && entry.player === key && entry.team === team.name;
+            });
+        }
+
+        function isInjured(playerRef) {
+            var player = getPlayerFromRef(playerRef);
+            var team = player ? getTeamForPlayer(player) : null;
+            if (!player || !team) {
+                return false;
+            }
+
+            var key = playerKey(player);
+            return chronicle.some(function(entry) {
+                return entry.type === "k" && entry.player === key && entry.team === team.name;
+            });
+        }
+
+        function getInjured(player) {
+            var injuredPlayer = typeof player === "string" ? getPlayerFromRef(player) : player;
+            var injuredTeam = injuredPlayer ? getTeamForPlayer(injuredPlayer) : null;
+            var result;
+
+            if (injuredPlayer && injuredTeam) {
+                var injuredKey = playerKey(injuredPlayer);
+
+                // eventos previos de este jugador (se compara también el equipo, por si hay nombres repetidos)
+                var previousFouls = chronicle.filter(function(entry) {
+                    return entry.player === injuredKey && entry.team === injuredTeam.name &&
+                        (entry.type === "i" || entry.type === "k");
+                });
+                var alreadyInjured = previousFouls.some(function(entry) {
+                    return entry.type === "k";
+                });
+                var alreadyFouled = previousFouls.some(function(entry) {
+                    return entry.type === "i";
+                });
+
+                if (alreadyInjured) {
+                    result = injuredKey + " (" + injuredTeam.name + ") ya estaba lesionado";
+                } else if (alreadyFouled) {
+                    // segunda falta recibida: queda lesionado
+                    result = "Segunda falta: " + injuredKey + " (" + injuredTeam.name + ") queda lesionado";
+
+                    // chronicle: minuto, "k" (lesionado), equipo, jugador lesionado
+                    chronicle.push({
+                        minute: getMinute(),
+                        type: "k",
+                        team: injuredTeam.name,
+                        player: injuredKey
+                    });
+                    renderTeamColumns();
+                } else {
+                    result = injuredKey + " (" + injuredTeam.name + ") recibió la falta";
+
+                    // chronicle: minuto, "i" (falta recibida), equipo, jugador que recibió la falta
+                    chronicle.push({
+                        minute: getMinute(),
+                        type: "i",
+                        team: injuredTeam.name,
+                        player: injuredKey
+                    });
+                }
+            } else {
+                result = "No se pudo detectar al jugador que recibió la falta";
+            }
+
+            console.log(chronicle);
+
+            showFunctionResult("getInjured", result);
+            return result;
+        }
+
+        function renderChronicle() {
+            var list = document.getElementById("choice-list");
+            var entries = typeof chronicle !== "undefined" && Array.isArray(chronicle) ? chronicle : [];
+            var typeLabels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado" };
+
+            list.innerHTML = "";
+            setChoiceListVisible(true);
+            setDicePanelVisible(false);
+
+            var status = document.createElement("p");
+            status.className = "substitution-status";
+            status.textContent = entries.length
+                ? "Eventos del partido: " + entries.length
+                : "Todavía no hay eventos en la crónica.";
+            list.appendChild(status);
+
+            var section = document.createElement("section");
+            section.className = "substitution-group";
+            section.style.gridColumn = "1 / -1";
+            var heading = document.createElement("h3");
+            heading.textContent = "Crónica";
+            section.appendChild(heading);
+
+            entries.forEach(function(entry) {
+                var row = document.createElement("div");
+                row.className = "choice-btn substitution-player";
+                row.style.cursor = "default";
+                row.textContent = entry.minute + "' · " +
+                    (typeLabels[entry.type] || entry.type) + " · " +
+                    entry.team +
+                    (entry.player ? " · " + entry.player : "");
+                section.appendChild(row);
+            });
+
+            list.appendChild(section);
+        }
+
+        if (chronicleButton) {
+            chronicleButton.addEventListener("click", function() {
+                resetDiceButtons();
+                matchSubstitutionTeam = null;
+                pendingMatchSubstitution = null;
+                renderChronicle();
+            });
+        }
+
         function goal(teamName) {
             var normalizedTeamName = String(teamName || "").trim().toLowerCase();
             var scoringTeam = teams.find(function(team) {
@@ -4104,11 +4357,23 @@
             if (scoringTeam) {
                 teamGoals[scoringTeam.id] += 1;
                 result = "Gol de " + scoringTeam.name;
+
+                // si llegó un jugador, es el autor del gol; si llegó el nombre de un equipo, no hay autor
+                var scorer = typeof teamName === "string" ? getPlayerFromRef(teamName) : teamName;
+
+                // chronicle: minuto, "g" (goal), equipo, autor del gol; cada gol se agrega al final de la lista
+                chronicle.push({
+                    minute: getMinute(),
+                    type: "g",
+                    team: scoringTeam.name,
+                    player: scorer ? playerKey(scorer) : null
+                });
             } else {
                 result = "No se pudo detectar el equipo del goleador";
             }
 
-            // Cambiar el reciever al primer mediocampista
+            console.log(chronicle);
+
             updateScoreboard();
             showFunctionResult("goal", result);
             return result;
@@ -4204,6 +4469,8 @@
             } else {
                 winner = "draw";
                 highlightPlayerSlots([atacante, defensor]);
+                getBooked(defensor);
+                getInjured(atacante);
             }
 
             var result = winner + " " + attacker_dice + "-" + defender_dice;
@@ -4274,9 +4541,10 @@
                 result.summary = playerKey(actualAttacker) + " gana por poco y el centro se va afuera";
                 recieverPlayer = defendingTeam.lineup[0] || null;
             } else if (difference === 0) {
-                result.outcome = "Penal";
-                result.summary = "Empate en el cabezazo: falta del defensor y penal para el atacante";
-                recieverPlayer = actualAttacker;
+                result.outcome = "Falta en ataque";
+                result.summary = "Empate en el cabezazo: falta del atacante, amarilla para " + playerKey(actualAttacker) + " y la pelota queda para " + playerKey(resolvedDefender);
+                getBooked(actualAttacker);
+                recieverPlayer = resolvedDefender;
             } else if (difference <= -3) {
                 result.outcome = "Pérdida";
                 result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en poder del primer mediocampista";
@@ -4369,6 +4637,9 @@
 
             var result = attacker_power - defender_power;
 
+            //debug
+            // result = 0;
+
             if(result > 0) {
                 winner = playerKey(attacker);
                 highlightPlayerSlots([attacker]);
@@ -4381,6 +4652,8 @@
                 winner = "draw";
                 highlightPlayerSlots([attacker, defender]);
                 recieverPlayer = attacker;
+                getBooked(defender);
+                getInjured(attacker);
             }
 
             highlightRecieverPlayer();
@@ -4424,12 +4697,15 @@
                 return null;
             }
 
-            var defenderCount = Number((team.strategy || "1").split("-")[0]) || 0;
+            var parts = (team.strategy || "1").split("-");
+            var defenderCount = Number(parts[0]) || 0;
+            var midfielderCount = Number(parts[1]) || 0;
             var midfieldStartIndex = defenderCount + 1;
-            var targetIndex = midfieldStartIndex + diceRoll - 1;
+            var isGoalkeeper = playerIndex === 0;
             var otherTeam = getOpposingTeam(team);
             var otherLineup = otherTeam.lineup || [];
 
+            var targetIndex = midfieldStartIndex + diceRoll - 1;
             if (targetIndex >= teamLineup.length) {
                 targetIndex = teamLineup.length - 1;
             }
@@ -4449,13 +4725,20 @@
                 return null;
             }
 
+            // Pelotazo del arquero: si el dado supera la cantidad de mediocampistas,
+            // la pelota queda en poder del rival
+            var possessionLost = isGoalkeeper && diceRoll > midfielderCount;
+
             var result = {
                 dice: diceRoll,
                 attacker: advancedPlayer,
                 defender: rivalPlayer,
-                summary: playerKey(advancedPlayer) + ": " + (advancedPlayer.energy || 0) + " - " + playerKey(rivalPlayer) + ": " + (rivalPlayer.energy || 0)
+                possessionLost: possessionLost,
+                summary: playerKey(advancedPlayer) + ": " + (advancedPlayer.energy || 0) + " - " + playerKey(rivalPlayer) + ": " + (rivalPlayer.energy || 0) +
+                    (possessionLost ? " (pelota para el rival)" : "")
             };
-            recieverPlayer = advancedPlayer;
+
+            recieverPlayer = possessionLost ? rivalPlayer : advancedPlayer;
 
             highlightPlayerSlots([advancedPlayer, rivalPlayer]);
             highlightRecieverPlayer();
@@ -4463,7 +4746,6 @@
             showFunctionResult("kickup", result.summary);
             return result;
         }
-
         function pass(attacker) {
             var resolvedAttacker = getPlayerFromRef(attacker);
             if (resolvedAttacker) {
@@ -4746,6 +5028,8 @@
                 result.outcome = "Penal";
                 result.summary = "Empate en el cabezazo: falta del defensor y penal para el atacante";
                 recieverPlayer = actualAttacker;
+                getBooked(resolvedDefender);
+                getInjured(actualAttacker);
             } else if (difference <= -3) {
                 result.outcome = "Pérdida";
                 result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en poder del primer mediocampista";
