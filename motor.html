@@ -172,20 +172,21 @@
         }
 
         .visualizer-action {
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            padding-top: 7px;
-            overflow-wrap: anywhere;
+            --action-bg: #ffffff;
+            --action-ink: #000000;
+            background: var(--action-bg);
+            color: var(--action-ink);
+            border-top-color: var(--line);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-top: 6px;
         }
 
-        .visualizer-action-name {
-            color: #f9fafb;
-            font-weight: 700;
-        }
-
-        .visualizer-result {
-            display: block;
-            color: #d1d5db;
-            font-size: 0.82rem;
+        .visualizer-action .visualizer-action-name,
+        .visualizer-action .visualizer-result {
+            display: inline;
+            color: var(--action-ink);
+            font-size: inherit;
         }
 
         #button-panel {
@@ -2822,6 +2823,14 @@
 
             attackerDieButton.disabled = true;
             defenderDieButton.disabled = true;
+
+            attackerDieButton.disabled = true;
+            defenderDieButton.disabled = true;
+            var playedPair = result && typeof result === "object" && result.attacker && result.defender
+                ? result
+                : activeAction;
+            swapRolesToReceiver(playedPair.attacker, playedPair.defender);
+
             renderVisualizer(resultEntries);
             pendingActionTimeout = setTimeout(function() {
                 resetDiceButtons();
@@ -2831,6 +2840,28 @@
                 options(currentSelection.attacker || (activeAction && activeAction.attacker) || attacker);
             }, 200);
         }
+
+        function swapRolesToReceiver(playedAttacker, playedDefender) {
+            if (!activeAction || !recieverPlayer || !playedDefender || recieverPlayer !== playedDefender) {
+                return;
+            }
+
+            activeAction.attacker = playedDefender;
+            activeAction.defender = playedAttacker;
+
+            var attackerDiceValue = activeAction.attackerDice;
+            activeAction.attackerDice = activeAction.defenderDice;
+            activeAction.defenderDice = attackerDiceValue;
+
+            var attackerBaseValue = activeAction.attackerBaseEnergy;
+            activeAction.attackerBaseEnergy = activeAction.defenderBaseEnergy;
+            activeAction.defenderBaseEnergy = attackerBaseValue;
+            activeAction.bias = 0;
+
+            currentSelection.attacker = playedDefender;
+            currentSelection.defender = playedAttacker;
+        }
+
 
         function animateDie(button, finalValue) {
             var sequence = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
@@ -3911,8 +3942,17 @@
                 }
 
                 var ability = baseAbility(playerRef, role, diceValue);
-                return (ability === null ? "—" : ability) + " + " + (diceValue === null ? "—" : diceValue);
+                var abilityNumber = ability === null ? NaN : Number(ability);
+                var diceNumber = diceValue === null ? NaN : Number(diceValue);
+                var hasAbility = Number.isFinite(abilityNumber);
+                var hasDice = Number.isFinite(diceNumber);
+                var expression = (hasAbility ? abilityNumber : "—") + " + " + (hasDice ? diceNumber : "—");
+                if (hasAbility && hasDice) {
+                    expression += " = " + (abilityNumber + diceNumber);
+                }
+                return expression;
             }
+
 
             visualizer.innerHTML = "";
             var layout = document.createElement("div");
@@ -3981,6 +4021,7 @@
             actionRow.appendChild(actionName);
 
             if (visualizerResultText) {
+                actionName.textContent += " > ";
                 var result = document.createElement("span");
                 result.className = "visualizer-result";
                 result.textContent = visualizerResultText;
@@ -4449,33 +4490,9 @@
             };
 
             highlightPlayerSlots(winningPlayer ? [winningPlayer] : [attacker, defender]);
+            passingTime(3);
             showFunctionResult("cabezazo", summary);
             return result;
-        }
-
-        function cabezado(atacante, defensor) {
-
-            var attacker_dice = Math.floor(Math.random() * 6) + 1;
-            var defender_dice = Math.floor(Math.random() * 6) + 1;
-
-            var resultado = attacker_dice - defender_dice;
-
-            if(resultado > 0) {
-                winner = playerKey(atacante);
-                highlightPlayerSlots([atacante]);
-            } else if(resultado < 0) {
-                winner = playerKey(defensor);
-                highlightPlayerSlots([defensor]);
-            } else {
-                winner = "draw";
-                highlightPlayerSlots([atacante, defensor]);
-                getBooked(defensor);
-                getInjured(atacante);
-            }
-
-            var result = winner + " " + attacker_dice + "-" + defender_dice;
-            showFunctionResult("cabezado", result);
-            return result;              
         }
 
         function getFirstMidfielder(team) {
@@ -4571,6 +4588,7 @@
                 : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
             highlightPlayerSlots(crossWinners);
             highlightRecieverPlayer();
+            passingTime(3);
             showFunctionResult("cross", result.summary);
             return result;
         }
@@ -4658,7 +4676,7 @@
 
             highlightRecieverPlayer();
             resetBias();
-            var outcome = winner + " " + attacker_power + "-" + defender_power + " | energía atacante: " + attackerFinalEnergy + " | energía defensor: " + defenderFinalEnergy;
+            var outcome = winner + " " + attacker_power + "-" + defender_power;            passingTime(3);
             showFunctionResult("dribble", outcome);
             return outcome;
         }
@@ -4743,9 +4761,34 @@
             highlightPlayerSlots([advancedPlayer, rivalPlayer]);
             highlightRecieverPlayer();
 
+            passingTime(3);
             showFunctionResult("kickup", result.summary);
             return result;
         }
+
+        function passingTime(minutes) {
+            minutes = Number(minutes);
+            if (!Number.isFinite(minutes) || minutes < 0) {
+                showFunctionResult("passingTime", "Minutos inválidos");
+                return null;
+            }
+
+            gameTime += minutes;
+
+            if (clockElement) {
+                if (gameTime >= 90) {
+                    clockElement.textContent = "fin del partido";
+                } else if (gameTime === 45) {
+                    clockElement.textContent = "va a comenzar el segundo tiempo";
+                } else {
+                    clockElement.textContent = gameTime + "'";
+                }
+            }
+
+            showFunctionResult("passingTime", gameTime + "'");
+            return gameTime;
+        }
+
         function pass(attacker) {
             var resolvedAttacker = getPlayerFromRef(attacker);
             if (resolvedAttacker) {
@@ -4819,6 +4862,7 @@
             });
 
             showFunctionResult("pass", candidates);
+            passingTime(3);
             return candidates;
         }
 
@@ -4841,6 +4885,7 @@
             }
 
             highlightRecieverPlayer();
+            passingTime(3);
             showFunctionResult("intercept", result);
             return result;
         }
@@ -4903,7 +4948,7 @@
 
             highlightRecieverPlayer();
             resetBias();
-            var outcome = winner + " " + attacker_power + "-" + defender_power + " | energía atacante: " + attackerFinalEnergy + " | energía defensor: " + defenderFinalEnergy;
+            var outcome = winner + " " + attacker_power + "-" + defender_power;            passingTime(3);
             showFunctionResult("shot", outcome);
             return outcome;
         }
@@ -4929,6 +4974,7 @@
 
             var result = winner;
             highlightRecieverPlayer();
+            passingTime(3);
             showFunctionResult("free_kick", result);
             return result;
         }
@@ -4963,6 +5009,7 @@
                 highlightPlayerSlots([attacker]);
             }
             highlightRecieverPlayer();
+            passingTime(3);
             showFunctionResult("penalty_kick", result);
             return result;
         }
@@ -5057,6 +5104,7 @@
                 : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
             highlightPlayerSlots(cornerWinners);
             highlightRecieverPlayer();
+            passingTime(3);
             showFunctionResult("corner_kick", result.summary);
             return result;
         }
