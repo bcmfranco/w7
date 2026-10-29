@@ -2886,6 +2886,8 @@
             var attackerBaseValue = activeAction.attackerBaseEnergy;
             activeAction.attackerBaseEnergy = activeAction.defenderBaseEnergy;
             activeAction.defenderBaseEnergy = attackerBaseValue;
+            // el bias lo usó el atacante original: se queda con él aunque pase a ser defensor
+            activeAction.defenderBias = Number(activeAction.bias) || 0;
             activeAction.bias = 0;
 
             currentSelection.attacker = playedDefender;
@@ -3274,6 +3276,43 @@
             }
         };
 
+        // jugadas permitidas según el puesto que ocupa el jugador en la cancha (lineup), no su posición natural
+        var goalkeeperOptions = ["pass", "long_ball"];
+        var defenderOptions = ["pass", "dribble", "long_ball", "kickup", "intercept"];
+
+        // jugadas a balón parado: solo disponibles cuando una jugada anterior las generó
+        var setPieceOptions = ["corner_kick", "penalty_kick", "free_kick"];
+        var availableSetPiece = null;
+
+        function isOptionAvailableForPosition(optionId, player) {
+            // el momento manda sobre la posición: la pelota parada pedida está siempre disponible
+            if (setPieceOptions.indexOf(optionId) !== -1) {
+                return availableSetPiece === optionId;
+            }
+
+            if (availableSetPiece) {
+                return false;
+            }
+
+            if (!player || typeof player !== "object") {
+                return true;
+            }
+
+            var team = getTeamForPlayer(player);
+            var positionIndex = team && team.lineup ? team.lineup.indexOf(player) : -1;
+
+            if (positionIndex === 0) {
+                return goalkeeperOptions.indexOf(optionId) !== -1;
+            }
+
+            var defenderCount = Number(((team && team.strategy) || "").split("-")[0]) || 0;
+            if (positionIndex >= 1 && positionIndex <= defenderCount) {
+                return defenderOptions.indexOf(optionId) !== -1;
+            }
+
+            return true;
+        }
+
         function options(player) {
             var selectedPlayerName = player ? playerKey(player) : "jugador";
             var availableOptions = Object.keys(optionCatalog).map(function(optionId) {
@@ -3298,12 +3337,16 @@
                     button.type = "button";
                     button.className = "choice-btn";
                     button.textContent = option.label;
+                    if (!isOptionAvailableForPosition(option.id, currentSelection.attacker || player)) {
+                        button.classList.add("hidden");
+                    }
                     button.addEventListener("click", function() {
                         visualizerActionId = option.id;
                         visualizerResultText = null;
                         if (option.id !== "dribble" && option.id !== "shot" && option.id !== "dribble_gk") {
                             resetFatigue();
                         }
+                        availableSetPiece = null; // la pelota parada se consume al elegir cualquier jugada
                         if (currentPlayerContainer) {
                             currentPlayerContainer.textContent = "Jugador activo: " + selectedPlayerName;
                         }
@@ -4073,7 +4116,12 @@
                     value = Number(savedBase);
                 }
 
-                return role === "attacker" ? value - biasValue : value;
+                if (role === "attacker") {
+                    return value - biasValue;
+                }
+
+                // el atacante que perdió y pasó a defensor conserva el bias que usó en la jugada
+                return value - (Number(activeAction && activeAction.defenderBias) || 0);
             }
 
             function diceExpression(playerRef, role, diceValue) {
@@ -4694,6 +4742,7 @@
                 recieverPlayer = null;
             } else if (difference === 2) {
                 result.outcome = "Corner";
+                availableSetPiece = "corner_kick";
                 result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
                 recieverPlayer = actualAttacker;
             } else if (difference === 1) {
@@ -4752,6 +4801,7 @@
             }
 
             snackbarMessage = isPenalty ? "PENAL!!!" : "TIRO LIBRE!!!";
+            availableSetPiece = isPenalty ? "penalty_kick" : "free_kick";
             return snackbarMessage;
         }
 
@@ -5140,6 +5190,7 @@
                 recieverPlayer = defender;
             } else {
                 winner = "Corner";
+                availableSetPiece = "corner_kick";
                 highlightPlayerSlots([attacker, defender]);
                 recieverPlayer = attacker;
             }
@@ -5202,6 +5253,7 @@
             } else if (result === 0) {
                 winner = "PENAL!!!";
                 snackbarMessage = "PENAL Y ROJA PARA EL ARQUERO!!!";
+                availableSetPiece = "penalty_kick";
                 highlightPlayerSlots([attacker, defender]);
                 recieverPlayer = attacker;
                 getBooked(defender); // amarilla
@@ -5235,6 +5287,7 @@
                 recieverPlayer = attacker;
             } else if (dice === 4) {
                 winner = "Corner";
+                availableSetPiece = "corner_kick";
                 recieverPlayer = attacker;
             } else {
                 winner = "Atajado";
@@ -5262,6 +5315,7 @@
                 recieverPlayer = attacker;
             } else if (dice === 1) {
                 winner = "Corner";
+                availableSetPiece = "corner_kick";
                 recieverPlayer = attacker;
             } else {
                 winner = "Atajado";
@@ -5334,6 +5388,7 @@
                 recieverPlayer = null;
             } else if (difference === 2) {
                 result.outcome = "Corner";
+                availableSetPiece = "corner_kick";
                 result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
                 recieverPlayer = actualAttacker;
             } else if (difference === 1) {
@@ -5342,6 +5397,7 @@
                 recieverPlayer = defendingTeam.lineup[0] || null;
             } else if (difference === 0) {
                 result.outcome = "Penal";
+                availableSetPiece = "penalty_kick";
                 result.summary = "Empate en el cabezazo: falta del defensor y penal para el atacante";
                 recieverPlayer = actualAttacker;
                 getBooked(resolvedDefender);
