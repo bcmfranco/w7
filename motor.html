@@ -1215,6 +1215,17 @@
             color: var(--muted);
         }
 
+        .wizard-match-type-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .wizard-match-type {
+            min-height: 100px;
+            font-size: 1.15rem;
+        }
+
         .wizard-kit-list {
             display: grid;
             gap: 12px;
@@ -1531,6 +1542,14 @@
             opacity: 1;
         }
 
+        .wizard-match-type:hover {
+            background: var(--accent);
+        }
+
+        .wizard-match-type[aria-pressed="true"]:not(:hover) {
+            background: #fff;
+        }
+
         .wizard-kit-swatch {
             display: inline-flex;
             flex-direction: column;
@@ -1592,6 +1611,10 @@
                 gap: 8px;
             }
 
+            .wizard-match-type-list {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
             .wizard-team-list {
                 gap: 5px;
                 grid-template-rows: repeat(4, minmax(56px, auto));
@@ -1617,7 +1640,7 @@
         <header class="pre-match-header">
             <span class="pre-match-eyebrow">Antes del partido</span>
             <h1 id="pre-match-title">Prepará el encuentro</h1>
-            <p id="pre-match-subtitle">Elegí los equipos para este partido.</p>
+            <p id="pre-match-subtitle">Elegí el tipo de partido.</p>
         </header>
         <div
             class="pre-match-progress"
@@ -1625,9 +1648,9 @@
             role="progressbar"
             aria-label="Progreso del encuentro"
             aria-valuemin="1"
-            aria-valuemax="3"
+            aria-valuemax="4"
             aria-valuenow="1"
-            aria-valuetext="Paso 1 de 3"
+            aria-valuetext="Paso 1 de 4"
         >
             <div class="pre-match-progress-fill" id="pre-match-progress-fill"></div>
         </div>
@@ -1636,7 +1659,7 @@
             <button type="button" id="wizard-back" class="wizard-nav-button hidden">Volver</button>
             <button type="button" id="wizard-debug" class="wizard-nav-button">debug</button>
             <button type="button" id="wizard-start" class="wizard-nav-button hidden">Comenzar el partido</button>
-            <button type="button" id="wizard-next" class="wizard-nav-button primary" disabled>Elegir camisetas</button>
+            <button type="button" id="wizard-next" class="wizard-nav-button primary" disabled>Continuar</button>
         </footer>
     </section>
     <div id="app" class="hidden">
