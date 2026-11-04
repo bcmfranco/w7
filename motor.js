@@ -3492,7 +3492,7 @@ function dribble(attacker, defender, bias, attackerDice, defenderDice) {
     var result = attacker_power - defender_power;
 
     // Debug Descomentar   para forzar una falta y probar checkPenalty.
-    result = 0; 
+    // result = 0; 
 
     if(result > 0) {
         winner = playerKey(attacker);
