@@ -1390,5 +1390,702 @@ window.gameTeams = [
         { key: "ilic", name: "Ilic", position: "M", energy: 7 },
         { key: "milosevic", name: "Milosevic", position: "A", energy: 8 }
     ]
-}
+},
+    {
+        id: "river",
+        name: "River Plate",
+        jersey: {
+            "home-kit": ["#ededed", "#8a272f"],
+            "away-kit": ["#1f1f1f", "#ededed"]
+        },
+        strategy: "4-3-1-2",
+        lineup: [
+            { key: "costanzo", name: "Costanzo", position: "Q", energy: 6 },
+            { key: "garce", name: "Garce", position: "D", energy: 6 },
+            { key: "celsoayala", name: "Ayala C", position: "D", energy: 7 },
+            { key: "berizzo", name: "Berizzo", position: "D", energy: 6 },
+            { key: "lombardi", name: "Lombardi", position: "D", energy: 6 },
+            { key: "coudet", name: "Coudet", position: "M", energy: 7 },
+            { key: "astrada", name: "Astrada", position: "M", energy: 7 },
+            { key: "zapata", name: "Zapata", position: "M", energy: 6 },
+            { key: "ortega", name: "Ortega", position: "A", energy: 9 },
+            { key: "dalessandro", name: "DAlessandro", position: "M", energy: 8 },
+            { key: "cavenaghi", name: "Cavenaghi", position: "A", energy: 7 },
+        ],
+        substitutes: [
+            { key: "sala", name: "Sala", position: "Q", energy: 5 },
+            { key: "diaz", name: "Diaz H", position: "D", energy: 6 },
+            { key: "sarabia", name: "Sarabia", position: "D", energy: 6 },
+            { key: "ledesma", name: "Ledesma", position: "M", energy: 5 },
+            { key: "cuevas", name: "Cuevas", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "boca",
+        name: "Boca Juniors",
+        jersey: {
+            "home-kit": ["#102451", "#dba02b"],
+            "away-kit": ["#f0f0f0", "#102451"]
+        },
+        strategy: "4-3-1-2",
+        lineup: [
+            { key: "abbondanzieri", name: "Abbondancieri", position: "Q", energy: 7 },
+            { key: "schiavi", name: "Schiavi", position: "D", energy: 6 },
+            { key: "burdisso", name: "Burdisso", position: "D", energy: 6 },
+            { key: "traverso", name: "Traverso", position: "D", energy: 7 },
+            { key: "rodriguez", name: "Rodriguez C", position: "D", energy: 6 },
+            { key: "serna", name: "Serna", position: "M", energy: 8 },
+            { key: "battaglia", name: "Battaglia", position: "M", energy: 7 },
+            { key: "villarreal", name: "Villarreal", position: "M", energy: 6 },
+            { key: "riquelme", name: "Riquelme", position: "M", energy: 8 },
+            { key: "delgado", name: "Delgado", position: "A", energy: 7 },
+            { key: "schelotto", name: "Schelotto", position: "A", energy: 6 },
+        ],
+        substitutes: [
+            { key: "caballero", name: "Caballero", position: "Q", energy: 6 },
+            { key: "martinez", name: "Martinez", position: "D", energy: 5 },
+            { key: "medina", name: "Medina", position: "M", energy: 5 },
+            { key: "marchant", name: "Marchant", position: "M", energy: 6 },
+            { key: "barijho", name: "Barijho", position: "A", energy: 6 },
+        ]
+    },
+    {
+        id: "manutd",
+        name: "Manchester U",
+        jersey: {
+            "home-kit": ["#710a0d", "#f0f0f0"],
+            "away-kit": ["#f0f0f0", "#1c1c1c"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "barthez", name: "Barthez", position: "Q", energy: 8 },
+            { key: "gneville", name: "Neville G", position: "D", energy: 7 },
+            { key: "blanc", name: "Blanc", position: "D", energy: 7 },
+            { key: "silvestre", name: "Silvestre", position: "D", energy: 7 },
+            { key: "irwin", name: "Irwin", position: "D", energy: 6 },
+            { key: "beckham", name: "Beckham", position: "M", energy: 9 },
+            { key: "roykeane", name: "Keane Ry", position: "M", energy: 8 },
+            { key: "scholes", name: "Scholes", position: "M", energy: 8 },
+            { key: "giggs", name: "Giggs", position: "M", energy: 9 },
+            { key: "solskjaer", name: "Solskjaer", position: "A", energy: 8 },
+            { key: "vannistelrooy", name: "Van Nistelrooy", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "carroll", name: "Carroll", position: "Q", energy: 6 },
+            { key: "pneville", name: "Neville P", position: "D", energy: 6 },
+            { key: "brown", name: "Brown", position: "D", energy: 6 },
+            { key: "veron", name: "Veron", position: "M", energy: 9 },
+            { key: "forlan", name: "Forlan", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "arsenal",
+        name: "Arsenal",
+        jersey: {
+            "home-kit": ["#e51c30", "#f0f0f0"],
+            "away-kit": ["#ba8e1f", "#191243"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "seaman", name: "Seaman", position: "Q", energy: 8 },
+            { key: "dixon", name: "Dixon", position: "D", energy: 6 },
+            { key: "adams", name: "Adams", position: "D", energy: 7 },
+            { key: "campbell", name: "Campbell", position: "D", energy: 8 },
+            { key: "ashleycole", name: "Cole As", position: "D", energy: 7 },
+            { key: "ljungberg", name: "Ljungberg", position: "M", energy: 8 },
+            { key: "vieira", name: "Vieira", position: "M", energy: 8 },
+            { key: "parlour", name: "Parlour", position: "M", energy: 6 },
+            { key: "pires", name: "Pires", position: "M", energy: 8 },
+            { key: "bergkamp", name: "Bergkamp", position: "A", energy: 8 },
+            { key: "henry", name: "Henry", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "rwright", name: "Wright R", position: "Q", energy: 6 },
+            { key: "keown", name: "Keown", position: "D", energy: 7 },
+            { key: "edu", name: "Edu", position: "M", energy: 6 },
+            { key: "kanu", name: "Kanu N", position: "A", energy: 9 },
+            { key: "wiltord", name: "Wiltord", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "chelsea",
+        name: "Chelsea",
+        jersey: {
+            "home-kit": ["#415a7e", "#f4f4f4"],
+            "away-kit": ["#f4f4f4", "#415a7e"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "cudicini", name: "Cudicini", position: "Q", energy: 6 },
+            { key: "melchiot", name: "Melchiot", position: "D", energy: 7 },
+            { key: "desailly", name: "Desailly", position: "D", energy: 8 },
+            { key: "terry", name: "Terry", position: "D", energy: 8 },
+            { key: "lesaux", name: "Le Saux", position: "D", energy: 6 },
+            { key: "gronkjaer", name: "Gronkjaer", position: "M", energy: 7 },
+            { key: "lampard", name: "Lampard", position: "M", energy: 8 },
+            { key: "petit", name: "Petit", position: "M", energy: 7 },
+            { key: "zenden", name: "Zenden", position: "M", energy: 7 },
+            { key: "zola", name: "Zola", position: "A", energy: 7 },
+            { key: "hasselbaink", name: "Hasselbaink", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "degoey", name: "De Goey", position: "Q", energy: 6 },
+            { key: "gallas", name: "Gallas", position: "D", energy: 7 },
+            { key: "babayaro", name: "Babayaro", position: "D", energy: 7 },
+            { key: "gudjohnsen", name: "Gudjohnsen", position: "A", energy: 7 },
+            { key: "forssell", name: "Forssell", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "liverpool",
+        name: "Liverpool",
+        jersey: {
+            "home-kit": ["#811a2b", "#f4f4f4"],
+            "away-kit": ["#f4f4f4", "#31522b"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "dudek", name: "Dudek", position: "Q", energy: 7 },
+            { key: "babbel", name: "Babbel", position: "D", energy: 7 },
+            { key: "hyypia", name: "Hyypia", position: "D", energy: 9 },
+            { key: "henchoz", name: "Henchoz", position: "D", energy: 8 },
+            { key: "carragher", name: "Carragher", position: "D", energy: 7 },
+            { key: "murphy", name: "Murphy", position: "M", energy: 7 },
+            { key: "hamann", name: "Hamann", position: "M", energy: 7 },
+            { key: "gerrard", name: "Gerrard", position: "M", energy: 9 },
+            { key: "berger", name: "Berger", position: "M", energy: 6 },
+            { key: "owen", name: "Owen", position: "A", energy: 9 },
+            { key: "heskey", name: "Heskey", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "arphexad", name: "Arphexad", position: "Q", energy: 6 },
+            { key: "riise", name: "Riise", position: "D", energy: 8 },
+            { key: "biscan", name: "Biscan", position: "M", energy: 7 },
+            { key: "smicer", name: "Smicer", position: "M", energy: 7 },
+            { key: "baros", name: "Baros", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "newcastle",
+        name: "Newcastle",
+        jersey: {
+            "home-kit": ["#252525", "#f4f4f4"],
+            "away-kit": ["#f4f4f4", "#17143e"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "given", name: "Given", position: "Q", energy: 7 },
+            { key: "griffin", name: "Griffin", position: "D", energy: 6 },
+            { key: "dabizas", name: "Dabizas", position: "D", energy: 6 },
+            { key: "obrien", name: "OBrien", position: "D", energy: 7 },
+            { key: "distin", name: "Distin", position: "D", energy: 6 },
+            { key: "solano", name: "Solano", position: "M", energy: 8 },
+            { key: "speed", name: "Speed", position: "M", energy: 7 },
+            { key: "dyer", name: "Dyer", position: "M", energy: 7 },
+            { key: "robert", name: "Robert", position: "M", energy: 7 },
+            { key: "shearer", name: "Shearer", position: "A", energy: 8 },
+            { key: "bellamy", name: "Bellamy", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "harper", name: "Harper", position: "Q", energy: 6 },
+            { key: "ahughes", name: "A Hughes", position: "D", energy: 5 },
+            { key: "cacuna", name: "Acuna C ", position: "M", energy: 8 },
+            { key: "lualua", name: "Lua Lua", position: "A", energy: 5 },
+            { key: "marcelino", name: "Marcelino", position: "D", energy: 6 },
+        ]
+    },
+    {
+        id: "barcelona",
+        name: "Barcelona",
+        jersey: {
+            "home-kit": ["#142448", "#f4f4f4"],
+            "away-kit": ["#c9aa20", "#142448"]
+        },
+        strategy: "4-3-3",
+        lineup: [
+            { key: "bonano", name: "Bonano", position: "Q", energy: 7 },
+            { key: "reizeger", name: "Reiziger", position: "D", energy: 7 },
+            { key: "puyol", name: "Puyol", position: "D", energy: 7 },
+            { key: "fdeboer", name: "De Boer F", position: "D", energy: 8 },
+            { key: "sergi", name: "Sergi", position: "D", energy: 6 },
+            { key: "cocu", name: "Cocu", position: "M", energy: 7 },
+            { key: "xavi", name: "Xavi", position: "M", energy: 7 },
+            { key: "luisenrique", name: "Luis Enrique", position: "M", energy: 7 },
+            { key: "overmars", name: "Overmars", position: "A", energy: 8 },
+            { key: "kluivert", name: "Kluivert", position: "A", energy: 9 },
+            { key: "rivaldo", name: "Rivaldo", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "reina", name: "Reina", position: "Q", energy: 6 },
+            { key: "abelardo", name: "Abelardo", position: "D", energy: 7 },
+            { key: "rochemback", name: "Rochemback", position: "M", energy: 6 },
+            { key: "saviola", name: "Saviola", position: "A", energy: 8 },
+            { key: "geovanni", name: "Geovanni", position: "A", energy: 6 },
+        ]
+    },
+    {
+        id: "realmadrid",
+        name: "Real Madrid",
+        jersey: {
+            "home-kit": ["#ececec", "#181818"],
+            "away-kit": ["#141b3e", "#ececec"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "casillas", name: "Casillas", position: "Q", energy: 8 },
+            { key: "salgado", name: "Salgado", position: "D", energy: 7 },
+            { key: "hierro", name: "Hierro", position: "D", energy: 9 },
+            { key: "helguera", name: "Helguera", position: "D", energy: 7 },
+            { key: "rcarlos", name: "R Carlos", position: "D", energy: 9 },
+            { key: "figo", name: "Figo", position: "M", energy: 9 },
+            { key: "makelele", name: "Makelele", position: "M", energy: 7 },
+            { key: "zidane", name: "Zidane", position: "M", energy: 9 },
+            { key: "mcmanaman", name: "McManaman", position: "M", energy: 7 },
+            { key: "raul", name: "Raul", position: "A", energy: 9 },
+            { key: "morientes", name: "Morientes", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "cesarsanchez", name: "Sanchez C", position: "Q", energy: 6 },
+            { key: "ivancampo", name: "Campo I", position: "D", energy: 6 },
+            { key: "solari", name: "Solari", position: "M", energy: 7 },
+            { key: "guti", name: "Guti", position: "M", energy: 7 },
+            { key: "savio", name: "Savio", position: "A", energy: 6 },
+        ]
+    },
+    {
+        id: "valencia",
+        name: "Valencia",
+        jersey: {
+            "home-kit": ["#ececec", "#252525"],
+            "away-kit": ["#c46e23", "#252525"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "canizares", name: "Canizares", position: "Q", energy: 8 },
+            { key: "currotorres", name: "Curro Torres", position: "D", energy: 6 },
+            { key: "ayala", name: "Ayala", position: "D", energy: 8 },
+            { key: "pellegrino", name: "Pellegrino", position: "D", energy: 7 },
+            { key: "carboni", name: "Carboni", position: "D", energy: 6 },
+            { key: "rufete", name: "Rufete", position: "M", energy: 6 },
+            { key: "albelda", name: "Albelda", position: "M", energy: 6 },
+            { key: "baraja", name: "Ruben Baraja", position: "M", energy: 6 },
+            { key: "kilygonzalez", name: "Gonzalez K", position: "M", energy: 8 },
+            { key: "aimar", name: "Aimar", position: "A", energy: 8 },
+            { key: "salva", name: "Salva", position: "A", energy: 6 },
+        ],
+        substitutes: [
+            { key: "palop", name: "Palop", position: "Q", energy: 5 },
+            { key: "marchena", name: "Marchena", position: "D", energy: 6 },
+            { key: "angloma", name: "Angloma", position: "D", energy: 5 },
+            { key: "vicente", name: "Vicente", position: "M", energy: 6 },
+            { key: "carew", name: "Carew", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "deportivo",
+        name: "Deportivo L C",
+        jersey: {
+            "home-kit": ["#455e84", "#ececec"],
+            "away-kit": ["#ececec", "#455e84"]
+        },
+        strategy: "4-2-3-1",
+        lineup: [
+            { key: "molina", name: "Molina", position: "Q", energy: 6 },
+            { key: "manuelpablo", name: "Manuel Pablo", position: "D", energy: 6 },
+            { key: "naybet", name: "Naybet", position: "D", energy: 8 },
+            { key: "donato", name: "Donato", position: "D", energy: 6 },
+            { key: "romero", name: "Romero", position: "D", energy: 6 },
+            { key: "maurosilva", name: "Silva M", position: "M", energy: 8 },
+            { key: "sergiogonzalez", name: "Gonzalez S", position: "M", energy: 6 },
+            { key: "fran", name: "Fran", position: "M", energy: 5 },
+            { key: "victor", name: "Victor", position: "M", energy: 6 },
+            { key: "valeron", name: "Valeron", position: "A", energy: 7 },
+            { key: "diegotristan", name: "Tristan", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "danimallo", name: "Dani Mallo", position: "Q", energy: 5 },
+            { key: "capdevila", name: "Capdevila", position: "D", energy: 7 },
+            { key: "scaloni", name: "Scaloni", position: "D", energy: 7 },
+            { key: "djalminha", name: "Djalminha", position: "M", energy: 6 },
+            { key: "makaay", name: "Makaay", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "monaco",
+        name: "Monaco",
+        jersey: {
+            "home-kit": ["#7d1f2c", "#ececec"],
+            "away-kit": ["#282253", "#cfaf12"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "porato", name: "Porato", position: "Q", energy: 6 },
+            { key: "rodriguez", name: "Rodriguez", position: "D", energy: 7 },
+            { key: "marquez", name: "Marquez", position: "D", energy: 8 },
+            { key: "pierrefanfan", name: "Fanfan", position: "D", energy: 6 },
+            { key: "abidal", name: "Abidal", position: "D", energy: 7 },
+            { key: "giuly", name: "Giuly", position: "M", energy: 8 },
+            { key: "bernardi", name: "Bernardi", position: "M", energy: 6 },
+            { key: "jugovic", name: "Jugovic", position: "M", energy: 6 },
+            { key: "gallardo", name: "Gallardo", position: "M", energy: 8 },
+            { key: "prso", name: "Prso", position: "A", energy: 8 },
+            { key: "nonda", name: "Nonda", position: "A", energy: 6 },
+        ],
+        substitutes: [
+            { key: "roma", name: "Roma", position: "Q", energy: 6 },
+            { key: "irles", name: "Irles", position: "D", energy: 5 },
+            { key: "farnerud", name: "Farnerud", position: "M", energy: 6 },
+            { key: "bierhoff", name: "Bierhoff", position: "A", energy: 8 },
+            { key: "scamara", name: "Camara S", position: "A", energy: 6 },
+        ]
+    },
+    // LLegué hasta acá
+    {
+        id: "marseille",
+        name: "Marseille",
+        jersey: {
+            "home-kit": ["#ffffff", "#1e4b91"],
+            "away-kit": ["#1e4b91", "#ffffff"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "runje", name: "Runje", position: "Q", energy: 7 },
+            { key: "yobo", name: "Yobo", position: "D", energy: 8 },
+            { key: "vanbuyten", name: "Van Buyten", position: "D", energy: 8 },
+            { key: "leboeuf", name: "Leboeuf", position: "D", energy: 8 },
+            { key: "dossantos", name: "Dos Santos", position: "D", energy: 7 },
+            { key: "hemdani", name: "Hemdani", position: "M", energy: 7 },
+            { key: "swierczewski", name: "Swierczewski", position: "M", energy: 7 },
+            { key: "dalmat", name: "Dalmat", position: "M", energy: 8 },
+            { key: "belmadi", name: "Belmadi", position: "M", energy: 7 },
+            { key: "bakayoko", name: "Bakayoko", position: "A", energy: 8 },
+            { key: "fernandao", name: "Fernandao", position: "A", energy: 7 },
+        ],
+        substitutes: [
+            { key: "gregorini", name: "Gregorini", position: "Q", energy: 6 },
+            { key: "tuzzio", name: "Tuzzio", position: "D", energy: 7 },
+            { key: "olembe", name: "Olembe", position: "M", energy: 7 },
+            { key: "delfim", name: "Delfim", position: "M", energy: 6 },
+            { key: "adriano", name: "Adriano", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "psg",
+        name: "Paris Saint G",
+        jersey: {
+            "home-kit": ["#153b82", "#e52b36"],
+            "away-kit": ["#ffffff", "#153b82"]
+        },
+        strategy: "4-2-3-1",
+        lineup: [
+            { key: "letizi", name: "Letizi", position: "Q", energy: 7 },
+            { key: "cristobal", name: "Cristobal", position: "D", energy: 7 },
+            { key: "pochettino", name: "Pochettino", position: "D", energy: 8 },
+            { key: "heinze", name: "Heinze", position: "D", energy: 8 },
+            { key: "elkarkouri", name: "El Karkouri", position: "D", energy: 7 },
+            { key: "arteta", name: "Arteta", position: "M", energy: 7 },
+            { key: "jleroy", name: "J Leroy", position: "M", energy: 7 },
+            { key: "okocha", name: "Okocha", position: "M", energy: 9 },
+            { key: "ronaldinho", name: "Ronaldinho", position: "A", energy: 9 },
+            { key: "aloisio", name: "Aloisio", position: "A", energy: 8 },
+            { key: "fiorese", name: "Fiorese", position: "A", energy: 7 },
+        ],
+        substitutes: [
+            { key: "alonzo", name: "Jerome Alonzo", position: "Q", energy: 6 },
+            { key: "dehu", name: "Dehu", position: "D", energy: 7 },
+            { key: "mendy", name: "Mendy", position: "D", energy: 6 },
+            { key: "hugoleal", name: "Hugo Leal", position: "M", energy: 7 },
+            { key: "diawara", name: "Diawara", position: "A", energy: 6 },
+        ]
+    },
+    {
+        id: "ajax",
+        name: "Ajax",
+        jersey: {
+            "home-kit": ["#ffffff", "#d71920"],
+            "away-kit": ["#d71920", "#ffffff"]
+        },
+        strategy: "4-3-3",
+        lineup: [
+            { key: "stekelenburg", name: "Stekelenburg", position: "Q", energy: 7 },
+            { key: "trabelsi", name: "H Trabelsi", position: "D", energy: 8 },
+            { key: "chivu", name: "Chivu", position: "D", energy: 8 },
+            { key: "bergdolmo", name: "Bergdolmo", position: "D", energy: 7 },
+            { key: "maxwell", name: "Maxwell", position: "D", energy: 8 },
+            { key: "galasek", name: "Galasek", position: "M", energy: 8 },
+            { key: "vandervaart", name: "Van Der Vaart", position: "M", energy: 8 },
+            { key: "vanhalst", name: "Van Halst", position: "M", energy: 7 },
+            { key: "vandermeyde", name: "Van Der Meyde", position: "A", energy: 8 },
+            { key: "ibrahimovic", name: "Ibrahimovic", position: "A", energy: 9 },
+            { key: "mido", name: "Mido", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "didulica", name: "Didulica", position: "Q", energy: 7 },
+            { key: "heitinga", name: "Heitinga", position: "D", energy: 7 },
+            { key: "pienaar", name: "Pienaar", position: "M", energy: 7 },
+            { key: "wamberto", name: "Wamberto", position: "A", energy: 7 },
+            { key: "machlas", name: "Machlas", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "feyenoord",
+        name: "Feyenoord",
+        jersey: {
+            "home-kit": ["#e32636", "#ffffff"],
+            "away-kit": ["#ffffff", "#111111"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "zoetebier", name: "Zoetebier", position: "Q", energy: 7 },
+            { key: "emerton", name: "Emerton", position: "D", energy: 8 },
+            { key: "vanwonderen", name: "Van Wonderen", position: "D", energy: 8 },
+            { key: "paauwe", name: "Paauwe", position: "D", energy: 7 },
+            { key: "rzasa", name: "Rzasa", position: "D", energy: 7 },
+            { key: "ono", name: "Ono", position: "M", energy: 8 },
+            { key: "bosvelt", name: "Bosvelt", position: "M", energy: 8 },
+            { key: "tomasson", name: "Tomasson", position: "M", energy: 8 },
+            { key: "leonardo", name: "Leonardo", position: "M", energy: 7 },
+            { key: "vanhooijdonk", name: "Van Hooijdonk", position: "A", energy: 9 },
+            { key: "kalou", name: "Kalou", position: "A", energy: 7 },
+        ],
+        substitutes: [
+            { key: "timmer", name: "Timmer", position: "Q", energy: 7 },
+            { key: "vangobbel", name: "Van Gobbel", position: "D", energy: 7 },
+            { key: "gyan", name: "Gyan", position: "M", energy: 7 },
+            { key: "elmander", name: "Elmander", position: "A", energy: 7 },
+            { key: "vanpersie", name: "Van Persie", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "psv",
+        name: "PSV Eindhoven",
+        jersey: {
+            "home-kit": ["#e32636", "#ffffff"],
+            "away-kit": ["#ffffff", "#e32636"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "waterreus", name: "Waterreus", position: "Q", energy: 8 },
+            { key: "bogelund", name: "Bogelund", position: "D", energy: 7 },
+            { key: "hofland", name: "Hofland", position: "D", energy: 8 },
+                        { key: "nikiforov", name: "Nikiforov", position: "D", energy: 7 },
+            { key: "bouma", name: "Bouma", position: "D", energy: 8 },
+            { key: "rommedahl", name: "Rommedahl", position: "M", energy: 8 },
+            { key: "vanbommel", name: "Van Bommel", position: "M", energy: 9 },
+            { key: "vogel", name: "Vogel", position: "M", energy: 8 },
+            { key: "ramzi", name: "Ramzi", position: "M", energy: 7 },
+            { key: "kezman", name: "Kezman", position: "A", energy: 9 },
+            { key: "vennegoor", name: "Vennegoor", position: "A", energy: 8 },
+        ],
+        substitutes: [
+            { key: "lodewijks", name: "Lodewijks", position: "Q", energy: 7 },
+            { key: "ooijer", name: "Ooijer", position: "D", energy: 7 },
+            { key: "heintze", name: "Heintze", position: "D", energy: 7 },
+            { key: "eaddo", name: "E Addo", position: "M", energy: 7 },
+            { key: "bruggink", name: "Bruggink", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "inter",
+        name: "Inter Milan",
+        jersey: {
+            "home-kit": ["#111111", "#1d4d9a"],
+            "away-kit": ["#ffffff", "#1d4d9a"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "toldo", name: "Toldo", position: "Q", energy: 9 },
+            { key: "jzanetti", name: "J Zanetti", position: "D", energy: 9 },
+            { key: "icordoba", name: "I Cordoba", position: "D", energy: 9 },
+            { key: "materazzi", name: "Materazzi", position: "D", energy: 8 },
+            { key: "gresko", name: "Gresko", position: "D", energy: 7 },
+            { key: "sconceicao", name: "S Conceicao", position: "M", energy: 8 },
+            { key: "czanetti", name: "C Zanetti", position: "M", energy: 7 },
+            { key: "dibiagio", name: "Di Biagio", position: "M", energy: 8 },
+            { key: "seedorf", name: "Seedorf", position: "M", energy: 9 },
+            { key: "recoba", name: "Recoba", position: "A", energy: 9 },
+            { key: "vieri", name: "Vieri", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "fontana", name: "Fontana", position: "Q", energy: 7 },
+            { key: "dsimic", name: "D Simic", position: "D", energy: 7 },
+            { key: "emre", name: "Belozoglu Emre", position: "M", energy: 8 },
+            { key: "ronaldo", name: "Ronaldo", position: "A", energy: 9 },
+            { key: "kallon", name: "Kallon", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "juventus",
+        name: "Juventus",
+        jersey: {
+            "home-kit": ["#ffffff", "#111111"],
+            "away-kit": ["#111111", "#ffffff"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "buffon", name: "Buffon", position: "Q", energy: 9 },
+            { key: "thuram", name: "Thuram", position: "D", energy: 9 },
+            { key: "ferrara", name: "Ferrara", position: "D", energy: 8 },
+            { key: "montero", name: "Montero", position: "D", energy: 8 },
+            { key: "pessotto", name: "Pessotto", position: "D", energy: 7 },
+            { key: "zambrotta", name: "Zambrotta", position: "M", energy: 9 },
+            { key: "davids", name: "Davids", position: "M", energy: 9 },
+            { key: "tacchinardi", name: "Tacchinardi", position: "M", energy: 8 },
+            { key: "nedved", name: "Nedved", position: "M", energy: 9 },
+            { key: "delpiero", name: "Del Piero", position: "A", energy: 9 },
+            { key: "trezeguet", name: "Trezeguet", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "carini", name: "Carini", position: "Q", energy: 7 },
+            { key: "iuliano", name: "Iuliano", position: "D", energy: 7 },
+            { key: "tudor", name: "Tudor", position: "D", energy: 8 },
+            { key: "maresca", name: "Maresca", position: "M", energy: 7 },
+            { key: "salas", name: "Salas", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "milan",
+        name: "AC Milan",
+        jersey: {
+            "home-kit": ["#d71920", "#111111"],
+            "away-kit": ["#ffffff", "#d71920"]
+        },
+        strategy: "4-3-1-2",
+        lineup: [
+            { key: "abbiati", name: "Abbiati", position: "Q", energy: 8 },
+            { key: "helveg", name: "Helveg", position: "D", energy: 7 },
+            { key: "roquejunior", name: "Roque Junior", position: "D", energy: 8 },
+            { key: "maldini", name: "Maldini", position: "D", energy: 9 },
+            { key: "kaladze", name: "Kaladze", position: "D", energy: 8 },
+            { key: "gattuso", name: "Gattuso", position: "M", energy: 9 },
+            { key: "albertini", name: "Albertini", position: "M", energy: 8 },
+            { key: "pirlo", name: "Pirlo", position: "M", energy: 9 },
+            { key: "ruicosta", name: "Rui Costa", position: "M", energy: 9 },
+            { key: "shevchenko", name: "Shevchenko", position: "A", energy: 9 },
+            { key: "finzaghi", name: "F Inzaghi", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "srossi", name: "S Rossi", position: "Q", energy: 7 },
+            { key: "costacurta", name: "Costacurta", position: "D", energy: 8 },
+            { key: "ambrosini", name: "Ambrosini", position: "M", energy: 8 },
+            { key: "serginho", name: "Serginho", position: "M", energy: 8 },
+            { key: "javimoreno", name: "Javi Moreno", position: "A", energy: 7 },
+        ]
+    },
+    {
+        id: "lazio",
+        name: "Lazio",
+        jersey: {
+            "home-kit": ["#7a9fd2", "#ffffff"],
+            "away-kit": ["#ffffff", "#7a9fd2"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "peruzzi", name: "Peruzzi", position: "Q", energy: 9 },
+            { key: "pancaro", name: "Pancaro", position: "D", energy: 7 },
+            { key: "nesta", name: "Nesta", position: "D", energy: 9 },
+            { key: "couto", name: "Couto", position: "D", energy: 8 },
+            { key: "favalli", name: "Favalli", position: "D", energy: 8 },
+            { key: "dstankovic", name: "D Stankovic", position: "M", energy: 9 },
+            { key: "simeone", name: "Simeone", position: "M", energy: 8 },
+            { key: "liverani", name: "Liverani", position: "M", energy: 8 },
+            { key: "fiore", name: "Fiore", position: "M", energy: 8 },
+            { key: "crespo", name: "Crespo", position: "A", energy: 9 },
+            { key: "claudiolopez", name: "Claudio Lopez", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "marchegiani", name: "Marchegiani", position: "Q", energy: 8 },
+            { key: "stam", name: "Stam", position: "D", energy: 9 },
+            { key: "mihajlovic", name: "Mihajlovic", position: "D", energy: 8 },
+            { key: "mendieta", name: "Mendieta", position: "M", energy: 8 },
+            { key: "sinzaghi", name: "S Inzaghi", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "roma",
+        name: "AS Roma",
+        jersey: {
+            "home-kit": ["#8b1e2d", "#f0a52b"],
+            "away-kit": ["#ffffff", "#8b1e2d"]
+        },
+        strategy: "3-4-1-2",
+        lineup: [
+            { key: "pelizzoli", name: "Pelizzoli", position: "Q", energy: 7 },
+            { key: "cafu", name: "Cafu", position: "D", energy: 9 },
+            { key: "samuel", name: "Samuel", position: "D", energy: 9 },
+            { key: "zebina", name: "Zebina", position: "D", energy: 8 },
+            { key: "candela", name: "Candela", position: "M", energy: 8 },
+            { key: "emerson", name: "Emerson", position: "M", energy: 9 },
+            { key: "tommasi", name: "Tommasi", position: "M", energy: 8 },
+            { key: "lima", name: "Lima", position: "M", energy: 7 },
+            { key: "totti", name: "Totti", position: "A", energy: 9 },
+            { key: "montella", name: "Montella", position: "A", energy: 9 },
+            { key: "batistuta", name: "Batistuta", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "antonioli", name: "Antonioli", position: "Q", energy: 8 },
+            { key: "aldair", name: "Aldair", position: "D", energy: 8 },
+            { key: "zago", name: "Zago", position: "D", energy: 8 },
+            { key: "delvecchio", name: "Delvecchio", position: "A", energy: 8 },
+            { key: "cassano", name: "A Cassano", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "dortmund",
+        name: "B Dortmund",
+        jersey: {
+            "home-kit": ["#f4df00", "#111111"],
+            "away-kit": ["#111111", "#f4df00"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "lehmann", name: "Lehmann", position: "Q", energy: 8 },
+            { key: "evanilson", name: "Evanilson", position: "D", energy: 7 },
+            { key: "kohler", name: "Kohler", position: "D", energy: 8 },
+            { key: "worns", name: "Worns", position: "D", energy: 8 },
+            { key: "dede", name: "Dede", position: "D", energy: 8 },
+            { key: "rosicky", name: "Rosicky", position: "M", energy: 9 },
+            { key: "kehl", name: "Kehl", position: "M", energy: 8 },
+            { key: "ricken", name: "Ricken", position: "M", energy: 8 },
+            { key: "heinrich", name: "Heinrich", position: "M", energy: 7 },
+            { key: "koller", name: "Koller", position: "A", energy: 9 },
+            { key: "amoroso", name: "Amoroso", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "ratajczak", name: "Ratajczak", position: "Q", energy: 6 },
+            { key: "metzelder", name: "Metzelder", position: "D", energy: 8 },
+            { key: "oliseh", name: "Oliseh", position: "M", energy: 7 },
+            { key: "oaddo", name: "O Addo", position: "M", energy: 7 },
+            { key: "bobic", name: "Bobic", position: "A", energy: 8 },
+        ]
+    },
+    {
+        id: "bayern",
+        name: "B Munich",
+        jersey: {
+            "home-kit": ["#d71920", "#ffffff"],
+            "away-kit": ["#ffffff", "#d71920"]
+        },
+        strategy: "4-4-2",
+        lineup: [
+            { key: "kahn", name: "Kahn", position: "Q", energy: 9 },
+            { key: "sagnol", name: "Sagnol", position: "D", energy: 8 },
+            { key: "kuffour", name: "Kuffour", position: "D", energy: 8 },
+            { key: "linke", name: "Linke", position: "D", energy: 8 },
+            { key: "lizarazu", name: "Lizarazu", position: "D", energy: 9 },
+            { key: "salihamidzic", name: "Salihamidzic", position: "M", energy: 8 },
+            { key: "jeremies", name: "Jeremies", position: "M", energy: 8 },
+            { key: "effenberg", name: "Effenberg", position: "M", energy: 9 },
+            { key: "scholl", name: "Scholl", position: "M", energy: 9 },
+            { key: "elber", name: "Elber", position: "A", energy: 9 },
+            { key: "cpizarro", name: "C Pizarro", position: "A", energy: 9 },
+        ],
+        substitutes: [
+            { key: "dreher", name: "Dreher", position: "Q", energy: 7 },
+            { key: "rkovac", name: "R Kovac", position: "D", energy: 7 },
+            { key: "hargreaves", name: "Hargreaves", position: "M", energy: 8 },
+            { key: "santacruz", name: "Santa Cruz", position: "A", energy: 8 },
+            { key: "jancker", name: "Jancker", position: "A", energy: 8 },
+        ]
+    },
 ];
