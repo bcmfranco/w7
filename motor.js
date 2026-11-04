@@ -142,7 +142,15 @@ function getSelectedSquad(team) {
     return selectedSquads[team.id];
 }
 
+function isComputerTeam(team) {
+    return matchType === "p1-com" && Boolean(team) && selectedTeamIds[1] === team.id;
+}
+
 function selectLineupPlayer(team, group, playerIndex) {
+    if (isComputerTeam(team)) {
+        return;
+    }
+
     var squad = getSelectedSquad(team);
     var clickedPlayer = squad[group][playerIndex];
 
@@ -177,6 +185,10 @@ function createLineupPlayerButton(team, group, player, index) {
     button.type = "button";
     button.className = "wizard-lineup-player";
     button.textContent = player.name + " · " + player.position + " " + player.energy;
+    button.disabled = isComputerTeam(team);
+    if (button.disabled) {
+        button.title = "La alineación de la Computadora no se puede modificar";
+    }
     var isSelected = pendingLineupSwap && pendingLineupSwap.teamId === team.id &&
         pendingLineupSwap.group === group && pendingLineupSwap.index === index;
     var isDimmed = pendingLineupSwap && pendingLineupSwap.teamId === team.id &&
@@ -224,6 +236,10 @@ function getFormationRole(team, lineupIndex) {
 }
 
 function updateFormationSelector(team) {
+    if (isComputerTeam(team)) {
+        return;
+    }
+
     var formation = getTeamFormation(team);
     var formationIndex = availableFormations.indexOf(formation);
     var card = wizardContent.querySelector('.wizard-lineup-team[data-team-id="' + team.id + '"]');
@@ -256,6 +272,7 @@ function updateFormationSelector(team) {
 function createFormationSelector(team, sideLabel) {
     var formation = getTeamFormation(team);
     var formationIndex = availableFormations.indexOf(formation);
+    var computerTeam = isComputerTeam(team);
     var selector = document.createElement("section");
     selector.className = "wizard-formation-selector";
     var title = document.createElement("h4");
@@ -274,9 +291,15 @@ function createFormationSelector(team, sideLabel) {
         button.textContent = direction.symbol;
         button.setAttribute("aria-label", direction.label);
         button.dataset.offset = String(direction.offset);
-        button.disabled = formationIndex + direction.offset < 0 ||
+        button.disabled = computerTeam || formationIndex + direction.offset < 0 ||
             formationIndex + direction.offset >= availableFormations.length;
+        if (computerTeam) {
+            button.title = "La formación de la Computadora no se puede modificar";
+        }
         button.addEventListener("click", function() {
+            if (isComputerTeam(team)) {
+                return;
+            }
             var currentIndex = availableFormations.indexOf(getTeamFormation(team));
             var nextFormation = availableFormations[currentIndex + direction.offset];
             if (!nextFormation) {
@@ -320,6 +343,7 @@ function createFormationSelector(team, sideLabel) {
 
 function renderLineupTeam(team, sideLabel) {
     var squad = getSelectedSquad(team);
+    var computerTeam = isComputerTeam(team);
     var card = document.createElement("section");
     card.className = "wizard-lineup-team";
     card.dataset.teamId = team.id;
@@ -329,6 +353,12 @@ function renderLineupTeam(team, sideLabel) {
     var title = document.createElement("h3");
     title.textContent = sideLabel + " · " + team.name;
     card.appendChild(title);
+    if (computerTeam) {
+        var notice = document.createElement("p");
+        notice.className = "wizard-lineup-status";
+        notice.textContent = "La alineación y la formación las administra la Computadora.";
+        card.appendChild(notice);
+    }
 
     var formation = document.createElement("p");
     formation.className = "wizard-lineup-formation";
@@ -374,7 +404,7 @@ function renderLineupTeam(team, sideLabel) {
 var substitutionNotice = "";
 
 function renderMatchSubstitution(team) {
-    if (!team) {
+    if (!team || isComputerTeam(team)) {
         return;
     }
 
@@ -795,6 +825,13 @@ wizardNextButton.addEventListener("click", function() {
     homeTeam = selectedTeams[0];
     awayTeam = selectedTeams[1];
     teams = [homeTeam, awayTeam];
+    if (lockerAwayButton) {
+        lockerAwayButton.disabled = isComputerTeam(awayTeam);
+        lockerAwayButton.title = isComputerTeam(awayTeam)
+            ? "El equipo de la Computadora no se puede modificar"
+            : "";
+        lockerAwayButton.textContent = isComputerTeam(awayTeam) ? "V COM" : "V Visitante";
+    }
     allPlayers = teams.reduce(function(players, team) {
         return players.concat(team.lineup, team.substitutes || []);
     }, []);
@@ -2419,6 +2456,9 @@ if (lockerHomeButton) {
 
 if (lockerAwayButton) {
     lockerAwayButton.addEventListener("click", function() {
+        if (isComputerTeam(awayTeam)) {
+            return;
+        }
         resetDiceButtons();
         matchSubstitutionTeam = awayTeam;
         pendingMatchSubstitution = null;
