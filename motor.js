@@ -41,6 +41,7 @@ var wizardContent = document.getElementById("wizard-step-content");
 var wizardSubtitle = document.getElementById("pre-match-subtitle");
 var wizardBackButton = document.getElementById("wizard-back");
 var wizardNextButton = document.getElementById("wizard-next");
+var themeToggleButton = document.getElementById("theme-toggle");
 var wizardProgress = document.getElementById("pre-match-progress");
 var wizardProgressFill = document.getElementById("pre-match-progress-fill");
 var recieverPlayer = null;
@@ -50,6 +51,16 @@ var kickoffReceiver = null;
 var chronicle = []; // Donde se va haciendo append de las cosas que ocurren en el partido
 var chronicleButton = document.getElementById("chronicle-button");
 
+function setDarkMode(isDark) {
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    themeToggleButton.setAttribute("aria-pressed", isDark ? "true" : "false");
+    themeToggleButton.textContent = isDark ? "Modo día" : "Modo noche";
+}
+
+themeToggleButton.addEventListener("click", function() {
+    setDarkMode(themeToggleButton.getAttribute("aria-pressed") !== "true");
+});
+setDarkMode(false);
 
 function getSelectedKit(team) {
     return team.jersey[selectedKitTypes[team.id] || "home-kit"];
@@ -2878,11 +2889,83 @@ function options(player) {
     });
 }
 
+function executeComputerHalftimeSubstitution(team) {
+    if (!team || !matchController.isComputerTeam(team.id, selectedTeamIds[1])) {
+        return null;
+    }
+
+    var substitutionRule = matchController.getComputerRules().substitutions.halftime;
+    if (!substitutionRule || substitutionRule.count < 1) {
+        return null;
+    }
+
+    var substitutes = Array.isArray(team.substitutes) ? team.substitutes : [];
+    var retiredPlayers = retiredSubstituteIds[team.id] || [];
+    var possibleChanges = [];
+
+    team.lineup.forEach(function(outgoingPlayer, lineupIndex) {
+        if (isSentOff(outgoingPlayer)) {
+            return;
+        }
+
+        substitutes.forEach(function(incomingPlayer, substituteIndex) {
+            if (retiredPlayers.indexOf(incomingPlayer.key) !== -1 ||
+                isInjured(incomingPlayer) ||
+                (substitutionRule.samePosition &&
+                    incomingPlayer.position !== outgoingPlayer.position)) {
+                return;
+            }
+
+            var skillDifference = (Number(incomingPlayer.energy) || 0) -
+                (Number(outgoingPlayer.energy) || 0);
+            possibleChanges.push({
+                outgoingPlayer: outgoingPlayer,
+                incomingPlayer: incomingPlayer,
+                lineupIndex: lineupIndex,
+                substituteIndex: substituteIndex,
+                skillDifference: skillDifference
+            });
+        });
+    });
+
+    var preferredChanges = substitutionRule.preferEqualOrHigherSkill
+        ? possibleChanges.filter(function(change) {
+            return change.skillDifference >= 0;
+        })
+        : [];
+    var changesToChooseFrom = preferredChanges.length
+        ? preferredChanges
+        : substitutionRule.fallbackToLowerSkill ? possibleChanges : [];
+    if (!changesToChooseFrom.length) {
+        return null;
+    }
+
+    changesToChooseFrom.sort(function(first, second) {
+        return second.skillDifference - first.skillDifference;
+    });
+    var selectedChange = changesToChooseFrom[0];
+    team.lineup[selectedChange.lineupIndex] = selectedChange.incomingPlayer;
+    substitutes.splice(selectedChange.substituteIndex, 1);
+    substitutes.push(selectedChange.outgoingPlayer);
+    team.substitutes = substitutes;
+    retiredPlayers.push(selectedChange.outgoingPlayer.key);
+    retiredSubstituteIds[team.id] = retiredPlayers;
+    chronicle.push({
+        minute: gameTime,
+        type: "s",
+        team: team.name,
+        player: selectedChange.incomingPlayer.name + " por " + selectedChange.outgoingPlayer.name
+    });
+    renderTeamColumns();
+    return selectedChange;
+}
+
 function beginSecondHalf() {
     if (!halftimePending) {
         return;
     }
 
+    executeComputerHalftimeSubstitution(awayTeam);
     var receiver = getFirstMidfielder(awayTeam);
     if (!receiver) {
         showFunctionResult("time", "No se pudo encontrar el primer mediocampista visitante");
@@ -3964,7 +4047,7 @@ function getInjured(player) {
 function renderChronicle() {
     var list = document.getElementById("choice-list");
     var entries = typeof chronicle !== "undefined" && Array.isArray(chronicle) ? chronicle : [];
-    var typeLabels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado" };
+    var typeLabels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado", s: "Cambio" };
 
     list.innerHTML = "";
     setChoiceListVisible(true);
@@ -4014,7 +4097,7 @@ function renderChronicle() {
 }
 
 function createMatchSheetText() {
-    var typeLabels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado" };
+    var typeLabels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado", s: "Cambio" };
     var lines = [
         "FICHA DEL PARTIDO",
         "Resultado: " + homeTeam.name + " " + teamGoals[homeTeam.id] +

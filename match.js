@@ -47,6 +47,14 @@ window.matchController = (function() {
             shot: 99,
             waste: 1
         },
+        substitutions: {
+            halftime: {
+                count: 1,
+                samePosition: true,
+                preferEqualOrHigherSkill: true,
+                fallbackToLowerSkill: true
+            }
+        },
         midfieldLine: {
             pass: 85,
             cross: 10,
