@@ -1,1 +1,1 @@
-generar una especie de ficha del partido al terminar
+cambiar el señalaiento de los jugadores en vez de la opacidad
