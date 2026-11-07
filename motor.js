@@ -1157,26 +1157,36 @@ function getAllowedDribbleDefenders(player) {
         return [];
     }
 
-    var opposingTeam = getOpposingTeam(getTeamForPlayer(player));
+    var team = getTeamForPlayer(player);
+    var opposingTeam = getOpposingTeam(team);
     if (!opposingTeam || !opposingTeam.lineup) {
         return [];
     }
 
-    if (bypassedDribbleOwner !== player || !bypassedDribbleOpponent) {
-        var defaultPair = duel(player);
-        return defaultPair && defaultPair.defender ? [defaultPair.defender] : [];
+    var marker = bypassedDribbleOwner === player && bypassedDribbleOpponent
+        ? bypassedDribbleOpponent
+        : null;
+    if (!marker && typeof playerPairs !== "undefined" &&
+        playerPairs && typeof playerPairs.get === "function") {
+        marker = playerPairs.get(player) || null;
+    }
+    if (!marker) {
+        var playerIndex = team && team.lineup ? team.lineup.indexOf(player) : -1;
+        var markerIndex = opposingTeam.lineup.length - playerIndex;
+        marker = opposingTeam.lineup[markerIndex] || null;
     }
 
-    var passedIndex = opposingTeam.lineup.indexOf(bypassedDribbleOpponent);
-    if (passedIndex === -1) {
+    var markerIndex = opposingTeam.lineup.indexOf(marker);
+    if (markerIndex === -1) {
         return [];
     }
 
-    return [passedIndex - 1, passedIndex + 1].filter(function(index) {
-        return index > 0;
+    return [markerIndex - 1, markerIndex + 1].filter(function(index) {
+        return index >= 0 && index < opposingTeam.lineup.length &&
+            getFormationRole(opposingTeam, index) !== "goalkeeper";
     }).map(function(index) {
-        return opposingTeam.lineup[index] || null;
-    }).filter(Boolean);
+        return opposingTeam.lineup[index];
+    });
 }
 
 function getComputerDribbleDefenders(player) {
@@ -1976,14 +1986,13 @@ function isOptionAvailableForPosition(optionId, player) {
     }
 
     if (optionId === "shot") {
-        if (!attackerWonDuel) {
-            return false;
-        }
-
         var shootingTeam = getTeamForPlayer(player);
         var shootingPosition = shootingTeam ? shootingTeam.lineup.indexOf(player) : -1;
         var shootingRole = shootingTeam ? getFormationRole(shootingTeam, shootingPosition) : null;
         if (shootingRole === "goalkeeper" || shootingRole === "defender") {
+            return false;
+        }
+        if (shootingRole !== "forward" && !attackerWonDuel) {
             return false;
         }
     } else if (optionId === "waste" && !attackerWonDuel) {
@@ -1997,7 +2006,7 @@ function isOptionAvailableForPosition(optionId, player) {
     var team = getTeamForPlayer(player);
     var positionIndex = team && team.lineup ? team.lineup.indexOf(player) : -1;
 
-    if (positionIndex === 0) {
+    if (team && getFormationRole(team, positionIndex) === "goalkeeper") {
         return goalkeeperOptions.indexOf(optionId) !== -1;
     }
 
@@ -2395,11 +2404,13 @@ function options(player) {
             button.addEventListener("click", function() {
                 var optionAttacker = currentSelection.attacker || player || null;
                 if (option.id === "dribble" &&
-                    bypassedDribbleOwner === optionAttacker &&
                     !isAllowedDribbleDefender(optionAttacker, currentSelection.defender)) {
+                    var dribbleStatus = bypassedDribbleOwner === optionAttacker
+                        ? "elegí al rival anterior o al siguiente, no al que ya superaste"
+                        : "elegí al rival inmediatamente anterior o siguiente a su marcador";
                     renderVisualizer([
                         { name: "Acción", value: "dribble" },
-                        { name: "Estado", value: "elegí al rival anterior o al siguiente, no al que ya superaste" }
+                        { name: "Estado", value: dribbleStatus }
                     ]);
                     return;
                 }
