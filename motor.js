@@ -3574,7 +3574,7 @@ function updateScoreboard() {
 var snackbarMessage = "";
 var snackbarTimeout = null;
 var visualizerSnackbarVisible = false;
-var pendingCardSnackbar = null;
+var pendingCardIncidents = [];
 
 function showWithSnackbar(renderResult) {
     var visualizer = document.getElementById("visualizer-content");
@@ -3600,57 +3600,61 @@ function showWithSnackbar(renderResult) {
     }, 3000);
 }
 
-function showVisualizerSnackbarSequence(notices, onComplete) {
+function showMatchIncident(notices, onComplete) {
     var visualizer = document.getElementById("visualizer-content");
     if (!visualizer) {
         return;
     }
+    var incidentContainer = document.getElementById("visualizer") || visualizer;
 
     clearTimeout(snackbarTimeout);
     snackbarTimeout = null;
     visualizerSnackbarVisible = true;
 
-    function showNotice(index) {
-        visualizer.innerHTML = "";
-        var notice = notices[index];
-        var snackbar = document.createElement("div");
-        snackbar.className = "visualizer-player visualizer-snackbar";
-        snackbar.setAttribute("role", "status");
-        snackbar.setAttribute("aria-live", "polite");
-        snackbar.style.setProperty("--home-kit-background", notice.background);
-        snackbar.style.setProperty("--home-kit-foreground", notice.foreground);
-        var label = document.createElement("span");
-        label.className = "visualizer-player-role";
-        label.textContent = notice.label;
-        var detail = document.createElement("span");
-        detail.className = "visualizer-player-name";
-        detail.textContent = notice.detail;
-        snackbar.appendChild(label);
-        snackbar.appendChild(detail);
-        visualizer.appendChild(snackbar);
-
-        snackbarTimeout = setTimeout(function() {
-            snackbarTimeout = null;
-            if (index + 1 < notices.length) {
-                showNotice(index + 1);
-                return;
-            }
-
-            visualizerSnackbarVisible = false;
-            onComplete();
-        }, 3000);
+    function dismissIncident() {
+        if (!visualizerSnackbarVisible) {
+            return;
+        }
+        visualizerSnackbarVisible = false;
+        clearTimeout(snackbarTimeout);
+        snackbarTimeout = null;
+        incidentContainer.removeEventListener("click", dismissIncident);
+        onComplete();
     }
 
-    showNotice(0);
+    visualizer.innerHTML = "";
+    var incident = document.createElement("button");
+    incident.type = "button";
+    incident.className = "visualizer-incident";
+    incident.setAttribute("aria-label", "Incidencia del partido. Hacé clic para continuar.");
+    incident.setAttribute("aria-live", "assertive");
+
+    var title = document.createElement("strong");
+    title.className = "visualizer-incident-title";
+    title.textContent = notices[0].label;
+    incident.appendChild(title);
+
+    notices.forEach(function(notice, index) {
+        if (index === 0 && !notice.detail) {
+            return;
+        }
+        var detail = document.createElement("span");
+        detail.className = "visualizer-incident-detail";
+        detail.textContent = index === 0
+            ? notice.detail
+            : notice.label + (notice.detail ? " · " + notice.detail : "");
+        incident.appendChild(detail);
+    });
+
+    visualizer.appendChild(incident);
+    incidentContainer.addEventListener("click", dismissIncident);
+    snackbarTimeout = setTimeout(dismissIncident, 3000);
 }
 
 function showGoalSnackbar(team, scorer) {
-    var kit = getSelectedKit(team);
-    showVisualizerSnackbarSequence([{
+    showMatchIncident([{
         label: "¡GOL! · " + team.name,
-        detail: scorer ? (scorer.name || playerKey(scorer)) : "Autor no especificado",
-        background: kit[0],
-        foreground: kit[1]
+        detail: scorer ? (scorer.name || playerKey(scorer)) : "Autor no especificado"
     }], function() {
         renderVisualizer([]);
         if (kickoffReceiver) {
@@ -3954,33 +3958,29 @@ if (biasInputControl) {
 }
 
 function showFunctionResult(name, value) {
-    var setPieceLabels = {
-        free_kick: "TIRO LIBRE",
-        penalty_kick: "PENAL",
-        corner_kick: "CÓRNER"
-    };
-    var setPieceResolution = ["dribble", "dribble_gk", "cross", "corner_kick"].indexOf(name) !== -1;
-    if (pendingCardSnackbar && setPieceResolution) {
-        var card = pendingCardSnackbar;
-        pendingCardSnackbar = null;
-        var setPiece = card.setPiece;
-        var awardedTeam = getTeamForPlayer(recieverPlayer);
-        if (setPieceLabels[setPiece] && availableSetPiece === setPiece && awardedTeam) {
-            var teamKit = getSelectedKit(awardedTeam);
-            showVisualizerSnackbarSequence([
-                {
-                    label: card.type === "r" ? "TARJETA ROJA" : "TARJETA AMARILLA",
-                    detail: card.player + " · " + card.team.name,
-                    background: card.type === "r" ? "#dc2626" : "#facc15",
-                    foreground: card.type === "r" ? "#ffffff" : "#111827"
-                },
-                {
-                    label: setPieceLabels[setPiece],
-                    detail: awardedTeam.name,
-                    background: teamKit[0],
-                    foreground: teamKit[1]
-                }
-            ], function() {
+    var incidentActions = ["dribble", "dribble_gk", "shot", "cabezazo", "cross", "corner_kick"];
+    if (incidentActions.indexOf(name) !== -1 && !visualizerSnackbarVisible) {
+        var notices = pendingCardIncidents.map(function(card) {
+            return {
+                label: card.type === "r" ? "TARJETA ROJA" : "TARJETA AMARILLA",
+                detail: card.player + " · " + card.team
+            };
+        });
+        pendingCardIncidents = [];
+
+        if (snackbarMessage.indexOf("PENAL") !== -1 ||
+            snackbarMessage.indexOf("TIRO LIBRE") !== -1 ||
+            snackbarMessage.indexOf("FALTA EN DEFENSA") !== -1) {
+            var awardedTeam = getTeamForPlayer(recieverPlayer);
+            notices.unshift({
+                label: snackbarMessage.indexOf("PENAL") !== -1 ? "PENAL" : "TIRO LIBRE",
+                detail: awardedTeam ? awardedTeam.name : ""
+            });
+            snackbarMessage = "";
+        }
+
+        if (notices.length) {
+            showMatchIncident(notices, function() {
                 renderVisualizer([{ name: name, value: value }]);
                 var nextPlayer = recieverPlayer || currentSelection.attacker || defaultAttacker;
                 if (recieverPlayer) {
@@ -3991,6 +3991,10 @@ function showFunctionResult(name, value) {
             });
             return;
         }
+    }
+
+    if (name === "getBooked" && pendingCardIncidents.length) {
+        return;
     }
 
     renderVisualizer([
@@ -4283,14 +4287,12 @@ function getBooked(player) {
     var newCard = chronicle.length > previousChronicleLength
         ? chronicle[chronicle.length - 1]
         : null;
-    if (newCard && (newCard.type === "y" || newCard.type === "r") &&
-        ["free_kick", "penalty_kick", "corner_kick"].indexOf(availableSetPiece) !== -1) {
-        pendingCardSnackbar = {
+    if (newCard && (newCard.type === "y" || newCard.type === "r")) {
+        pendingCardIncidents.push({
             type: newCard.type,
             player: newCard.player,
-            team: bookedTeam,
-            setPiece: availableSetPiece
-        };
+            team: bookedTeam.name
+        });
     }
 
     showFunctionResult("getBooked", result);
@@ -4621,10 +4623,9 @@ function cabezazo(attacker, defender, attackerDice, defenderDice) {
         summary: summary
     };
 
+    recieverPlayer = winningPlayer || attacker;
     if (difference > 0) {
         attackerWonDuel = true;
-    } else if (difference < 0) {
-        recieverPlayer = defender;
     }
 
     if (difference === 0) {
