@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1868,6 +1868,329 @@
             background: #354139;
         }
 
+        .sheet-handle,
+        .sheet-tabs,
+        #mobile-chronicle {
+            display: none;
+        }
+
+        #sheet-content {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            gap: inherit;
+            min-height: 0;
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --sheet-collapsed-height: clamp(245px, 42dvh, 350px);
+                --sheet-expanded-height: calc(100dvh - env(safe-area-inset-top) - 108px);
+            }
+
+            #app {
+                display: block;
+                height: 100dvh;
+                min-height: 0;
+                padding: 0;
+                overflow: hidden;
+            }
+
+            #game-panel {
+                width: 100%;
+                height: 100%;
+                min-height: 0;
+                padding: calc(env(safe-area-inset-top) + 10px) 12px var(--sheet-collapsed-height);
+            }
+
+            #game-panel::before {
+                width: 4px;
+            }
+
+            #scoreboard {
+                display: grid;
+                grid-template-columns: minmax(36px, auto) minmax(0, 1fr) minmax(36px, auto);
+                gap: 6px;
+                min-height: 44px;
+                align-items: center;
+                font-size: 0.72rem;
+                letter-spacing: 0;
+            }
+
+            #scoreboard > span:first-child,
+            #scoreboard > span:last-child {
+                font-size: clamp(1.7rem, 8vw, 2.4rem);
+            }
+
+            #scoreboard > span:nth-child(2) {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            #clock {
+                margin: 2px 0 8px;
+                font-size: 0.78rem;
+                letter-spacing: 0.06em;
+            }
+
+            #field {
+                flex: 1 1 0;
+                min-height: 0;
+                gap: 8px !important;
+                padding: 8px 5px;
+                overflow: hidden;
+            }
+
+            #field > div {
+                flex: 1 1 0;
+                width: 0;
+                min-width: 0;
+                height: 100%;
+            }
+
+            .team-column-title {
+                min-height: 25px;
+                padding: 4px 2px;
+                overflow: hidden;
+                font-size: clamp(0.58rem, 2.5vw, 0.72rem);
+                letter-spacing: 0.04em;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .team-column-list {
+                margin-top: 5px;
+            }
+
+            .team-cell {
+                margin: 1px 0;
+                padding: clamp(3px, 0.55vh, 5px) 4px;
+                overflow: hidden;
+                font-size: clamp(0.62rem, 2.7vw, 0.78rem);
+                line-height: 1.15;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            #ui-panel {
+                position: fixed;
+                z-index: 10;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                display: flex;
+                height: var(--sheet-collapsed-height);
+                min-height: 0;
+                gap: 8px;
+                padding: 0 14px calc(10px + env(safe-area-inset-bottom));
+                overflow: hidden;
+                border: 1px solid var(--line);
+                border-bottom: 0;
+                border-radius: 18px 18px 0 0;
+                background: var(--paper);
+                box-shadow: 0 -12px 32px rgba(24, 35, 31, 0.18);
+                transition: height 220ms ease;
+                touch-action: pan-y;
+            }
+
+            #ui-panel[data-state="expanded"] {
+                height: var(--sheet-expanded-height);
+            }
+
+            .sheet-handle {
+                display: flex;
+                flex: 0 0 24px;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                cursor: grab;
+                touch-action: none;
+            }
+
+            .sheet-handle:active {
+                cursor: grabbing;
+            }
+
+            .sheet-handle span {
+                width: 38px;
+                height: 4px;
+                border-radius: 4px;
+                background: var(--muted);
+                opacity: 0.55;
+            }
+
+            .sheet-tabs {
+                display: grid;
+                flex: 0 0 38px;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+            }
+
+            .sheet-tab {
+                min-width: 0;
+                padding: 0 6px;
+                border: 0;
+                border-bottom: 2px solid transparent;
+                background: transparent;
+                color: var(--muted);
+                font: inherit;
+                font-size: 0.72rem;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                cursor: pointer;
+            }
+
+            .sheet-tab[aria-selected="true"] {
+                border-bottom-color: var(--accent);
+                color: var(--ink);
+            }
+
+            #sheet-content {
+                flex: 1 1 0;
+                gap: 8px;
+                overflow: hidden;
+            }
+
+            #visualizer {
+                flex: 0 0 104px;
+                min-height: 0;
+                height: 104px;
+                margin: 0;
+                padding: 0 0 8px;
+                overflow: hidden;
+            }
+
+            #visualizer-content {
+                gap: 5px;
+                overflow: hidden;
+                font-size: 0.78rem;
+                line-height: 1.3;
+            }
+
+            #visualizer-content > strong {
+                font-size: 1.05rem;
+            }
+
+            #visualizer-content .visualizer-layout {
+                gap: 5px;
+            }
+
+            #visualizer-content .visualizer-player-row,
+            #visualizer-content .visualizer-dice-row {
+                gap: 5px;
+            }
+
+            #visualizer-content .visualizer-player {
+                gap: 1px;
+                padding: 4px 6px;
+                overflow: hidden;
+            }
+
+            #visualizer-content .visualizer-player-name {
+                overflow: hidden;
+                font-size: 0.72rem;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            #visualizer-content .visualizer-player-role,
+            #visualizer-content .visualizer-player-position {
+                font-size: 0.6rem;
+            }
+
+            #visualizer-content .visualizer-dice-value {
+                padding: 2px 5px;
+                font-size: 1rem;
+            }
+
+            #visualizer-content .visualizer-action {
+                margin-top: 2px;
+                padding: 4px 6px;
+            }
+
+            #button-panel {
+                flex: 1 1 0;
+                min-height: 0;
+                height: auto;
+                padding: 0;
+                overflow-x: hidden;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                scrollbar-width: thin;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .options-fieldset {
+                min-height: 0;
+                height: auto;
+                overflow: visible;
+            }
+
+            .choice-list {
+                flex: 0 0 auto;
+                min-height: 0;
+                overflow: visible;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 5px;
+            }
+
+            .choice-btn {
+                min-width: 0;
+                padding: 8px 9px;
+                font-size: 0.8rem;
+            }
+
+            .options-reset-button {
+                padding: 8px 10px;
+                font-size: 0.8rem;
+            }
+
+            .action-shortcuts {
+                gap: 6px;
+            }
+
+            .bias-control input {
+                padding: 6px 0;
+            }
+
+            #mobile-chronicle {
+                flex: 1 1 0;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                scrollbar-width: thin;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            #mobile-chronicle .chronicle-entry {
+                margin: 0 0 5px;
+                padding: 8px 10px;
+                border-left: 3px solid var(--accent);
+                background: var(--surface);
+                color: var(--ink);
+                font-size: 0.82rem;
+                line-height: 1.35;
+            }
+
+            #ui-panel[data-tab="game"] #options-reset-button,
+            #ui-panel[data-tab="game"] #locker-home-button,
+            #ui-panel[data-tab="game"] #locker-away-button,
+            #ui-panel[data-tab="game"] #chronicle-button,
+            #ui-panel[data-tab="game"] .bias-control,
+            #ui-panel[data-tab="chronicle"] #button-panel {
+                display: none;
+            }
+
+            #ui-panel[data-tab="chronicle"] #mobile-chronicle {
+                display: block;
+            }
+        }
+
         :root[data-theme="dark"] .choice-btn:disabled,
         :root[data-theme="dark"] .choice-btn:disabled:hover {
             border-color: #66716a;
@@ -1991,43 +2314,56 @@
                 </div>
             </fieldset>
 
-            <div id="visualizer" class="panel-box">
-                <div id="visualizer-content">
-                    <strong>Visor</strong>
-                    <span>Acá se expondrá el resultado de la función, la opción elegida o el estado actual.</span>
-                </div>
+            <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Expandir panel de juego" aria-expanded="false" aria-controls="sheet-content">
+                <span aria-hidden="true"></span>
+            </button>
+
+            <div class="sheet-tabs" role="tablist" aria-label="Panel del partido">
+                <button type="button" class="sheet-tab" id="sheet-tab-game" role="tab" aria-selected="true" aria-controls="visualizer">JUEGO</button>
+                <button type="button" class="sheet-tab" id="sheet-tab-actions" role="tab" aria-selected="false" aria-controls="button-panel">ACCIONES</button>
+                <button type="button" class="sheet-tab" id="sheet-tab-chronicle" role="tab" aria-selected="false" aria-controls="mobile-chronicle">CRÓNICA</button>
             </div>
 
-            <div id="button-panel" class="panel-box">
-                <fieldset class="options-fieldset">
-                    <legend>Acciones</legend>
-                    <div class="action-shortcuts">
-                        <button type="button" id="options-reset-button" class="options-reset-button">Opciones</button>
-                        <button type="button" id="locker-home-button" class="options-reset-button">V Local</button>
-                        <button type="button" id="locker-away-button" class="options-reset-button">V Visitante</button>
-                        <button type="button" id="chronicle-button" class="options-reset-button">Crónica</button>
+            <div id="sheet-content" role="tabpanel" aria-labelledby="sheet-tab-game">
+                <div id="visualizer" class="panel-box">
+                    <div id="visualizer-content">
+                        <strong>Visor</strong>
+                        <span>Acá se expondrá el resultado de la función, la opción elegida o el estado actual.</span>
                     </div>
-                    <div class="bias-control">
-                        <label for="bias-input">Bias</label>
-                        <input id="bias-input" type="number" min="0" step="1" value="0" />
-                    </div>
-                    <div class="choice-list" id="choice-list"></div>
-                    <div id="dice-panel" class="dice-panel hidden">
-                        <fieldset class="dice-fieldset">
-                            <legend>Dados</legend>
-                            <div class="dice-row">
-                                <div class="die-control">
-                                    <span class="die-control-label">Atacante</span>
-                                    <button type="button" id="attacker-die" class="die-button" title="Tirar dado del atacante" disabled>🎲</button>
+                </div>
+
+                <div id="button-panel" class="panel-box">
+                    <fieldset class="options-fieldset">
+                        <legend>Acciones</legend>
+                        <div class="action-shortcuts">
+                            <button type="button" id="options-reset-button" class="options-reset-button">Opciones</button>
+                            <button type="button" id="locker-home-button" class="options-reset-button">V Local</button>
+                            <button type="button" id="locker-away-button" class="options-reset-button">V Visitante</button>
+                            <button type="button" id="chronicle-button" class="options-reset-button">Crónica</button>
+                        </div>
+                        <div class="bias-control">
+                            <label for="bias-input">Bias</label>
+                            <input id="bias-input" type="number" min="0" step="1" value="0" />
+                        </div>
+                        <div class="choice-list" id="choice-list"></div>
+                        <div id="dice-panel" class="dice-panel hidden">
+                            <fieldset class="dice-fieldset">
+                                <legend>Dados</legend>
+                                <div class="dice-row">
+                                    <div class="die-control">
+                                        <span class="die-control-label">Atacante</span>
+                                        <button type="button" id="attacker-die" class="die-button" title="Tirar dado del atacante" disabled>🎲</button>
+                                    </div>
+                                    <div class="die-control">
+                                        <span class="die-control-label">Defensor</span>
+                                        <button type="button" id="defender-die" class="die-button" title="Tirar dado del defensor" disabled>🎲</button>
+                                    </div>
                                 </div>
-                                <div class="die-control">
-                                    <span class="die-control-label">Defensor</span>
-                                    <button type="button" id="defender-die" class="die-button" title="Tirar dado del defensor" disabled>🎲</button>
-                                </div>
-                            </div>
-                        </fieldset>
-                    </div>
-                </fieldset>
+                            </fieldset>
+                        </div>
+                    </fieldset>
+                </div>
+                <div id="mobile-chronicle" aria-label="Crónica del partido"></div>
             </div>
         </aside>
     </div>
@@ -2035,5 +2371,138 @@
     <script src="teams.js"></script>
     <script src="match.js"></script>
     <script src="motor.js"></script>
+    <script>
+        (function() {
+            var sheet = document.getElementById("ui-panel");
+            var handle = document.getElementById("sheet-handle");
+            var content = document.getElementById("sheet-content");
+            var tabs = [
+                document.getElementById("sheet-tab-game"),
+                document.getElementById("sheet-tab-actions"),
+                document.getElementById("sheet-tab-chronicle")
+            ];
+            var chroniclePanel = document.getElementById("mobile-chronicle");
+            var pointerStart = null;
+            var startHeight = 0;
+            var dragMoved = false;
+            var suppressClick = false;
+
+            function setExpanded(isExpanded) {
+                sheet.dataset.state = isExpanded ? "expanded" : "collapsed";
+                handle.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+                handle.setAttribute("aria-label", isExpanded ? "Contraer panel de juego" : "Expandir panel de juego");
+                sheet.style.height = "";
+            }
+
+            function renderChronicle() {
+                var entries = Array.isArray(window.chronicle) ? window.chronicle : [];
+                var labels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado", s: "Cambio" };
+                chroniclePanel.textContent = "";
+
+                if (!entries.length) {
+                    var empty = document.createElement("p");
+                    empty.className = "chronicle-entry";
+                    empty.textContent = "Todavía no hay eventos en la crónica.";
+                    chroniclePanel.appendChild(empty);
+                    return;
+                }
+
+                entries.forEach(function(entry) {
+                    var row = document.createElement("p");
+                    row.className = "chronicle-entry";
+                    row.textContent = entry.minute + "' · " + (labels[entry.type] || entry.type) +
+                        " · " + entry.team + (entry.player ? " · " + entry.player : "");
+                    chroniclePanel.appendChild(row);
+                });
+            }
+
+            function selectTab(index) {
+                sheet.dataset.tab = index === 0 ? "game" : index === 1 ? "actions" : "chronicle";
+                tabs.forEach(function(tab, tabIndex) {
+                    tab.setAttribute("aria-selected", tabIndex === index ? "true" : "false");
+                    tab.tabIndex = tabIndex === index ? 0 : -1;
+                });
+                content.setAttribute("aria-labelledby", tabs[index].id);
+
+                if (index === 2) {
+                    renderChronicle();
+                }
+            }
+
+            handle.addEventListener("click", function(event) {
+                if (suppressClick) {
+                    event.preventDefault();
+                    suppressClick = false;
+                    return;
+                }
+                setExpanded(sheet.dataset.state !== "expanded");
+            });
+
+            tabs.forEach(function(tab, index) {
+                tab.addEventListener("click", function() {
+                    selectTab(index);
+                });
+                tab.addEventListener("keydown", function(event) {
+                    var nextIndex = event.key === "ArrowRight"
+                        ? (index + 1) % tabs.length
+                        : event.key === "ArrowLeft"
+                            ? (index + tabs.length - 1) % tabs.length
+                            : -1;
+                    if (nextIndex !== -1) {
+                        event.preventDefault();
+                        tabs[nextIndex].focus();
+                        selectTab(nextIndex);
+                    }
+                });
+            });
+
+            handle.addEventListener("pointerdown", function(event) {
+                if (event.pointerType === "mouse" && event.button !== 0) {
+                    return;
+                }
+                pointerStart = event.clientY;
+                startHeight = sheet.getBoundingClientRect().height;
+                dragMoved = false;
+                handle.setPointerCapture(event.pointerId);
+            });
+
+            handle.addEventListener("pointermove", function(event) {
+                if (pointerStart === null) {
+                    return;
+                }
+                var delta = pointerStart - event.clientY;
+                if (Math.abs(delta) > 5) {
+                    dragMoved = true;
+                }
+                if (dragMoved) {
+                    var minHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-collapsed-height"));
+                    var maxHeight = window.innerHeight - (window.innerHeight * 0.2);
+                    var height = Math.max(minHeight, Math.min(maxHeight, startHeight + delta));
+                    sheet.style.height = height + "px";
+                }
+            });
+
+            function finishDrag(event) {
+                if (pointerStart === null) {
+                    return;
+                }
+                var delta = pointerStart - event.clientY;
+                if (dragMoved) {
+                    var minHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-collapsed-height"));
+                    var maxHeight = window.innerHeight - (window.innerHeight * 0.2);
+                    var height = sheet.getBoundingClientRect().height;
+                    var shouldExpand = delta > 35 || (delta > -35 && height > (minHeight + maxHeight) / 2);
+                    setExpanded(shouldExpand);
+                    suppressClick = event.type === "pointerup";
+                }
+                pointerStart = null;
+            }
+
+            handle.addEventListener("pointerup", finishDrag);
+            handle.addEventListener("pointercancel", finishDrag);
+            setExpanded(false);
+            selectTab(0);
+        })();
+    </script>
 </body>
 </html>

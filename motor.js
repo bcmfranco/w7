@@ -1731,10 +1731,13 @@ function updateDisputeDice(actionType, completedRole) {
             if (actionType === "dribble" || actionType === "shot" || actionType === "dribble_gk") {
                 setChoiceListVisible(true);
             }
-            var nextPlayer = recieverPlayer || currentSelection.attacker ||
+            var cornerContestPlayer = actionType === "corner_kick" && result && result.contested
+                ? result.contested.defender
+                : null;
+            var nextPlayer = cornerContestPlayer || recieverPlayer || currentSelection.attacker ||
                 (activeAction && activeAction.attacker) || attacker;
-            if (recieverPlayer) {
-                setActiveAttacker(recieverPlayer);
+            if (cornerContestPlayer || recieverPlayer) {
+                setActiveAttacker(cornerContestPlayer || recieverPlayer);
                 setActiveDefender(null);
             }
             options(nextPlayer);
@@ -2206,8 +2209,8 @@ var optionCatalog = {
     },
     kickup: {
         id: "kickup",
-        label: "Avanzar",
-        description: "Avanza la pelota según el dado"
+        label: "Meter pelotazo",
+        description: "Lanza un pase largo hacia adelante"
     },
     cabezazo: {
         id: "cabezazo",
@@ -2323,11 +2326,16 @@ function getComputerActionContext(player) {
     });
     var defenseEnd = formationParts[0];
     var midfieldEnd = defenseEnd + formationParts[1];
+    var isCornerMidfielderContest = ballState.status === "contested" &&
+        ballState.action === "corner_kick" &&
+        ballState.contestants.indexOf(player) !== -1 &&
+        player === getFirstMidfielder(team);
     return {
         teamId: team.id,
         computerTeamId: selectedTeamIds[1],
         line: index <= defenseEnd ? "defensive" : (index <= midfieldEnd ? "midfield" : "attack"),
-        isLastForward: index === team.lineup.length - 1
+        isLastForward: index === team.lineup.length - 1,
+        forceDribble: isCornerMidfielderContest
     };
 }
 

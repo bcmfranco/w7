@@ -87,6 +87,12 @@ window.matchController = (function() {
     }
 
     function chooseComputerAction(context, availableActions) {
+        if (context.forceDribble && availableActions.indexOf("dribble") !== -1) {
+            receivedPassToDefender = false;
+            computerAttackerBeatMarker = false;
+            return "dribble";
+        }
+
         var actionWeights;
         if (computerAttackerBeatMarker && computerRules.afterBeatingMarker) {
             actionWeights = computerRules.afterBeatingMarker;
