@@ -1743,7 +1743,8 @@
 
             .wizard-team-list {
                 gap: 5px;
-                grid-template-rows: repeat(4, minmax(56px, auto));
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                grid-template-rows: repeat(6, minmax(56px, auto));
             }
 
             .wizard-team-card.wizard-choice {
@@ -1954,7 +1955,7 @@
                 min-height: 25px;
                 padding: 4px 2px;
                 overflow: hidden;
-                font-size: clamp(0.58rem, 2.5vw, 0.72rem);
+                font-size: clamp(0.72rem, 3.2vw, 0.9rem);
                 letter-spacing: 0.04em;
                 text-overflow: ellipsis;
                 white-space: nowrap;
@@ -1968,10 +1969,10 @@
                 margin: 1px 0;
                 padding: clamp(3px, 0.55vh, 5px) 4px;
                 overflow: hidden;
-                font-size: clamp(0.62rem, 2.7vw, 0.78rem);
                 line-height: 1.15;
                 text-overflow: ellipsis;
                 white-space: nowrap;
+                font-size: 16px;
             }
 
             #ui-panel {
