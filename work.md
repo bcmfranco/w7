@@ -1,6 +1,3 @@
-dividir acciones que requieren control de la pelota y revisar que funcione bien eso
-cuando un defensor gana, tiene tendencia a enrroscarse, dribble o lo que sea, hay que programarlo para que si gana, tire pase o pelotazo
-darle más estilo al visualizer con las incidencias, funcionalmente está bien
-
+cuando el delantero gana la posición, el opacy marca al defensor siguiente en vez de a quien tiene la pelota
 hacer una liga argentina
 hacerlo mobile

@@ -1,4 +1,9 @@
 window.matchController = (function() {
+    var matchConfig = window.matchConfig;
+    if (!matchConfig || typeof matchConfig.allowTie !== "boolean") {
+        throw new Error("match-config.js debe definir allowTie como un booleano.");
+    }
+
     var matchType = null;
     var passReceiverSelectionPending = false;
     var passReceiverCandidates = [];
@@ -8,8 +13,6 @@ window.matchController = (function() {
     var computerTurnTimer = null;
     var computerPassTimer = null;
     var computerTurnToken = 0;
-    var receivedPassToDefender = false;
-    var computerAttackerBeatMarker = false;
     var computerStepDelay = 2000;
     var computerRules = {
         passDefense: {
@@ -17,7 +20,7 @@ window.matchController = (function() {
             wait: 50
         },
         goalkeeperLine: {
-            longBall: 95,
+            kickup: 95,
             pass: 5
         },
         defensiveLine: {
@@ -32,19 +35,9 @@ window.matchController = (function() {
             anyRemainingPlayer: 5
         },
         attackLine: {
-            dribble: 100
-        },
-        lastForwardInOffensiveLine: {
-            shot: 85,
-            dribbleGoalkeeper: 10,
-            waste: 5
-        },
-        afterPassToDefender: {
+            pass: 2,
+            dribble: 2,
             shot: 95,
-            waste: 5
-        },
-        afterBeatingMarker: {
-            shot: 99,
             waste: 1
         },
         substitutions: {
@@ -56,10 +49,11 @@ window.matchController = (function() {
             }
         },
         midfieldLine: {
-            pass: 85,
-            cross: 10,
-            longBall: 4,
-            dribble: 1
+            kickup: 2,
+            pass: 70,
+            dribble: 3,
+            shot: 10,
+            cross: 15
         }
     };
 
@@ -88,19 +82,11 @@ window.matchController = (function() {
 
     function chooseComputerAction(context, availableActions) {
         if (context.forceDribble && availableActions.indexOf("dribble") !== -1) {
-            receivedPassToDefender = false;
-            computerAttackerBeatMarker = false;
             return "dribble";
         }
 
         var actionWeights;
-        if (computerAttackerBeatMarker && computerRules.afterBeatingMarker) {
-            actionWeights = computerRules.afterBeatingMarker;
-        } else if (receivedPassToDefender && computerRules.afterPassToDefender) {
-            actionWeights = computerRules.afterPassToDefender;
-        } else if (context.isLastForward) {
-            actionWeights = computerRules.lastForwardInOffensiveLine;
-        } else if (context.line === "goalkeeper") {
+        if (context.line === "goalkeeper") {
             actionWeights = computerRules.goalkeeperLine;
         } else if (context.line === "defensive") {
             actionWeights = computerRules.defensiveLine;
@@ -109,8 +95,6 @@ window.matchController = (function() {
         } else {
             actionWeights = computerRules.attackLine;
         }
-        receivedPassToDefender = false;
-        computerAttackerBeatMarker = false;
 
         var setPieceActions = ["penalty_kick", "free_kick", "corner_kick"];
         for (var setPieceIndex = 0; setPieceIndex < setPieceActions.length; setPieceIndex++) {
@@ -126,8 +110,7 @@ window.matchController = (function() {
             shot: "shot",
             dribbleGoalkeeper: "dribble_gk",
             waste: "waste",
-            cross: "cross",
-            longBall: "long_ball"
+            cross: "cross"
         };
         var weightedActions = Object.keys(actionWeights).reduce(function(options, ruleName) {
             var actionId = actionIds[ruleName];
@@ -212,8 +195,6 @@ window.matchController = (function() {
                 cancelComputerTurn();
                 clearPassReceiverSelection();
                 turnPlayer = null;
-                receivedPassToDefender = false;
-                computerAttackerBeatMarker = false;
             }
         },
 
@@ -300,25 +281,25 @@ window.matchController = (function() {
             }, computerStepDelay);
         },
 
-        setComputerPassReceiver: function(isDefender) {
-            receivedPassToDefender = Boolean(isDefender);
-            clearPassReceiverSelection();
-        },
-
-        setComputerAttackerBeatMarker: function(isActive) {
-            computerAttackerBeatMarker = Boolean(isActive);
-        },
-
         getType: function() {
             return matchType;
+        },
+
+        getAllowTie: function() {
+            return matchConfig.allowTie;
+        },
+
+        setAllowTie: function(allowTie) {
+            if (typeof allowTie !== "boolean") {
+                throw new TypeError("allowTie debe ser un booleano.");
+            }
+            matchConfig.allowTie = allowTie;
         },
 
         setType: function(type) {
             matchType = type;
             clearPassReceiverSelection();
             turnPlayer = null;
-            receivedPassToDefender = false;
-            computerAttackerBeatMarker = false;
             matchFinished = false;
             cancelComputerTurn();
         },
@@ -374,7 +355,6 @@ window.matchController = (function() {
 
         setKickoff: function(receiver) {
             turnPlayer = receiver || null;
-            computerAttackerBeatMarker = false;
             clearPassReceiverSelection();
         },
 

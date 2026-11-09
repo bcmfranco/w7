@@ -1,0 +1,3 @@
+window.matchConfig = {
+    allowTie: true
+};

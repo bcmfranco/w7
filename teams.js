@@ -378,7 +378,7 @@ window.gameTeams = [
     },
     {
         id: "estadosunidos",
-        name: "Estados Unidos",
+        name: "Estados U",
         jersey: {
             "home-kit": ["#f5f5f5", "#611313"],
             "away-kit": ["#152239", "#f5f5f5"]
@@ -1422,14 +1422,14 @@ window.gameTeams = [
     },
     {
         id: "boca",
-        name: "Boca Juniors",
+        name: "Boca J",
         jersey: {
-            "home-kit": ["#102451", "#dba02b"],
+            "home-kit": ["#102451", "#f0f0f0"],
             "away-kit": ["#f0f0f0", "#102451"]
         },
         strategy: "4-3-1-2",
         lineup: [
-            { key: "abbondanzieri", name: "Abbondancieri", position: "Q", energy: 7 },
+            { key: "abbondanzieri", name: "Abbondanzieri", position: "Q", energy: 7 },
             { key: "schiavi", name: "Schiavi", position: "D", energy: 6 },
             { key: "burdisso", name: "Burdisso", position: "D", energy: 6 },
             { key: "traverso", name: "Traverso", position: "D", energy: 7 },
@@ -1512,7 +1512,7 @@ window.gameTeams = [
         name: "Arsenal",
         jersey: {
             "home-kit": ["#e51c30", "#f0f0f0"],
-            "away-kit": ["#ba8e1f", "#191243"]
+            "away-kit": ["#221e39", "#f0f0f0"]
         },
         strategy: "4-4-2",
         lineup: [

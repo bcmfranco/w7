@@ -191,25 +191,48 @@
 
         .visualizer-incident {
             display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            min-height: 100%;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .visualizer-incident-item {
+            display: flex;
             flex: 1;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: 8px;
             width: 100%;
-            min-height: 100%;
+            min-height: 0;
             padding: 18px;
-            border: 0;
             border-radius: 8px;
-            background: #1f2937;
-            color: #f9fafb;
+            background: var(--incident-background, #1f2937);
+            color: var(--incident-foreground, #f9fafb);
             font: inherit;
             text-align: center;
-            cursor: pointer;
+        }
+
+        .visualizer-incident-item[data-card-type="y"] {
+            background: #eab308;
+            color: #ffffff;
+        }
+
+        .visualizer-incident-item[data-card-type="r"] {
+            background: #dc2626;
+            color: #ffffff;
         }
 
         .visualizer-incident-title {
             font-size: clamp(1.5rem, 4vw, 2.5rem);
+            font-weight: 400;
             line-height: 1.1;
             letter-spacing: 0.04em;
         }
@@ -220,11 +243,13 @@
             overflow-wrap: anywhere;
         }
 
-        .visualizer-incident::after {
+        .visualizer-incident-item::after {
             content: "Hacé clic para continuar";
             margin-top: 6px;
-            color: #d1d5db;
+            color: inherit;
+            opacity: 0.8;
             font-size: 0.75rem;
+            text-align: center;
         }
 
         .visualizer-incident:focus-visible {
@@ -448,6 +473,17 @@
             opacity: 0.18;
             filter: grayscale(0.8);
             cursor: default;
+        }
+
+        .player-slot.dribble-target-blocked:not(.sent-off) {
+            opacity: 0.18;
+            filter: grayscale(0.8);
+            cursor: not-allowed;
+        }
+
+        .player-slot.dribble-target-available:not(.sent-off):not(.injured) {
+            opacity: 1;
+            filter: none;
         }
 
         #scoreboard {
@@ -919,13 +955,32 @@
             cursor: not-allowed;
         }
 
-        .substitution-player.has-yellow-card {
-            border-left: 2px solid #b89424;
+        .substitution-player.has-yellow-card,
+        .substitution-player.has-red-card {
+            position: relative;
         }
 
-        .substitution-card-status {
-            color: #80670f;
-            font-size: 0.8em;
+        .substitution-player.has-yellow-card::after,
+        .substitution-player.has-red-card::after {
+            position: absolute;
+            top: 25%;
+            right: -3px;
+            width: 3px;
+            height: 50%;
+            border-radius: 2px;
+            box-shadow: 0 0 6px currentColor;
+            content: "";
+            pointer-events: none;
+        }
+
+        .substitution-player.has-yellow-card::after {
+            background: #eab308;
+            color: #eab308;
+        }
+
+        .substitution-player.has-red-card::after {
+            background: #dc2626;
+            color: #dc2626;
         }
 
         .substitution-status {
@@ -1350,6 +1405,80 @@
         .wizard-kit-list {
             display: grid;
             gap: 12px;
+        }
+
+        .wizard-match-rule {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid transparent;
+            background: #f0f2ec;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .wizard-match-rule:hover {
+            background: #e7ebe2;
+        }
+
+        .wizard-match-rule input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            clip-path: inset(50%);
+        }
+
+        .wizard-match-rule-control {
+            position: relative;
+            flex: 0 0 42px;
+            width: 42px;
+            height: 24px;
+            border-radius: 12px;
+            background: #a7aaa2;
+            transition: background 0.15s ease;
+        }
+
+        .wizard-match-rule-control::after {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            content: "";
+            transition: transform 0.15s ease;
+        }
+
+        .wizard-match-rule input:checked + .wizard-match-rule-control {
+            background: var(--accent);
+        }
+
+        .wizard-match-rule input:checked + .wizard-match-rule-control::after {
+            transform: translateX(18px);
+        }
+
+        .wizard-match-rule input:focus-visible + .wizard-match-rule-control {
+            outline: 2px solid var(--ink);
+            outline-offset: 3px;
+        }
+
+        .wizard-match-rule-copy {
+            display: grid;
+            gap: 3px;
+        }
+
+        .wizard-match-rule-copy strong {
+            font-weight: 400;
+        }
+
+        .wizard-match-rule-copy span {
+            color: var(--muted);
+            font-size: 0.9rem;
         }
 
         .wizard-lineup-list {
@@ -1972,7 +2101,7 @@
                 line-height: 1.15;
                 text-overflow: ellipsis;
                 white-space: nowrap;
-                font-size: 16px;
+                font-size: 16px ;
             }
 
             #ui-panel {
@@ -2109,6 +2238,24 @@
                 font-size: 1rem;
             }
 
+            #visualizer-content .visualizer-incident-item {
+                gap: 3px;
+                padding: 4px 6px;
+            }
+
+            #visualizer-content .visualizer-incident-title {
+                font-size: 1rem;
+            }
+
+            #visualizer-content .visualizer-incident-detail {
+                font-size: 0.7rem;
+            }
+
+            #visualizer-content .visualizer-incident-item::after {
+                margin-top: 1px;
+                font-size: 0.55rem;
+            }
+
             #visualizer-content .visualizer-action {
                 margin-top: 2px;
                 padding: 4px 6px;
@@ -2216,9 +2363,39 @@
         :root[data-theme="dark"] .wizard-lineup-team,
         :root[data-theme="dark"] .wizard-team-slot,
         :root[data-theme="dark"] .wizard-team-card,
-        :root[data-theme="dark"] .wizard-kit-team {
+        :root[data-theme="dark"] .wizard-kit-team,
+        :root[data-theme="dark"] .wizard-match-rule {
             background: #232c27;
             color: var(--ink);
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule {
+            border-color: #39443d;
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule:hover {
+            background: #29332d;
+            border-color: #526056;
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule-copy strong {
+            color: #e4e9e5;
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule-copy span {
+            color: #a6b0aa;
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule-control {
+            background: #58645c;
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule input:checked + .wizard-match-rule-control {
+            background: var(--accent);
+        }
+
+        :root[data-theme="dark"] .wizard-match-rule input:focus-visible + .wizard-match-rule-control {
+            outline-color: var(--accent);
         }
 
         :root[data-theme="dark"] .wizard-formation-selector,
@@ -2370,9 +2547,13 @@
     </div>
 
     <script src="teams.js"></script>
+    <script src="match-config.js"></script>
     <script src="match.js"></script>
     <script src="motor.js"></script>
     <script>
+        // 1: pelota en disputa, 2: pelota en control, 3: pelota parada, saque u otra situación especial.
+        var ballControl = 3;
+
         (function() {
             var sheet = document.getElementById("ui-panel");
             var handle = document.getElementById("sheet-handle");
