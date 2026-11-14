@@ -50,7 +50,17 @@ var selectedSquads = {};
 var pendingLineupSwap = null;
 var lineupSelectionMessage = "";
 var teamGridPage = 0;
-var teamsPerPage = 24;
+var teamsPerPage = 16;
+var teamGridRegionOrder = [
+    "europa1",
+    "europa2",
+    "america1",
+    "america2",
+    "africa",
+    "asia",
+    "club",
+    "especial"
+];
 var wizardStep = 0;
 var selectedCompetitionId = null;
 var cupTeamSlots = [];
@@ -915,9 +925,24 @@ function fillCupSlotsRandomly() {
 }
 
 function renderWizardTeamGrid(list, isSelected, isDisabled, onSelect) {
-    var pageCount = Math.ceil(tournamentTeams.length / teamsPerPage);
+    var orderedTeams = tournamentTeams.map(function(team, index) {
+        return { team: team, index: index };
+    }).sort(function(first, second) {
+        var firstRegionIndex = teamGridRegionOrder.indexOf(first.team.region);
+        var secondRegionIndex = teamGridRegionOrder.indexOf(second.team.region);
+        if (firstRegionIndex === -1) {
+            firstRegionIndex = teamGridRegionOrder.length;
+        }
+        if (secondRegionIndex === -1) {
+            secondRegionIndex = teamGridRegionOrder.length;
+        }
+        return firstRegionIndex - secondRegionIndex || first.index - second.index;
+    }).map(function(entry) {
+        return entry.team;
+    });
+    var pageCount = Math.ceil(orderedTeams.length / teamsPerPage);
     var pageStart = teamGridPage * teamsPerPage;
-    tournamentTeams.slice(pageStart, pageStart + teamsPerPage).forEach(function(team) {
+    orderedTeams.slice(pageStart, pageStart + teamsPerPage).forEach(function(team) {
         var card = document.createElement("button");
         card.type = "button";
         card.className = "wizard-team-card wizard-choice";
@@ -6170,95 +6195,94 @@ function getLastPlayerInFormationRole(team, role) {
     return null;
 }
 
-function cross(attackerRef, attackerDice, defenderDice) {
-    // 1) detectar el atacante seleccionado actualmente
-    var selectedAttacker = (attackerRef && typeof attackerRef === "object" && "attacker" in attackerRef)
-        ? attackerRef.attacker
-        : attackerRef;
-    selectedAttacker = selectedAttacker || currentSelection.attacker || attacker;
+    function cross(attackerRef, attackerDice, defenderDice) {
+        // 1) detectar el atacante seleccionado actualmente
+        var selectedAttacker = (attackerRef && typeof attackerRef === "object" && "attacker" in attackerRef)
+            ? attackerRef.attacker
+            : attackerRef;
+        selectedAttacker = selectedAttacker || currentSelection.attacker || attacker;
 
-    // 2) último delantero del equipo atacante vs primer defensor del rival
-    var pair = getCrossPair(selectedAttacker);
-    if (!pair) {
-        var noPairResult = "No se pudo detectar el atacante del centro";
-        showFunctionResult("cross", noPairResult);
-        return { summary: noPairResult, outcome: "Error" };
-    }
+        // 2) último delantero del equipo atacante vs primer defensor del rival
+        var pair = getCrossPair(selectedAttacker);
+        if (!pair) {
+            var noPairResult = "No se pudo detectar el atacante del centro";
+            showFunctionResult("cross", noPairResult);
+            return { summary: noPairResult, outcome: "Error" };
+        }
 
-    var actualAttacker = pair.attacker;
-    var resolvedDefender = pair.defender;
+        var actualAttacker = pair.attacker;
+        var resolvedDefender = pair.defender;
 
-    // 3) dejarlos seleccionados para que aparezcan en el visualizer
-    setActiveAttacker(actualAttacker);
-    setActiveDefender(resolvedDefender);
+        // 3) dejarlos seleccionados para que aparezcan en el visualizer
+        setActiveAttacker(actualAttacker);
+        setActiveDefender(resolvedDefender);
 
-    var finalAttackerDice = Number(attackerDice) || Math.floor(Math.random() * 6) + 1;
-    var finalDefenderDice = Number(defenderDice) || Math.floor(Math.random() * 6) + 1;
-    var difference = finalAttackerDice - finalDefenderDice;
+        var finalAttackerDice = Number(attackerDice) || Math.floor(Math.random() * 6) + 1;
+        var finalDefenderDice = Number(defenderDice) || Math.floor(Math.random() * 6) + 1;
+        var difference = finalAttackerDice - finalDefenderDice;
 
-    var result = {
-        attacker: actualAttacker,
-        defender: resolvedDefender,
-        attackerDice: finalAttackerDice,
-        defenderDice: finalDefenderDice,
-        difference: difference,
-        summary: ""
-    };
-
-    var attackingTeam = getTeamForPlayer(actualAttacker);
-    var defendingTeam = getOpposingTeam(attackingTeam);
-    var firstMidfielder = getFirstMidfielder(defendingTeam);
-    recieverPlayer = null;
-
-    if (difference > 2) {
-        result.outcome = "Gol";
-        result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
-        goal(actualAttacker);
-        recieverPlayer = kickoffReceiver;
-    } else if (difference === 2) {
-        result.outcome = "Corner";
-        setAvailableSetPiece("corner_kick");
-        result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
-        recieverPlayer = actualAttacker;
-    } else if (difference === 1) {
-        result.outcome = "Fuera";
-        result.summary = playerKey(actualAttacker) + " gana por poco y el centro se va afuera";
-        recieverPlayer = defendingTeam.lineup[0] || null;
-    } else if (difference === 0) {
-        result.outcome = "Falta en ataque";
-        result.summary = "Empate en el cabezazo: falta del atacante, amarilla para " + playerKey(actualAttacker) + " y la pelota queda para " + playerKey(resolvedDefender);
-        getBooked(actualAttacker);
-        recieverPlayer = resolvedDefender;
-    } else if (difference <= -3) {
-        result.outcome = "Pérdida";
-        result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en poder del primer mediocampista";
-        recieverPlayer = firstMidfielder;
-    } else if (difference === -2) {
-        result.outcome = "Pérdida";
-        result.summary = playerKey(resolvedDefender) + " gana y la pelota queda en su poder";
-        recieverPlayer = resolvedDefender;
-    } else {
-        result.outcome = "Pérdida";
-        result.summary = playerKey(resolvedDefender) + " gana por poco y la pelota queda en disputa del primer mediocampista y su emparejamiento";
-        recieverPlayer = null;
-        var midIndex = defendingTeam.lineup.indexOf(firstMidfielder);
-        result.contested = {
-            defender: firstMidfielder,
-            attacker: midIndex === -1 ? null : attackingTeam.lineup[attackingTeam.lineup.length - midIndex] || null
+        var result = {
+            attacker: actualAttacker,
+            defender: resolvedDefender,
+            attackerDice: finalAttackerDice,
+            defenderDice: finalDefenderDice,
+            difference: difference,
+            summary: ""
         };
+
+        var attackingTeam = getTeamForPlayer(actualAttacker);
+        var defendingTeam = getOpposingTeam(attackingTeam);
+        var firstMidfielder = getFirstMidfielder(defendingTeam);
+        recieverPlayer = null;
+
+        // difference = -10;
+
+        if (difference > 2) {
+            result.outcome = "Gol";
+            result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
+            goal(actualAttacker);
+            recieverPlayer = kickoffReceiver;
+        } else if (difference === 2) {
+            result.outcome = "Corner";
+            setAvailableSetPiece("corner_kick");
+            result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
+            recieverPlayer = actualAttacker;
+        } else if (difference === 1) {
+            result.outcome = "Fuera";
+            result.summary = playerKey(actualAttacker) + " gana por poco y el centro se va afuera";
+            recieverPlayer = defendingTeam.lineup[0] || null;
+        } else if (difference === 0) {
+            result.outcome = "Falta en ataque";
+            result.summary = "Empate en el cabezazo: falta del atacante, amarilla para " + playerKey(actualAttacker) + " y la pelota queda para " + playerKey(resolvedDefender);
+            getBooked(actualAttacker);
+            recieverPlayer = resolvedDefender;
+        } else {
+            var crossPairIndex = attackingTeam.lineup.indexOf(actualAttacker);
+            var receiver = crossPairIndex === -1
+                ? null
+                : attackingTeam.lineup[crossPairIndex + 1] || null;
+
+            result.outcome = "Pérdida";
+            result.summary = playerKey(resolvedDefender) +
+                " gana el cabezazo y la pelota queda en poder de " +
+                playerKey(receiver);
+
+            recieverPlayer = receiver;
+            result.contested = null;
+            result.availableActions = ["pass", "dribble"];
+        }
+
+        result.recieverPlayer = recieverPlayer;
+
+        var crossWinners = difference > 0
+            ? [actualAttacker]
+            : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
+        highlightPlayerSlots(crossWinners);
+        highlightRecieverPlayer();
+        passingTime(3);
+        showFunctionResult("cross", result.summary);
+        return result;
     }
-
-    result.recieverPlayer = recieverPlayer;
-
-    var crossWinners = difference > 0
-        ? [actualAttacker]
-        : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
-    highlightPlayerSlots(crossWinners);
-    highlightRecieverPlayer();
-    passingTime(3);
-    showFunctionResult("cross", result.summary);
-    return result;
-}
 
 function checkPenalty(attacker, defender) {
     var foulPlayer = typeof defender === "string" ? getPlayerFromRef(defender) : defender;

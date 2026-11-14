@@ -2,6 +2,7 @@ window.gameTeams = [
         {
             id: "argentina",
             name: "Argentina",
+            region: "america1",
             jersey: {
                 "home-kit": ["#a1bdd7", "#363636"],
                 "away-kit": ["#1e214a", "#e6e6e6"]
@@ -31,6 +32,7 @@ window.gameTeams = [
         {
             id: "brasil",
             name: "Brasil",
+            region: "america1",
             jersey: {
                 "home-kit": ["#d1d728", "#1c441e"],
                 "away-kit": ["#1c2e5f", "#f8f8f8"]
@@ -60,6 +62,7 @@ window.gameTeams = [
         {
         id: "inglaterra",
         name: "Inglaterra",
+        region: "europa1",
         jersey: {
             "home-kit": ["#f5f5f5", "#202d50"],
             "away-kit": ["#c92736", "#f5f5f5"]
@@ -89,6 +92,7 @@ window.gameTeams = [
     {
         id: "francia",
         name: "Francia",
+        region: "europa1",
         jersey: {
             "home-kit": ["#233c91", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#5c1f1f"]
@@ -118,6 +122,7 @@ window.gameTeams = [
         {
         id: "italia",
         name: "Italia",
+        region: "europa2",
         jersey: {
             "home-kit": ["#294782", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#294782"]
@@ -147,6 +152,7 @@ window.gameTeams = [
     {
         id: "alemania",
         name: "Alemania",
+        region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#202020"],
             "away-kit": ["#22421e", "#f5f5f5"]
@@ -176,6 +182,7 @@ window.gameTeams = [
     {
         id: "ecuador",
         name: "Ecuador",
+        region: "america1",
         jersey: {
             "home-kit": ["#ae9724", "#24314f"],
             "away-kit": ["#24314f", "#f5f5f5"]
@@ -205,6 +212,7 @@ window.gameTeams = [
     {
         id: "nigeria",
         name: "Nigeria",
+        region: "africa",
         jersey: {
             "home-kit": ["#1d462f", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#3a3a3a"]
@@ -234,6 +242,7 @@ window.gameTeams = [
         {
         id: "espana",
         name: "Espana",
+        region: "europa1",
         jersey: {
             "home-kit": ["#993232", "#a8a22c"],
             "away-kit": ["#f5f5f5", "#993232"]
@@ -263,6 +272,7 @@ window.gameTeams = [
     {
         id: "portugal",
         name: "Portugal",
+        region: "europa1",
         jersey: {
             "home-kit": ["#4a1d1d", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#111145"]
@@ -292,6 +302,7 @@ window.gameTeams = [
     {
         id: "mexico",
         name: "Mexico",
+        region: "america2",
         jersey: {
             "home-kit": ["#154831", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#74081a"]
@@ -321,6 +332,7 @@ window.gameTeams = [
     {
         id: "japon",
         name: "Japon",
+        region: "asia",
         jersey: {
             "home-kit": ["#192541", "#f5f5f5"],
             "away-kit": ["#c9c9c9", "#192541"]
@@ -350,6 +362,7 @@ window.gameTeams = [
     {
         id: "coreadelsur",
         name: "Corea del S",
+        region: "asia",
         jersey: {
             "home-kit": ["#ba1c33", "#f5f5f5"],
             "away-kit": ["#435186", "#f5f5f5"]
@@ -379,6 +392,7 @@ window.gameTeams = [
     {
         id: "estadosunidos",
         name: "Estados U",
+        region: "america2",
         jersey: {
             "home-kit": ["#f5f5f5", "#611313"],
             "away-kit": ["#152239", "#f5f5f5"]
@@ -408,6 +422,7 @@ window.gameTeams = [
     {
         id: "turquia",
         name: "Turquia",
+        region: "europa2",
         jersey: {
             "home-kit": ["#6e202c", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#6e202c"]
@@ -437,6 +452,7 @@ window.gameTeams = [
     {
         id: "senegal",
         name: "Senegal",
+        region: "africa",
         jersey: {
             "home-kit": ["#23392d", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#841616"]
@@ -466,6 +482,7 @@ window.gameTeams = [
         {
         id: "holanda",
         name: "Holanda",
+        region: "europa2",
         jersey: {
             "home-kit": ["#974400", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#19263f"]
@@ -495,6 +512,7 @@ window.gameTeams = [
     {
         id: "uruguay",
         name: "Uruguay",
+        region: "america1",
         jersey: {
             "home-kit": ["#818d94", "#333333"],
             "away-kit": ["#b31c1c", "#efefef"]
@@ -524,6 +542,7 @@ window.gameTeams = [
     {
         id: "paraguay",
         name: "Paraguay",
+        region: "america1",
         jersey: {
             "home-kit": ["#701d29", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#1d2b46"]
@@ -553,6 +572,7 @@ window.gameTeams = [
     {
         id: "croacia",
         name: "Croacia",
+        region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#780d0d"],
             "away-kit": ["#1d283d", "#f5f5f5"]
@@ -582,6 +602,7 @@ window.gameTeams = [
     {
         id: "dinamarca",
         name: "Dinamarca",
+        region: "europa1",
         jersey: {
             "home-kit": ["#8e1b2c", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#8e1b2c"]
@@ -611,6 +632,7 @@ window.gameTeams = [
     {
         id: "suecia",
         name: "Suecia",
+        region: "europa1",
         jersey: {
             "home-kit": ["#f4d21f", "#18366c"],
             "away-kit": ["#18366c", "#f4d21f"]
@@ -640,6 +662,7 @@ window.gameTeams = [
     {
         id: "camerun",
         name: "Camerun",
+        region: "africa",
         jersey: {
             "home-kit": ["#133422", "#f5f5f5"],
             "away-kit": ["#b6831c", "#460f0f"]
@@ -669,6 +692,7 @@ window.gameTeams = [
     {
         id: "sudafrica",
         name: "Sudafrica",
+        region: "africa",
         jersey: {
             "home-kit": ["#f5f5f5", "#133523"],
             "away-kit": ["#b8972c", "#2d2d2d"]
@@ -698,6 +722,7 @@ window.gameTeams = [
         {
         id: "costarica",
         name: "Costa Rica",
+        region: "america2",
         jersey: {
             "home-kit": ["#d71935", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#1a203f"]
@@ -727,6 +752,7 @@ window.gameTeams = [
     {
         id: "china",
         name: "China",
+        region: "asia",
         jersey: {
             "home-kit": ["#902232", "#f5f5f5"],
             "away-kit": ["#513402", "#f5f5f5"]
@@ -756,6 +782,7 @@ window.gameTeams = [
     {
         id: "eslovenia",
         name: "Eslovenia",
+        region: "europa2",
         jersey: {
             "home-kit": ["#1e361e", "#f5f5f5"],
             "away-kit": ["#18253e", "#f5f5f5"]
@@ -785,6 +812,7 @@ window.gameTeams = [
     {
         id: "tunez",
         name: "Tunez",
+        region: "africa",
         jersey: {
             "home-kit": ["#d71935", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#d71935"]
@@ -814,6 +842,7 @@ window.gameTeams = [
     {
         id: "arabiasaudita",
         name: "Arabia S",
+        region: "asia",
         jersey: {
             "home-kit": ["#168447", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#168447"]
@@ -843,6 +872,7 @@ window.gameTeams = [
     {
         id: "belgica",
         name: "Belgica",
+        region: "europa2",
         jersey: {
             "home-kit": ["#d71935", "#f5f5f5"],
             "away-kit": ["#202020", "#f5f5f5"]
@@ -872,6 +902,7 @@ window.gameTeams = [
     {
         id: "rusia",
         name: "Rusia",
+        region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#1b1042"],
             "away-kit": ["#540d18", "#f5f5f5"]
@@ -901,6 +932,7 @@ window.gameTeams = [
     {
         id: "polonia",
         name: "Polonia",
+        region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#d71935"],
             "away-kit": ["#d71935", "#f5f5f5"]
@@ -930,6 +962,7 @@ window.gameTeams = [
     {
     id: "irlanda",
     name: "Irlanda",
+    region: "europa1",
     jersey: {
         "home-kit": ["#1c3b2a", "#e3e3e3"],
         "away-kit": ["#704914", "#252525"]
@@ -956,96 +989,11 @@ window.gameTeams = [
         { key: "morrison", name: "Morrison", position: "A", energy: 6 }
     ]
 },
-{
-    id: "noruega",
-    name: "Noruega",
-    jersey: {
-        "home-kit": ["#511416", "#f1efef"],
-        "away-kit": ["#f1efef", "#0f203a"]
-    },
-    strategy: "4-4-2",
-    lineup: [
-        { key: "myhre", name: "Myhre", position: "Q", energy: 7 },
-        { key: "bergdahl", name: "Bergdolmo", position: "D", energy: 7 },
-        { key: "henningberg", name: "Henning Berg", position: "D", energy: 7 },
-        { key: "johnsen", name: "Johnsen", position: "D", energy: 7 },
-        { key: "riise", name: "Riise", position: "D", energy: 8 },
-        { key: "solbakken", name: "Solbakken", position: "M", energy: 7 },
-        { key: "andresen", name: "Andresen", position: "M", energy: 6 },
-        { key: "leonhardsen", name: "Leonhardsen", position: "M", energy: 8 },
-        { key: "oveflo", name: "Ovrebp", position: "M", energy: 6 },
-        { key: "carew", name: "Carew", position: "A", energy: 8 },
-        { key: "flo", name: "Flo T", position: "A", energy: 8 }
-    ],
-    substitutes: [
-        { key: "jmt", name: "Johnsen", position: "Q", energy: 6 },
-        { key: "haestad", name: "Hastad", position: "D", energy: 6 },
-        { key: "bakke", name: "Bakke", position: "M", energy: 6 },
-        { key: "solskjaer", name: "Solskjaer", position: "A", energy: 8 },
-        { key: "iversen", name: "Iversen", position: "A", energy: 8 }
-    ]
-},
-{
-    id: "republicacheca",
-    name: "R Checa",
-    jersey: {
-        "home-kit": ["#ede5e5", "#94272b"],
-        "away-kit": ["#191d4b", "#ede5e5"]
-    },
-    strategy: "4-4-2",
-    lineup: [
-        { key: "cech", name: "Cech", position: "Q", energy: 8 },
-        { key: "grygera", name: "Grygera", position: "D", energy: 7 },
-        { key: "bolder", name: "Bolf", position: "D", energy: 6 },
-        { key: "repka", name: "Repka", position: "D", energy: 7 },
-        { key: "jankulovski", name: "Jankulovski", position: "D", energy: 8 },
-        { key: "galasek", name: "Galasek", position: "M", energy: 7 },
-        { key: "rosicky", name: "Rosicky", position: "M", energy: 9 },
-        { key: "nedved", name: "Nedved", position: "M", energy: 9 },
-        { key: "poborsky", name: "Poborsky", position: "M", energy: 8 },
-        { key: "koller", name: "Koller", position: "A", energy: 8 },
-        { key: "baros", name: "Baros", position: "A", energy: 8 }
-    ],
-    substitutes: [
-        { key: "blazek", name: "Blazek", position: "Q", energy: 6 },
-        { key: "ude", name: "Ujfalusi", position: "D", energy: 7 },
-        { key: "smicer", name: "Smicer", position: "M", energy: 8 },
-        { key: "berger", name: "Berger", position: "M", energy: 6 },
-        { key: "lokvenc", name: "Lokvenc", position: "A", energy: 6 }
-    ]
-},
-{
-    id: "grecia",
-    name: "Grecia",
-    jersey: {
-        "home-kit": ["#ebebeb", "#343434"],
-        "away-kit": ["#183057", "#ebebeb"]
-    },
-    strategy: "4-4-2",
-    lineup: [
-        { key: "nikopolidis", name: "Nikopolidis", position: "Q", energy: 8 },
-        { key: "seitaridis", name: "Seitaridis", position: "D", energy: 8 },
-        { key: "delas", name: "Dellas", position: "D", energy: 8 },
-        { key: "kapsis", name: "Kapsis", position: "D", energy: 6 },
-        { key: "fyssas", name: "Fyssas", position: "D", energy: 6 },
-        { key: "zagorakis", name: "Zagorakis", position: "M", energy: 8 },
-        { key: "basinas", name: "Basinas", position: "M", energy: 7 },
-        { key: "karagounis", name: "Karagounis", position: "M", energy: 8 },
-        { key: "georgiadis", name: "Georgiadis", position: "M", energy: 7 },
-        { key: "charisteas", name: "Charisteas", position: "A", energy: 8 },
-        { key: "nikolaidis", name: "Nikolaidis", position: "A", energy: 8 }
-    ],
-    substitutes: [
-        { key: "katergiannakis", name: "Katergiannakis", position: "Q", energy: 6 },
-        { key: "venetidis", name: "Venetidis", position: "D", energy: 6 },
-        { key: "kafes", name: "Kafes", position: "M", energy: 5 },
-        { key: "tsartas", name: "Tsartas", position: "M", energy: 7 },
-        { key: "papadopoulos", name: "Papadopoulos", position: "A", energy: 6 }
-    ]
-},
+
 {
     id: "chile",
     name: "Chile",
+    region: "america1",
     jersey: {
         "home-kit": ["#880e12", "#ebebeb"],
         "away-kit": ["#ebebeb", "#183057"]
@@ -1067,14 +1015,45 @@ window.gameTeams = [
     substitutes: [
         { key: "vargasj", name: "Vargas J", position: "Q", energy: 6 },
         { key: "contreras", name: "Contreras", position: "D", energy: 6 },
-        { key: "rojas", name: "Rojas", position: "M", energy: 6 },
+        { key: "rojasf", name: "Rojas F", position: "M", energy: 6 },
         { key: "navia", name: "Navia", position: "A", energy: 6 },
         { key: "pinilla", name: "Pinilla", position: "A", energy: 7 }
     ]
 },
 {
+    id: "trinidadtobago",
+    name: "Trinidad y T",
+    region: "america2",
+    jersey: {
+        "home-kit": ["#f6f6f6", "#111111"],
+        "away-kit": ["#511212", "#b1b1b1"]
+    },
+    strategy: "3-5-2",
+    lineup: [
+        { key: "hislop", name: "Hislop", position: "Q", energy: 6 },
+        { key: "saunders", name: "Saunders", position: "D", energy: 5 },
+        { key: "andrews", name: "Andrews", position: "D", energy: 6 },
+        { key: "averyjohn", name: "John A", position: "D", energy: 6 },
+        { key: "dwarika", name: "Dwarika", position: "M", energy: 5 },
+        { key: "carrington", name: "Carrington", position: "M", energy: 5 },
+        { key: "rahim", name: "Rahim", position: "M", energy: 6 },
+        { key: "elcock", name: "Elcock", position: "M", energy: 5 },
+        { key: "mason", name: "Mason", position: "M", energy: 5 },
+        { key: "sternjohn", name: "John S", position: "A", energy: 7 },
+        { key: "nigelpierre", name: "Pierre N", position: "A", energy: 5 }
+    ],
+    substitutes: [
+        { key: "jack", name: "Jack", position: "Q", energy: 5 },
+        { key: "keyenothomas", name: "Thomas", position: "D", energy: 5 },
+        { key: "antonpierre", name: "Anton Pierre A", position: "D", energy: 4 },
+        { key: "eve", name: "Eve", position: "M", energy: 6 },
+        { key: "collinsamuel", name: "Collin S", position: "A", energy: 5 }
+    ]
+},
+{
     id: "colombia",
     name: "Colombia",
+    region: "america1",
     jersey: {
         "home-kit": ["#b49914", "#203350"],
         "away-kit": ["#203350", "#ffffff"]
@@ -1102,8 +1081,69 @@ window.gameTeams = [
     ]
 },
 {
+    id: "unitedarabemirates",
+    name: "Emitaros A U",
+    region: "asia",
+    jersey: {
+        "home-kit": ["#e4e4e4", "#163424"],
+        "away-kit": ["#c4c4c4", "#333333"]
+    },
+    strategy: "4-4-2",
+    lineup: [
+        { key: "ghuloom", name: "Ghuloom", position: "Q", energy: 5 },
+        { key: "haideraloali", name: "Alo Ali", position: "D", energy: 5 },
+        { key: "basheersaeed", name: "Saeed", position: "D", energy: 5 },
+        { key: "jaleelalhosani", name: "Al Hosani", position: "D", energy: 5 },
+        { key: "fahadalishamsi", name: "Fahad Ali", position: "D", energy: 5 },
+        { key: "abdulrahimjumaa", name: "Ar Jumaa", position: "M", energy: 6 },
+        { key: "abdulsalamjumaa", name: "Ab Jumaa", position: "M", energy: 6 },
+        { key: "abdulazizalanbari", name: "Al Anbari", position: "M", energy: 5 },
+        { key: "subaitkhater", name: "Khater", position: "M", energy: 6 },
+        { key: "yasersalemali", name: "Salem Ali", position: "A", energy: 5 },
+        { key: "mohammedomar", name: "M Omar", position: "A", energy: 6 }
+    ],
+    substitutes: [
+        { key: "waleedsalem", name: "Salem", position: "Q", energy: 4 },
+        { key: "fahadmasoud", name: "Masoud", position: "D", energy: 5 },
+        { key: "abdullaali", name: "Abdulla Ali", position: "D", energy: 4 },
+        { key: "sultanrasheed", name: "Rasheed", position: "M", energy: 5 },
+        { key: "zuhairbakheet", name: "Bakheet", position: "A", energy: 5 }
+    ]
+},
+{
+    id: "newzealand",
+    name: "N Zealanda",
+    region: "asia",
+    jersey: {
+        "home-kit": ["#e5e5e5", "#212121"],
+        "away-kit": ["#2e293f", "#e5e5e5"]
+    },
+    strategy: "4-4-2",
+    lineup: [
+        { key: "batty", name: "Batty", position: "Q", energy: 6 },
+        { key: "oughton", name: "Oughton", position: "D", energy: 5 },
+        { key: "nelsen", name: "Nelsen", position: "D", energy: 7 },
+        { key: "zoricich", name: "Zoricich", position: "D", energy: 6 },
+        { key: "gerarddavis", name: "Gerard Davis", position: "D", energy: 5 },
+        { key: "burton", name: "Burton", position: "M", energy: 5 },
+        { key: "elliott", name: "Elliott", position: "M", energy: 6 },
+        { key: "vicelich", name: "Vicelich", position: "M", energy: 8 },
+        { key: "lines", name: "Lines", position: "M", energy: 5 },
+        { key: "killen", name: "Killen", position: "A", energy: 6 },
+        { key: "coveny", name: "Coveny", position: "A", energy: 6 }
+    ],
+    substitutes: [
+        { key: "bannatyne", name: "Bannatyne", position: "Q", energy: 4 },
+        { key: "scottsmith", name: "Scott Smith", position: "D", energy: 5 },
+        { key: "leejones", name: "Lee Jones", position: "D", energy: 4 },
+        { key: "chrisjackson", name: "Chris Jackson", position: "M", energy: 6 },
+        { key: "jeffcampbell", name: "Jeff Campbell", position: "A", energy: 5 }
+    ]
+},
+{
     id: "australia",
     name: "Australia",
+    region: "asia",
     jersey: {
         "home-kit": ["#c8bc3c", "#2e583f"],
         "away-kit": ["#101331", "#ececec"]
@@ -1133,6 +1173,7 @@ window.gameTeams = [
 {
     id: "iran",
     name: "Iran",
+    region: "asia",
     jersey: {
         "home-kit": ["#e6e6e6", "#133e27"],
         "away-kit": ["#611618", "#e6e6e6"]
@@ -1162,6 +1203,7 @@ window.gameTeams = [
 {
     id: "jamaica",
     name: "Jamaica",
+    region: "america2",
     jersey: {
         "home-kit": ["#dbc34c", "#3a3b3a"],
         "away-kit": ["#1f4530", "#dbc34c"]
@@ -1189,8 +1231,39 @@ window.gameTeams = [
     ]
 },
 {
+    id: "venezuela",
+    name: "Venezuela",
+    region: "america1",
+    jersey: {
+        "home-kit": ["#7b142b", "#ffffff"],
+        "away-kit": ["#ffffff", "#7b142b"]
+    },
+    strategy: "4-4-2",
+    lineup: [
+        { key: "anguelucci", name: "Angelucci", position: "Q", energy: 7 },
+        { key: "vallenilla", name: "Vallenilla", position: "D", energy: 7 },
+        { key: "rey", name: "Rey", position: "D", energy: 7 },
+        { key: "vielma", name: "Vielma", position: "D", energy: 5 },
+        { key: "jorgerojas", name: "Rojas J", position: "D", energy: 5 },
+        { key: "miguelmeavitali", name: "Mea Vitali M", position: "M", energy: 7 },
+        { key: "vera", name: "Vera", position: "M", energy: 6 },
+        { key: "jimenez", name: "Jimenez", position: "M", energy: 5 },
+        { key: "arango", name: "Arango", position: "M", energy: 6 },
+        { key: "paez", name: "Paez", position: "A", energy: 5 },
+        { key: "moran", name: "Moran", position: "A", energy: 6 }
+    ],
+    substitutes: [
+        { key: "sanhouse", name: "Sanhouse", position: "Q", energy: 7 },
+        { key: "alvarado", name: "Alvarado", position: "D", energy: 5 },
+        { key: "rafaelmeavitali", name: "Mea Vitali R", position: "D", energy: 6 },
+        { key: "urdaneta", name: "Urdaneta", position: "M", energy: 6 },
+        { key: "nor iega", name: "Noriega", position: "A", energy: 6 }
+    ]
+},
+{
     id: "bolivia",
     name: "Bolivia",
+    region: "america1",
     jersey: {
         "home-kit": ["#21351a", "#e0e0e0"],
         "away-kit": ["#ffffff", "#5f1619"]
@@ -1220,6 +1293,7 @@ window.gameTeams = [
 {
     id: "peru",
     name: "Peru",
+    region: "america1",
     jersey: {
         "home-kit": ["#f1f1f1", "#510d0f"],
         "away-kit": ["#510d0f", "#f1f1f1"]
@@ -1249,6 +1323,7 @@ window.gameTeams = [
 {
     id: "honduras",
     name: "Honduras",
+    region: "america2",
     jersey: {
         "home-kit": ["#ededed", "#1b376b"],
         "away-kit": ["#232323", "#ededed"]
@@ -1278,6 +1353,7 @@ window.gameTeams = [
 {
     id: "egipto",
     name: "Egipto",
+    region: "africa",
     jersey: {
         "home-kit": ["#862528", "#e5e5e5"],
         "away-kit": ["#2c5b25", "#e5e5e5"]
@@ -1307,6 +1383,7 @@ window.gameTeams = [
 {
     id: "marruecos",
     name: "Marruecos",
+    region: "africa",
     jersey: {
         "home-kit": ["#d71920", "#ededed"],
         "away-kit": ["#ffffff", "#335f2a"]
@@ -1336,6 +1413,7 @@ window.gameTeams = [
 {
     id: "ghana",
     name: "Ghana",
+    region: "africa",
     jersey: {
         "home-kit": ["#ebebeb", "#1e1e1e"],
         "away-kit": ["#968f40", "#1e1e1e"]
@@ -1362,38 +1440,10 @@ window.gameTeams = [
         { key: "pimpong", name: "Pimpong", position: "A", energy: 5 }
     ]
 },
-{
-    id: "yugoslavia",
-    name: "Yugoslavia",
-    jersey: {
-        "home-kit": ["#202241", "#ffffff"],
-        "away-kit": ["#ffffff", "#561a1a"]
-    },  
-    strategy: "4-4-2",
-    lineup: [
-        { key: "jevr ic", name: "Jevric", position: "Q", energy: 7 },
-        { key: "dulej", name: "Dulej", position: "D", energy: 6 },
-        { key: "vidic", name: "Vidic", position: "D", energy: 8 },
-        { key: "krstajic", name: "Krstajic", position: "D", energy: 7 },
-        { key: "dragutinovic", name: "Dragutinovic", position: "D", energy: 6 },
-        { key: "stankovic", name: "Stankovic", position: "M", energy: 9 },
-        { key: "dule savic", name: "Savicevic", position: "M", energy: 6 },
-        { key: "krasic", name: "Krasic", position: "M", energy: 7 },
-        { key: "ljuboja", name: "Ljuboja", position: "M", energy: 7 },
-        { key: "ke zman", name: "Kezman", position: "A", energy: 8 },
-        { key: "mijatovic", name: "Mijatovic", position: "A", energy: 8 }
-    ],
-    substitutes: [
-        { key: "kovacevic", name: "Kovacevic", position: "Q", energy: 6 },
-        { key: "gav r an", name: "Gavrancic", position: "D", energy: 7 },
-        { key: "dule savic2", name: "Duljaj", position: "M", energy: 6 },
-        { key: "ilic", name: "Ilic", position: "M", energy: 6 },
-        { key: "milosevic", name: "Milosevic", position: "A", energy: 8 }
-    ]
-},
     {
         id: "river",
         name: "River Plate",
+        region: "club",
         jersey: {
             "home-kit": ["#ededed", "#8a272f"],
             "away-kit": ["#1f1f1f", "#ededed"]
@@ -1423,6 +1473,7 @@ window.gameTeams = [
     {
         id: "boca",
         name: "Boca J",
+        region: "club",
         jersey: {
             "home-kit": ["#102451", "#f0f0f0"],
             "away-kit": ["#f0f0f0", "#102451"]
@@ -1450,37 +1501,9 @@ window.gameTeams = [
         ]
     },
     {
-        id: "vasco_da_gama",
-        name: "Vasco da G",
-        jersey: {
-            "home-kit": ["#ececec", "#292929"],
-            "away-kit": ["#292929", "#ececec"]
-        },
-        strategy: "4-4-2",
-        lineup: [
-            { key: "helton", name: "Helton", position: "Q", energy: 6 },
-            { key: "jorginho", name: "Jorginho", position: "D", energy: 7 },
-            { key: "juniorbaiano", name: "Baiano J", position: "D", energy: 8 },
-            { key: "odvan", name: "Odvan", position: "D", energy: 6 },
-            { key: "marica", name: "Marica", position: "D", energy: 5 },
-            { key: "felipe", name: "Felipe", position: "M", energy: 6 },
-            { key: "juninhopernambucano", name: "Juninho P", position: "M", energy: 8 },
-            { key: "gilberto", name: "Gilberto", position: "M", energy: 6 },
-            { key: "alexoliveira", name: "Oliveira", position: "M", energy: 6 },
-            { key: "romario", name: "Romario", position: "A", energy: 7 },
-            { key: "euller", name: "Euller", position: "A", energy: 6 }
-        ],
-        substitutes: [
-            { key: "cleberson", name: "Cleberson", position: "D", energy: 6 },
-            { key: "torres", name: "Torres", position: "D", energy: 5 },
-            { key: "pedrinho", name: "Pedrinho", position: "M", energy: 5 },
-            { key: "viola", name: "Viola", position: "A", energy: 5 },
-            { key: "bebeto", name: "Bebeto", position: "A", energy: 6 }
-        ]
-    },
-    {
         id: "manutd",
         name: "Manchester U",
+        region: "club",
         jersey: {
             "home-kit": ["#710a0d", "#f0f0f0"],
             "away-kit": ["#f0f0f0", "#1c1c1c"]
@@ -1510,6 +1533,7 @@ window.gameTeams = [
     {
         id: "arsenal",
         name: "Arsenal",
+        region: "club",
         jersey: {
             "home-kit": ["#e51c30", "#f0f0f0"],
             "away-kit": ["#221e39", "#f0f0f0"]
@@ -1539,6 +1563,7 @@ window.gameTeams = [
     {
         id: "chelsea",
         name: "Chelsea",
+        region: "club",
         jersey: {
             "home-kit": ["#415a7e", "#f4f4f4"],
             "away-kit": ["#f4f4f4", "#415a7e"]
@@ -1568,6 +1593,7 @@ window.gameTeams = [
     {
         id: "liverpool",
         name: "Liverpool",
+        region: "club",
         jersey: {
             "home-kit": ["#811a2b", "#f4f4f4"],
             "away-kit": ["#f4f4f4", "#31522b"]
@@ -1595,37 +1621,9 @@ window.gameTeams = [
         ]
     },
     {
-        id: "newcastle",
-        name: "Newcastle",
-        jersey: {
-            "home-kit": ["#252525", "#f4f4f4"],
-            "away-kit": ["#f4f4f4", "#17143e"]
-        },
-        strategy: "4-4-2",
-        lineup: [
-            { key: "given", name: "Given", position: "Q", energy: 7 },
-            { key: "griffin", name: "Griffin", position: "D", energy: 6 },
-            { key: "dabizas", name: "Dabizas", position: "D", energy: 6 },
-            { key: "obrien", name: "OBrien", position: "D", energy: 7 },
-            { key: "distin", name: "Distin", position: "D", energy: 6 },
-            { key: "solano", name: "Solano", position: "M", energy: 8 },
-            { key: "speed", name: "Speed", position: "M", energy: 7 },
-            { key: "dyer", name: "Dyer", position: "M", energy: 7 },
-            { key: "robert", name: "Robert", position: "M", energy: 7 },
-            { key: "shearer", name: "Shearer", position: "A", energy: 8 },
-            { key: "bellamy", name: "Bellamy", position: "A", energy: 8 },
-        ],
-        substitutes: [
-            { key: "harper", name: "Harper", position: "Q", energy: 6 },
-            { key: "ahughes", name: "A Hughes", position: "D", energy: 5 },
-            { key: "cacuna", name: "Acuna C ", position: "M", energy: 8 },
-            { key: "lualua", name: "Lua Lua", position: "A", energy: 5 },
-            { key: "marcelino", name: "Marcelino", position: "D", energy: 6 },
-        ]
-    },
-    {
         id: "barcelona",
         name: "Barcelona",
+        region: "club",
         jersey: {
             "home-kit": ["#142448", "#f4f4f4"],
             "away-kit": ["#c9aa20", "#142448"]
@@ -1655,6 +1653,7 @@ window.gameTeams = [
     {
         id: "realmadrid",
         name: "Real Madrid",
+        region: "club",
         jersey: {
             "home-kit": ["#ececec", "#181818"],
             "away-kit": ["#141b3e", "#ececec"]
@@ -1682,66 +1681,9 @@ window.gameTeams = [
         ]
     },
     {
-        id: "valencia",
-        name: "Valencia",
-        jersey: {
-            "home-kit": ["#ececec", "#252525"],
-            "away-kit": ["#c46e23", "#252525"]
-        },
-        strategy: "4-4-2",
-        lineup: [
-            { key: "canizares", name: "Canizares", position: "Q", energy: 8 },
-            { key: "currotorres", name: "Curro Torres", position: "D", energy: 6 },
-            { key: "ayala", name: "Ayala", position: "D", energy: 8 },
-            { key: "pellegrino", name: "Pellegrino", position: "D", energy: 7 },
-            { key: "carboni", name: "Carboni", position: "D", energy: 6 },
-            { key: "rufete", name: "Rufete", position: "M", energy: 6 },
-            { key: "albelda", name: "Albelda", position: "M", energy: 6 },
-            { key: "baraja", name: "Ruben Baraja", position: "M", energy: 6 },
-            { key: "kilygonzalez", name: "Gonzalez K", position: "M", energy: 8 },
-            { key: "aimar", name: "Aimar", position: "A", energy: 8 },
-            { key: "salva", name: "Salva", position: "A", energy: 6 },
-        ],
-        substitutes: [
-            { key: "palop", name: "Palop", position: "Q", energy: 5 },
-            { key: "marchena", name: "Marchena", position: "D", energy: 6 },
-            { key: "angloma", name: "Angloma", position: "D", energy: 5 },
-            { key: "vicente", name: "Vicente", position: "M", energy: 6 },
-            { key: "carew", name: "Carew", position: "A", energy: 8 },
-        ]
-    },
-    {
-        id: "deportivo",
-        name: "Deportivo L C",
-        jersey: {
-            "home-kit": ["#455e84", "#ececec"],
-            "away-kit": ["#ececec", "#455e84"]
-        },
-        strategy: "4-2-3-1",
-        lineup: [
-            { key: "molina", name: "Molina", position: "Q", energy: 6 },
-            { key: "manuelpablo", name: "Manuel Pablo", position: "D", energy: 6 },
-            { key: "naybet", name: "Naybet", position: "D", energy: 8 },
-            { key: "donato", name: "Donato", position: "D", energy: 6 },
-            { key: "romero", name: "Romero", position: "D", energy: 6 },
-            { key: "maurosilva", name: "Silva M", position: "M", energy: 8 },
-            { key: "sergiogonzalez", name: "Gonzalez S", position: "M", energy: 6 },
-            { key: "fran", name: "Fran", position: "M", energy: 5 },
-            { key: "victor", name: "Victor", position: "M", energy: 6 },
-            { key: "valeron", name: "Valeron", position: "A", energy: 7 },
-            { key: "diegotristan", name: "Tristan", position: "A", energy: 8 },
-        ],
-        substitutes: [
-            { key: "danimallo", name: "Dani Mallo", position: "Q", energy: 5 },
-            { key: "capdevila", name: "Capdevila", position: "D", energy: 7 },
-            { key: "scaloni", name: "Scaloni", position: "D", energy: 7 },
-            { key: "djalminha", name: "Djalminha", position: "M", energy: 6 },
-            { key: "makaay", name: "Makaay", position: "A", energy: 8 },
-        ]
-    },
-    {
         id: "monaco",
         name: "Monaco",
+        region: "club",
         jersey: {
             "home-kit": ["#7d1f2c", "#ececec"],
             "away-kit": ["#282253", "#cfaf12"]
@@ -1769,95 +1711,9 @@ window.gameTeams = [
         ]
     },
     {
-        id: "marseille",
-        name: "Marseille",
-        jersey: {
-            "home-kit": ["#f5f5f5", "#3b537a"],
-            "away-kit": ["#20214d", "#f5f5f5"]
-        },
-        strategy: "4-4-2",
-        lineup: [
-            { key: "runje", name: "Runje", position: "Q", energy: 6 },
-            { key: "yobo", name: "Yobo", position: "D", energy: 7 },
-            { key: "vanbuyten", name: "Van Buyten", position: "D", energy: 8 },
-            { key: "leboeuf", name: "Leboeuf", position: "D", energy: 8 },
-            { key: "dossantos", name: "Dos Santos", position: "D", energy: 6 },
-            { key: "hemdani", name: "Hemdani", position: "M", energy: 5 },
-            { key: "swierczewski", name: "Swierczewski", position: "M", energy: 7 },
-            { key: "dalmat", name: "Dalmat", position: "M", energy: 7 },
-            { key: "belmadi", name: "Belmadi", position: "M", energy: 6 },
-            { key: "bakayoko", name: "Bakayoko", position: "A", energy: 7 },
-            { key: "fernandao", name: "Fernandao", position: "A", energy: 6 },
-        ],
-        substitutes: [
-            { key: "gregorini", name: "Gregorini", position: "Q", energy: 6 },
-            { key: "tuzzio", name: "Tuzzio", position: "D", energy: 6 },
-            { key: "olembe", name: "Olembe", position: "M", energy: 7 },
-            { key: "delfim", name: "Delfim", position: "M", energy: 6 },
-            { key: "adriano", name: "Adriano", position: "A", energy: 6 },
-        ]
-    },
-    {
-        id: "psg",
-        name: "Paris Saint G",
-        jersey: {
-            "home-kit": ["#20214d", "#ebebeb"],
-            "away-kit": ["#ebebeb", "#601a1e"]
-        },
-        strategy: "4-2-3-1",
-        lineup: [
-            { key: "letizi", name: "Letizi", position: "Q", energy: 7 },
-            { key: "cristobal", name: "Cristobal", position: "D", energy: 7 },
-            { key: "pochettino", name: "Pochettino", position: "D", energy: 7 },
-            { key: "heinze", name: "Heinze", position: "D", energy: 7 },
-            { key: "elkarkouri", name: "El Karkouri", position: "D", energy: 6 },
-            { key: "arteta", name: "Arteta", position: "M", energy: 7 },
-            { key: "jleroy", name: "Leroy J", position: "M", energy: 6 },
-            { key: "okocha", name: "Okocha", position: "M", energy: 9 },
-            { key: "ronaldinho", name: "Ronaldinho", position: "A", energy: 9 },
-            { key: "aloisio", name: "Aloisio", position: "A", energy: 5 },
-            { key: "fiorese", name: "Fiorese", position: "A", energy: 5 },
-        ],
-        substitutes: [
-            { key: "alonzo", name: "Alonzo J", position: "Q", energy: 5 },
-            { key: "dehu", name: "Dehu", position: "D", energy: 6 },
-            { key: "mendy", name: "Mendy", position: "D", energy: 7 },
-            { key: "hugoleal", name: "Hugo L", position: "M", energy: 6 },
-            { key: "diawara", name: "Diawara", position: "A", energy: 5 },
-        ]
-    },
-    {
-        id: "ajax",
-        name: "Ajax",
-        jersey: {
-            "home-kit": ["#e6e6e6", "#82272a"],
-            "away-kit": ["#262163", "#e6e6e6"]
-        },
-        strategy: "4-3-3",
-        lineup: [
-            { key: "stekelenburg", name: "Stekelenburg", position: "Q", energy: 7 },
-            { key: "trabelsi", name: "Trabelsi H", position: "D", energy: 7 },
-            { key: "chivu", name: "Chivu", position: "D", energy: 9 },
-            { key: "bergdolmo", name: "Bergdolmo", position: "D", energy: 7 },
-            { key: "maxwell", name: "Maxwell", position: "D", energy: 6 },
-            { key: "galasek", name: "Galasek", position: "M", energy: 7 },
-            { key: "vandervaart", name: "Van Der Vaart", position: "M", energy: 8 },
-            { key: "vanhalst", name: "Van Halst", position: "M", energy: 6 },
-            { key: "vandermeyde", name: "Van Der Meyde", position: "A", energy: 7 },
-            { key: "ibrahimovic", name: "Ibrahimovic", position: "A", energy: 8 },
-            { key: "mido", name: "Mido", position: "A", energy: 8 },
-        ],
-        substitutes: [
-            { key: "didulica", name: "Didulica", position: "Q", energy: 6 },
-            { key: "heitinga", name: "Heitinga", position: "D", energy: 7 },
-            { key: "pienaar", name: "Pienaar", position: "M", energy: 7 },
-            { key: "wamberto", name: "Wamberto", position: "A", energy: 5 },
-            { key: "machlas", name: "Machlas", position: "A", energy: 6 },
-        ]
-    },
-    {
         id: "inter",
         name: "Inter Milan",
+        region: "club",
         jersey: {
             "home-kit": ["#1d1558", "#f8f8f8"],
             "away-kit": ["#f8f8f8", "#181818"]
@@ -1887,6 +1743,7 @@ window.gameTeams = [
     {
         id: "juventus",
         name: "Juventus",
+        region: "club",
         jersey: {
             "home-kit": ["#1c1c1c", "#f3f3f3"],
             "away-kit": ["#686433", "#1c1c1c"]
@@ -1916,6 +1773,7 @@ window.gameTeams = [
     {
         id: "milan",
         name: "AC Milan",
+        region: "club",
         jersey: {
             "home-kit": ["#151515", "#f1f1f1"],
             "away-kit": ["#f1f1f1", "#501a1c"]
@@ -1945,6 +1803,7 @@ window.gameTeams = [
     {
         id: "lazio",
         name: "Lazio",
+        region: "club",
         jersey: {
             "home-kit": ["#5b6b80", "#131313"],
             "away-kit": ["#9e9424", "#131313"]
@@ -1974,6 +1833,7 @@ window.gameTeams = [
     {
         id: "roma",
         name: "AS Roma",
+        region: "club",
         jersey: {
             "home-kit": ["#5b2f35", "#fafafa"],
             "away-kit": ["#192044", "#d9ab61"]
@@ -2001,37 +1861,9 @@ window.gameTeams = [
         ]
     },
     {
-        id: "dortmund",
-        name: "B Dortmund",
-        jersey: {
-            "home-kit": ["#9f922d", "#272727"],
-            "away-kit": ["#f5f5f5", "#272727"]
-        },
-        strategy: "4-4-2",
-        lineup: [
-            { key: "lehmann", name: "Lehmann", position: "Q", energy: 7 },
-            { key: "evanilson", name: "Evanilson", position: "D", energy: 6 },
-            { key: "kohler", name: "Kohler M", position: "D", energy: 6 },
-            { key: "worns", name: "Worns", position: "D", energy: 6 },
-            { key: "dede", name: "Dede", position: "D", energy: 6 },
-            { key: "rosicky", name: "Rosicky", position: "M", energy: 9 },
-            { key: "kehl", name: "Kehl", position: "M", energy: 6 },
-            { key: "ricken", name: "Ricken", position: "M", energy: 7 },
-            { key: "heinrich", name: "Heinrich", position: "M", energy: 6 },
-            { key: "koller", name: "Koller J", position: "A", energy: 8 },
-            { key: "amoroso", name: "Amoroso", position: "A", energy: 7 },
-        ],
-        substitutes: [
-            { key: "ratajczak", name: "Ratajczak", position: "Q", energy: 5 },
-            { key: "metzelder", name: "Metzelder", position: "D", energy: 7 },
-            { key: "oliseh", name: "Oliseh", position: "M", energy: 8 },
-            { key: "oaddo", name: "Addo O", position: "M", energy: 5 },
-            { key: "bobic", name: "Bobic", position: "A", energy: 5 },
-        ]
-    },
-    {
         id: "bayern",
         name: "B Munich",
+        region: "club",
         jersey: {
             "home-kit": ["#6f2022", "#f4f4f4"],
             "away-kit": ["#f4f4f4", "#141a41"]
@@ -2061,6 +1893,7 @@ window.gameTeams = [
     {
         id: "sega", 
         name: "Sega",
+        region: "especial",
         jersey: {
             "home-kit": ["#2b2b2b", "#b7b7b7"],
             "away-kit": ["#e8e8e8", "#134370"]
