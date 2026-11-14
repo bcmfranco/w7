@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -482,6 +482,11 @@
         }
 
         .player-slot.dribble-target-available:not(.sent-off):not(.injured) {
+            opacity: 1;
+            filter: none;
+        }
+
+        .player-slot.ball-holder:not(.injured):not(.sent-off) {
             opacity: 1;
             filter: none;
         }
@@ -1643,6 +1648,291 @@
             margin-top: 16px;
         }
 
+        .wizard-cup-slots {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .wizard-cup-slot {
+            display: flex;
+            min-width: 0;
+            min-height: 120px;
+            flex-direction: column;
+            padding: 10px 12px;
+            background: #f0f2ec;
+        }
+
+        .wizard-cup-slot-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: start;
+            column-gap: 8px;
+        }
+
+        .wizard-cup-slot-number {
+            grid-column: 1;
+            color: var(--muted);
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .wizard-cup-slot-header strong {
+            grid-column: 1;
+        }
+
+        .wizard-cup-slot-remove {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .wizard-cup-slot-remove:hover:not(:disabled) {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .wizard-cup-slot-remove:disabled {
+            cursor: not-allowed;
+            opacity: 0.35;
+        }
+
+        .wizard-cup-slot-remove:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .wizard-cup-slot strong,
+        .wizard-cup-preview strong {
+            margin-top: 4px;
+            color: var(--ink);
+            font-weight: 400;
+            overflow-wrap: anywhere;
+        }
+
+        .wizard-cup-slot .wizard-team-energy {
+            gap: 4px;
+            margin-top: auto;
+        }
+
+        .wizard-cup-slot .wizard-energy-row {
+            grid-template-columns: 68px minmax(0, 1fr);
+            font-size: 0.68rem;
+        }
+
+        .wizard-cup-preview {
+            min-height: auto;
+            margin-bottom: 16px;
+        }
+
+        .wizard-cup-preview .wizard-nav-button {
+            align-self: flex-start;
+            margin-top: 12px;
+        }
+
+        .wizard-cup-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .wizard-cup-random {
+            margin-right: auto;
+        }
+
+        .wizard-cup-random:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .wizard-cup-dashboard {
+            width: 100%;
+        }
+
+        .wizard-cup-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .wizard-cup-tab {
+            min-width: 0;
+            padding: 12px 16px;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .wizard-cup-tab[aria-selected="true"] {
+            border-bottom-color: var(--accent);
+            color: var(--ink);
+        }
+
+        .wizard-cup-tab:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
+        }
+
+        .wizard-cup-tab-panel {
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .wizard-cup-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--ink);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .wizard-cup-table th,
+        .wizard-cup-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        .wizard-cup-table th {
+            color: var(--muted);
+            font-size: 0.76rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .wizard-cup-table .wizard-cup-team-name,
+        .wizard-cup-fixture td:nth-child(2),
+        .wizard-cup-fixture td:nth-child(4) {
+            text-align: left;
+        }
+
+        .wizard-cup-next-round {
+            margin: 0 0 12px;
+            color: var(--muted);
+        }
+
+        .wizard-cup-next-match {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 16px;
+            padding: 24px;
+            background: var(--surface);
+            text-align: center;
+        }
+
+        .wizard-cup-next-match strong {
+            overflow-wrap: anywhere;
+            font-size: clamp(1.1rem, 3vw, 1.8rem);
+            font-weight: 400;
+        }
+
+        .wizard-cup-vs {
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .wizard-cup-next-labels {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 16px;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            text-align: center;
+        }
+
+        .wizard-cup-play-match {
+            margin-top: 18px;
+        }
+
+        .wizard-cup-empty-state {
+            color: var(--muted);
+        }
+
+        .wizard-kirin-bracket {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(200px, 1fr));
+            gap: 16px;
+            min-width: 640px;
+            padding: 8px 0;
+        }
+
+        .wizard-kirin-round h3 {
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 0.82rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .wizard-kirin-match {
+            margin-bottom: 16px;
+            padding: 10px 12px;
+            background: var(--surface);
+        }
+
+        .wizard-kirin-team {
+            display: flex;
+            min-width: 0;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .wizard-kirin-team:last-of-type {
+            border-bottom: 0;
+        }
+
+        .wizard-kirin-team span {
+            overflow-wrap: anywhere;
+        }
+
+        .wizard-kirin-team.is-winner {
+            color: var(--ink);
+            font-weight: 700;
+        }
+
+        .wizard-kirin-team.is-eliminated {
+            opacity: 0.55;
+        }
+
+        .wizard-kirin-match-status {
+            display: block;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 0.7rem;
+            text-align: right;
+            text-transform: uppercase;
+        }
+
+        .wizard-kirin-champion {
+            margin: 16px 0 0;
+            color: var(--ink);
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
         .wizard-team-slot {
             min-width: 0;
             min-height: 190px;
@@ -1863,6 +2153,39 @@
 
             .wizard-team-selection {
                 grid-template-columns: minmax(0, 1fr);
+                gap: 8px;
+            }
+
+            .wizard-cup-slots {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .wizard-cup-tabs {
+                gap: 0;
+                margin-bottom: 12px;
+            }
+
+            .wizard-cup-tab {
+                flex: 1 1 0;
+                padding: 10px 6px;
+                font-size: 0.85rem;
+            }
+
+            .wizard-cup-table {
+                font-size: 0.8rem;
+            }
+
+            .wizard-cup-table th,
+            .wizard-cup-table td {
+                padding: 8px 6px;
+            }
+
+            .wizard-cup-next-match {
+                gap: 8px;
+                padding: 18px 10px;
+            }
+
+            .wizard-cup-next-labels {
                 gap: 8px;
             }
 
@@ -2362,6 +2685,8 @@
 
         :root[data-theme="dark"] .wizard-lineup-team,
         :root[data-theme="dark"] .wizard-team-slot,
+        :root[data-theme="dark"] .wizard-cup-slot,
+        :root[data-theme="dark"] .wizard-cup-next-match,
         :root[data-theme="dark"] .wizard-team-card,
         :root[data-theme="dark"] .wizard-kit-team,
         :root[data-theme="dark"] .wizard-match-rule {
@@ -2400,9 +2725,20 @@
 
         :root[data-theme="dark"] .wizard-formation-selector,
         :root[data-theme="dark"] .wizard-lineup-player,
+        :root[data-theme="dark"] .wizard-cup-tab,
         :root[data-theme="dark"] .wizard-choice,
         :root[data-theme="dark"] .wizard-nav-button {
             background: #29332d;
+            color: var(--ink);
+        }
+
+        :root[data-theme="dark"] .wizard-cup-tab {
+            background: transparent;
+            color: var(--muted);
+        }
+
+        :root[data-theme="dark"] .wizard-cup-tab[aria-selected="true"] {
+            border-bottom-color: var(--accent);
             color: var(--ink);
         }
 
@@ -2451,8 +2787,8 @@
         <header class="pre-match-header">
             <span class="pre-match-eyebrow">Antes del partido</span>
             <h1 id="pre-match-title">Prepará el encuentro</h1>
-            <p id="pre-match-subtitle">Elegí el tipo de partido.</p>
-            <button type="button" id="theme-toggle" aria-pressed="false">Modo noche</button>
+            <p id="pre-match-subtitle">Elegí la competencia.</p>
+            <button type="button" id="theme-toggle" aria-pressed="true">Modo día</button>
         </header>
         <div
             class="pre-match-progress"
@@ -2460,9 +2796,9 @@
             role="progressbar"
             aria-label="Progreso del encuentro"
             aria-valuemin="1"
-            aria-valuemax="4"
+            aria-valuemax="5"
             aria-valuenow="1"
-            aria-valuetext="Paso 1 de 4"
+            aria-valuetext="Paso 1 de 5"
         >
             <div class="pre-match-progress-fill" id="pre-match-progress-fill"></div>
         </div>
@@ -2524,6 +2860,9 @@
                             <input id="bias-input" type="number" min="0" step="1" value="0" />
                         </div>
                         <div class="choice-list" id="choice-list"></div>
+                        <button type="button" id="cup-return-button" class="wizard-nav-button primary hidden">
+                            Volver a la Copa
+                        </button>
                         <div id="dice-panel" class="dice-panel hidden">
                             <fieldset class="dice-fieldset">
                                 <legend>Dados</legend>
@@ -2546,7 +2885,9 @@
         </aside>
     </div>
 
-    <script src="teams.js"></script>
+    <!-- Fuente de equipos: cambiar esta ruta por otro archivo con la misma estructura. -->
+    <script src="./teams.js"></script>
+    <!-- <script src="./teams_arg.js"></script> -->
     <script src="match-config.js"></script>
     <script src="match.js"></script>
     <script src="motor.js"></script>

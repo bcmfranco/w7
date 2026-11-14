@@ -15,8 +15,9 @@ if (!Array.isArray(teams) || teams.length < 2 || teams.some(function(team) {
         return team.id === otherTeam.id;
     });
 })) {
-    throw new Error("teams.js debe definir al menos dos equipos válidos, con identificadores únicos, alineación y camisetas local/visitante con colores hexadecimales.");
+    throw new Error("El archivo de equipos debe definir al menos dos equipos válidos, con identificadores únicos, alineación y camisetas local/visitante con colores hexadecimales.");
 }
+var tournamentTeams = teams.slice();
 
 var homeTeam = teams[0];
 var awayTeam = teams[1];
@@ -25,13 +26,41 @@ var matchController = window.matchController;
 if (!matchController) {
     throw new Error("match.js debe cargarse antes de motor.js.");
 }
+var tournamentConfig = window.tournamentConfig;
+if (!tournamentConfig || !tournamentConfig.formats ||
+    !tournamentConfig.formats.roundRobin || !tournamentConfig.formats.elimination ||
+    !tournamentConfig.formats.roundElimination || !tournamentConfig.competitions ||
+    !tournamentConfig.formatRules ||
+    !tournamentConfig.formatRules[tournamentConfig.formats.roundRobin] ||
+    !tournamentConfig.formatRules[tournamentConfig.formats.elimination] ||
+    !tournamentConfig.competitions.friendly || !tournamentConfig.competitions.konamiCup ||
+    !tournamentConfig.competitions.kirinCup ||
+    !Number.isInteger(tournamentConfig.competitions.konamiCup.teamCount) ||
+    tournamentConfig.competitions.konamiCup.teamCount < 1 ||
+    tournamentConfig.competitions.konamiCup.format !== tournamentConfig.formats.roundRobin ||
+    !Number.isInteger(tournamentConfig.competitions.kirinCup.teamCount) ||
+    tournamentConfig.competitions.kirinCup.teamCount < 2 ||
+    (tournamentConfig.competitions.kirinCup.teamCount &
+        (tournamentConfig.competitions.kirinCup.teamCount - 1)) !== 0 ||
+    tournamentConfig.competitions.kirinCup.format !== tournamentConfig.formats.elimination) {
+    throw new Error("match-config.js debe definir los formatos y los equipos de Copa Konami y Copa Kirin.");
+}
 var selectedKitTypes = {};
 var selectedSquads = {};
 var pendingLineupSwap = null;
 var lineupSelectionMessage = "";
 var teamGridPage = 0;
 var teamsPerPage = 24;
-var wizardStep = 1;
+var wizardStep = 0;
+var selectedCompetitionId = null;
+var cupTeamSlots = [];
+var cupPlayerTeamId = null;
+var cupStarted = false;
+var cupActiveTab = "standings";
+var cupMatches = [];
+var kirinRounds = [];
+var cupCurrentMatch = null;
+var cupShootoutWinnerTeamId = null;
 var previewTeamId = null;
 var teamSelectionSide = 0;
 var matchSubstitutionTeam = null;
@@ -74,7 +103,7 @@ function setDarkMode(isDark) {
 themeToggleButton.addEventListener("click", function() {
     setDarkMode(themeToggleButton.getAttribute("aria-pressed") !== "true");
 });
-setDarkMode(false);
+setDarkMode(true);
 
 function getSelectedKit(team) {
     return team.jersey[selectedKitTypes[team.id] || "home-kit"];
@@ -137,7 +166,7 @@ function createTeamEnergy(team) {
 }
 
 function advanceTeamSelection() {
-    var previewTeam = teams.find(function(team) {
+    var previewTeam = tournamentTeams.find(function(team) {
         return team.id === previewTeamId;
     });
     if (!previewTeam) {
@@ -160,6 +189,776 @@ function advanceTeamSelection() {
     teamSelectionSide = teamSelectionSide === 0 ? 1 : 2;
     previewTeamId = null;
     renderPreMatchWizard();
+}
+
+function addCupTeam(teamId) {
+    if (cupTeamSlots.indexOf(teamId) !== -1) {
+        return false;
+    }
+
+    var emptySlots = [];
+    cupTeamSlots.forEach(function(slotTeamId, index) {
+        if (!slotTeamId) {
+            emptySlots.push(index);
+        }
+    });
+    if (!emptySlots.length) {
+        return false;
+    }
+
+    var randomSlot = emptySlots[Math.floor(Math.random() * emptySlots.length)];
+    cupTeamSlots[randomSlot] = teamId;
+    return true;
+}
+
+function createCupSchedule() {
+    var rotatingTeams = cupTeamSlots.slice();
+    var matches = [];
+    var rounds = rotatingTeams.length - 1;
+    var matchesPerRound = rotatingTeams.length / 2;
+
+    for (var round = 0; round < rounds; round++) {
+        for (var pair = 0; pair < matchesPerRound; pair++) {
+            matches.push({
+                id: "round-" + (round + 1) + "-match-" + (pair + 1),
+                round: round + 1,
+                homeTeamId: rotatingTeams[pair],
+                awayTeamId: rotatingTeams[rotatingTeams.length - 1 - pair],
+                result: null
+            });
+        }
+
+        rotatingTeams = [
+            rotatingTeams[0],
+            rotatingTeams[rotatingTeams.length - 1]
+        ].concat(rotatingTeams.slice(1, rotatingTeams.length - 1));
+    }
+
+    return matches;
+}
+
+function createKirinBracket() {
+    var roundCount = Math.log2(cupTeamSlots.length);
+    var rounds = [];
+    var roundNames = ["Cuartos de final", "Semifinales", "Final"];
+
+    for (var roundIndex = 0; roundIndex < roundCount; roundIndex++) {
+        var matchesInRound = cupTeamSlots.length / Math.pow(2, roundIndex + 1);
+        var round = {
+            name: roundNames[roundIndex] || "Ronda " + (roundIndex + 1),
+            matches: []
+        };
+        for (var matchIndex = 0; matchIndex < matchesInRound; matchIndex++) {
+            var homeTeamId = null;
+            var awayTeamId = null;
+            if (roundIndex === 0) {
+                homeTeamId = cupTeamSlots[matchIndex * 2];
+                awayTeamId = cupTeamSlots[matchIndex * 2 + 1];
+                if (awayTeamId === cupPlayerTeamId) {
+                    var swapTeamId = homeTeamId;
+                    homeTeamId = awayTeamId;
+                    awayTeamId = swapTeamId;
+                }
+            }
+            round.matches.push({
+                id: "round-" + (roundIndex + 1) + "-match-" + (matchIndex + 1),
+                round: roundIndex + 1,
+                homeTeamId: homeTeamId,
+                awayTeamId: awayTeamId,
+                sourceMatchIndexes: roundIndex === 0
+                    ? null
+                    : [matchIndex * 2, matchIndex * 2 + 1],
+                result: null
+            });
+        }
+        rounds.push(round);
+    }
+
+    return rounds;
+}
+
+function getKirinTeam(teamId) {
+    return tournamentTeams.find(function(team) {
+        return team.id === teamId;
+    });
+}
+
+function simulateKirinMatch(match) {
+    var homeGoalRoll = Math.random();
+    var awayGoalRoll = Math.random();
+    var homeGoals = homeGoalRoll < 0.3 ? 0
+        : homeGoalRoll < 0.7 ? 1
+            : homeGoalRoll < 0.9 ? 2 : 3;
+    var awayGoals = awayGoalRoll < 0.3 ? 0
+        : awayGoalRoll < 0.7 ? 1
+            : awayGoalRoll < 0.9 ? 2 : 3;
+    var tied = homeGoals === awayGoals;
+    var winnerTeamId = tied
+        ? Math.random() < 0.5 ? match.homeTeamId : match.awayTeamId
+        : homeGoals > awayGoals ? match.homeTeamId : match.awayTeamId;
+    match.result = {
+        homeGoals: homeGoals,
+        awayGoals: awayGoals,
+        winnerTeamId: winnerTeamId,
+        shootout: tied,
+        simulated: true
+    };
+}
+
+function advanceKirinBracket() {
+    for (var roundIndex = 0; roundIndex < kirinRounds.length; roundIndex++) {
+        var round = kirinRounds[roundIndex];
+        if (roundIndex > 0) {
+            var previousRound = kirinRounds[roundIndex - 1];
+            round.matches.forEach(function(match) {
+                if (match.homeTeamId && match.awayTeamId) {
+                    return;
+                }
+                var homeSource = previousRound.matches[match.sourceMatchIndexes[0]];
+                var awaySource = previousRound.matches[match.sourceMatchIndexes[1]];
+                if (homeSource.result && awaySource.result) {
+                    match.homeTeamId = homeSource.result.winnerTeamId;
+                    match.awayTeamId = awaySource.result.winnerTeamId;
+                    if (match.awayTeamId === cupPlayerTeamId) {
+                        var swapTeamId = match.homeTeamId;
+                        match.homeTeamId = match.awayTeamId;
+                        match.awayTeamId = swapTeamId;
+                    }
+                }
+            });
+        }
+
+        var unresolvedPlayerMatch = false;
+        round.matches.forEach(function(match) {
+            if (match.result || !match.homeTeamId || !match.awayTeamId) {
+                return;
+            }
+            if (match.homeTeamId === cupPlayerTeamId ||
+                match.awayTeamId === cupPlayerTeamId) {
+                unresolvedPlayerMatch = true;
+                return;
+            }
+            simulateKirinMatch(match);
+        });
+
+        if (unresolvedPlayerMatch || round.matches.some(function(match) {
+            return !match.result;
+        })) {
+            return;
+        }
+    }
+}
+
+function getCupStandings() {
+    var standingsByTeamId = {};
+    cupTeamSlots.forEach(function(teamId, index) {
+        var team = tournamentTeams.find(function(candidate) {
+            return candidate.id === teamId;
+        });
+        if (!team) {
+            return;
+        }
+
+        standingsByTeamId[teamId] = {
+            team: team,
+            initialPosition: index,
+            played: 0,
+            won: 0,
+            drawn: 0,
+            lost: 0,
+            goalsFor: 0,
+            goalsAgainst: 0,
+            goalDifference: 0,
+            points: 0
+        };
+    });
+
+    cupMatches.forEach(function(match) {
+        if (!match.result) {
+            return;
+        }
+
+        var home = standingsByTeamId[match.homeTeamId];
+        var away = standingsByTeamId[match.awayTeamId];
+        var homeGoals = Number(match.result.homeGoals);
+        var awayGoals = Number(match.result.awayGoals);
+        if (!home || !away || !Number.isInteger(homeGoals) ||
+            !Number.isInteger(awayGoals) || homeGoals < 0 || awayGoals < 0) {
+            return;
+        }
+
+        home.played += 1;
+        away.played += 1;
+        home.goalsFor += homeGoals;
+        home.goalsAgainst += awayGoals;
+        away.goalsFor += awayGoals;
+        away.goalsAgainst += homeGoals;
+        if (homeGoals > awayGoals) {
+            home.won += 1;
+            away.lost += 1;
+            home.points += tournamentConfig.formatRules[
+                tournamentConfig.formats.roundRobin
+            ].points.win;
+            away.points += tournamentConfig.formatRules[
+                tournamentConfig.formats.roundRobin
+            ].points.loss;
+        } else if (homeGoals < awayGoals) {
+            away.won += 1;
+            home.lost += 1;
+            away.points += tournamentConfig.formatRules[
+                tournamentConfig.formats.roundRobin
+            ].points.win;
+            home.points += tournamentConfig.formatRules[
+                tournamentConfig.formats.roundRobin
+            ].points.loss;
+        } else {
+            home.drawn += 1;
+            away.drawn += 1;
+            home.points += tournamentConfig.formatRules[
+                tournamentConfig.formats.roundRobin
+            ].points.draw;
+            away.points += tournamentConfig.formatRules[
+                tournamentConfig.formats.roundRobin
+            ].points.draw;
+        }
+    });
+
+    return Object.keys(standingsByTeamId).map(function(teamId) {
+        var standing = standingsByTeamId[teamId];
+        standing.goalDifference = standing.goalsFor - standing.goalsAgainst;
+        return standing;
+    }).sort(function(first, second) {
+        return second.points - first.points ||
+            second.goalDifference - first.goalDifference ||
+            second.goalsFor - first.goalsFor ||
+            first.initialPosition - second.initialPosition;
+    });
+}
+
+function renderCupStandings(panel) {
+    var table = document.createElement("table");
+    table.className = "wizard-cup-table";
+    var header = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    [
+        "Pos.",
+        "Equipo",
+        "Pts",
+        "Dif"
+    ].forEach(function(label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+    });
+    header.appendChild(headerRow);
+    table.appendChild(header);
+
+    var body = document.createElement("tbody");
+    getCupStandings().forEach(function(standing, index) {
+        var row = document.createElement("tr");
+        [
+            index + 1,
+            standing.team.name,
+            standing.points,
+            standing.goalDifference
+        ].forEach(function(value, columnIndex) {
+            var cell = document.createElement("td");
+            cell.textContent = String(value);
+            if (columnIndex === 1) {
+                cell.className = "wizard-cup-team-name";
+            }
+            row.appendChild(cell);
+        });
+        body.appendChild(row);
+    });
+    table.appendChild(body);
+    panel.appendChild(table);
+}
+
+function renderKirinBracket(panel) {
+    var bracket = document.createElement("div");
+    bracket.className = "wizard-kirin-bracket";
+    bracket.setAttribute("aria-label", "Cuadro de eliminación de la Copa Kirin");
+
+    kirinRounds.forEach(function(round, roundIndex) {
+        var roundColumn = document.createElement("section");
+        roundColumn.className = "wizard-kirin-round";
+        var heading = document.createElement("h3");
+        heading.textContent = round.name;
+        roundColumn.appendChild(heading);
+
+        round.matches.forEach(function(match, matchIndex) {
+            var matchCard = document.createElement("div");
+            matchCard.className = "wizard-kirin-match";
+            var sourceMatches = match.sourceMatchIndexes && kirinRounds[roundIndex - 1]
+                ? match.sourceMatchIndexes.map(function(sourceIndex) {
+                    return kirinRounds[roundIndex - 1].matches[sourceIndex];
+                })
+                : null;
+            [0, 1].forEach(function(teamIndex) {
+                var teamId = teamIndex === 0 ? match.homeTeamId : match.awayTeamId;
+                var team = teamId ? getKirinTeam(teamId) : null;
+                var teamRow = document.createElement("div");
+                teamRow.className = "wizard-kirin-team";
+                if (match.result && match.result.winnerTeamId === teamId) {
+                    teamRow.classList.add("is-winner");
+                } else if (match.result && teamId) {
+                    teamRow.classList.add("is-eliminated");
+                }
+                var teamName = document.createElement("span");
+                if (team) {
+                    teamName.textContent = team.name +
+                        (team.id === cupPlayerTeamId ? " · P1" : " · COM");
+                } else if (sourceMatches) {
+                    teamName.textContent = "Ganador " +
+                        (kirinRounds[roundIndex - 1].name.toLowerCase()) +
+                        " " + (match.sourceMatchIndexes[teamIndex] + 1);
+                } else {
+                    teamName.textContent = "Por definir";
+                }
+                var score = document.createElement("strong");
+                if (match.result) {
+                    var isWinner = match.result.winnerTeamId === teamId;
+                    score.textContent = String(
+                        teamIndex === 0 ? match.result.homeGoals : match.result.awayGoals
+                    ) + (match.result.shootout && isWinner ? "p" : "");
+                }
+                teamRow.appendChild(teamName);
+                teamRow.appendChild(score);
+                matchCard.appendChild(teamRow);
+            });
+
+            var matchStatus = document.createElement("span");
+            matchStatus.className = "wizard-kirin-match-status";
+            matchStatus.textContent = match.result
+                ? match.result.shootout
+                    ? "Final · penales"
+                    : "Final"
+                : match.homeTeamId && match.awayTeamId
+                    ? "Pendiente"
+                    : "Llave " + (matchIndex + 1);
+            matchCard.appendChild(matchStatus);
+            roundColumn.appendChild(matchCard);
+        });
+        bracket.appendChild(roundColumn);
+    });
+
+    panel.appendChild(bracket);
+    if (kirinRounds.length && kirinRounds[kirinRounds.length - 1].matches[0].result) {
+        var championTeam = getKirinTeam(
+            kirinRounds[kirinRounds.length - 1].matches[0].result.winnerTeamId
+        );
+        var champion = document.createElement("p");
+        champion.className = "wizard-kirin-champion";
+        champion.textContent = championTeam
+            ? "Campeón: " + championTeam.name
+            : "Copa Kirin finalizada.";
+        panel.appendChild(champion);
+    }
+}
+
+function renderCupFixture(panel) {
+    var isKirinCup = selectedCompetitionId === tournamentConfig.competitions.kirinCup.id;
+    var allMatches = isKirinCup
+        ? kirinRounds.reduce(function(matches, round) {
+            return matches.concat(round.matches);
+        }, [])
+        : cupMatches;
+    var playerMatches = allMatches.filter(function(match) {
+        return match.homeTeamId === cupPlayerTeamId ||
+            match.awayTeamId === cupPlayerTeamId;
+    }).sort(function(first, second) {
+        return first.round - second.round;
+    });
+
+    var table = document.createElement("table");
+    table.className = "wizard-cup-table wizard-cup-fixture";
+    var header = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    [isKirinCup ? "Ronda" : "Fecha", "Local", "Resultado", "Visitante"].forEach(function(label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+    });
+    header.appendChild(headerRow);
+    table.appendChild(header);
+
+    var body = document.createElement("tbody");
+    playerMatches.forEach(function(match) {
+        var homeTeam = tournamentTeams.find(function(team) {
+            return team.id === match.homeTeamId;
+        });
+        var awayTeam = tournamentTeams.find(function(team) {
+            return team.id === match.awayTeamId;
+        });
+        var row = document.createElement("tr");
+        [
+            isKirinCup ? (kirinRounds[match.round - 1].name) : "Fecha " + match.round,
+            homeTeam
+                ? homeTeam.name + (homeTeam.id === cupPlayerTeamId ? " · P1" : " · COM")
+                : "",
+            match.result
+                ? match.result.homeGoals +
+                    (match.result.shootout && match.result.winnerTeamId === match.homeTeamId ? "p" : "") +
+                    " - " + match.result.awayGoals +
+                    (match.result.shootout && match.result.winnerTeamId === match.awayTeamId ? "p" : "") +
+                    (match.result.shootout ? " · Penales" : " · Completado")
+                : "",
+            awayTeam
+                ? awayTeam.name + (awayTeam.id === cupPlayerTeamId ? " · P1" : " · COM")
+                : ""
+        ].forEach(function(value) {
+            var cell = document.createElement("td");
+            cell.textContent = String(value);
+            row.appendChild(cell);
+        });
+        body.appendChild(row);
+    });
+    table.appendChild(body);
+    panel.appendChild(table);
+    if (isKirinCup && !playerMatches.some(function(match) {
+        return !match.result;
+    })) {
+        var status = document.createElement("p");
+        status.className = "wizard-cup-empty-state";
+        status.textContent = playerMatches.some(function(match) {
+            return match.result && match.result.winnerTeamId !== cupPlayerTeamId;
+        }) ? "P1 quedó eliminado." : "No hay partidos pendientes.";
+        panel.appendChild(status);
+    }
+}
+
+function renderCupNextMatch(panel) {
+    var isKirinCup = selectedCompetitionId === tournamentConfig.competitions.kirinCup.id;
+    var allMatches = isKirinCup
+        ? kirinRounds.reduce(function(matches, round) {
+            return matches.concat(round.matches);
+        }, [])
+        : cupMatches;
+    var nextMatch = allMatches.filter(function(match) {
+        return (match.homeTeamId === cupPlayerTeamId ||
+            match.awayTeamId === cupPlayerTeamId) && !match.result;
+    }).sort(function(first, second) {
+        return first.round - second.round;
+    })[0];
+
+    if (!nextMatch) {
+        var completed = document.createElement("p");
+        completed.className = "wizard-cup-empty-state";
+        completed.textContent = isKirinCup
+            ? kirinRounds.some(function(round) {
+                return round.matches.some(function(match) {
+                    return match.result && match.result.winnerTeamId !== cupPlayerTeamId &&
+                        (match.homeTeamId === cupPlayerTeamId || match.awayTeamId === cupPlayerTeamId);
+                });
+            }) ? "P1 quedó eliminado." : "La Copa Kirin ha finalizado."
+            : "No hay partidos pendientes.";
+        panel.appendChild(completed);
+        return;
+    }
+
+    var homeTeam = tournamentTeams.find(function(team) {
+        return team.id === nextMatch.homeTeamId;
+    });
+    var awayTeam = tournamentTeams.find(function(team) {
+        return team.id === nextMatch.awayTeamId;
+    });
+    var round = document.createElement("p");
+    round.className = "wizard-cup-next-round";
+    round.textContent = isKirinCup
+        ? kirinRounds[nextMatch.round - 1].name
+        : "Fecha " + nextMatch.round;
+    panel.appendChild(round);
+
+    var matchup = document.createElement("div");
+    matchup.className = "wizard-cup-next-match";
+    var labels = document.createElement("div");
+    labels.className = "wizard-cup-next-labels";
+    [homeTeam, awayTeam].forEach(function(team, index) {
+        if (index > 0) {
+            var matchupSeparator = document.createElement("span");
+            matchupSeparator.className = "wizard-cup-vs";
+            matchupSeparator.textContent = "vs";
+            matchup.appendChild(matchupSeparator);
+            labels.appendChild(document.createElement("span"));
+        }
+
+        var teamName = document.createElement("strong");
+        teamName.textContent = team
+            ? team.name + (team.id === cupPlayerTeamId ? " · P1" : " · COM")
+            : "";
+        matchup.appendChild(teamName);
+
+        var teamLabel = document.createElement("span");
+        teamLabel.textContent = team && team.id === cupPlayerTeamId ? "Player 1" : "COM";
+        labels.appendChild(teamLabel);
+    });
+    panel.appendChild(matchup);
+    panel.appendChild(labels);
+
+    var playMatchButton = document.createElement("button");
+    playMatchButton.type = "button";
+    playMatchButton.className = "wizard-nav-button primary wizard-cup-play-match";
+    playMatchButton.textContent = "Ir al partido";
+    playMatchButton.addEventListener("click", function() {
+        startCupMatch(nextMatch);
+    });
+    panel.appendChild(playMatchButton);
+}
+
+function renderCupDashboard() {
+    wizardContent.innerHTML = "";
+    var competitionName = selectedCompetitionId === tournamentConfig.competitions.kirinCup.id
+        ? tournamentConfig.competitions.kirinCup.name
+        : tournamentConfig.competitions.konamiCup.name;
+    var dashboard = document.createElement("section");
+    dashboard.className = "wizard-cup-dashboard";
+    dashboard.setAttribute("aria-label", competitionName);
+
+    var tabs = document.createElement("div");
+    tabs.className = "wizard-cup-tabs";
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "Secciones de " + competitionName);
+    [
+        { id: "standings", label: "Posiciones" },
+        { id: "fixture", label: "Fixture" },
+        { id: "next-match", label: "Siguiente partido" }
+    ].forEach(function(tab) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "wizard-cup-tab";
+        button.id = "cup-tab-" + tab.id;
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", cupActiveTab === tab.id ? "true" : "false");
+        button.setAttribute("aria-controls", "cup-tab-panel");
+        button.tabIndex = cupActiveTab === tab.id ? 0 : -1;
+        button.textContent = tab.label;
+        button.addEventListener("click", function() {
+            cupActiveTab = tab.id;
+            renderCupDashboard();
+        });
+        tabs.appendChild(button);
+    });
+    dashboard.appendChild(tabs);
+
+    var panel = document.createElement("div");
+    panel.id = "cup-tab-panel";
+    panel.className = "wizard-cup-tab-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", "cup-tab-" + cupActiveTab);
+    if (cupActiveTab === "standings") {
+        if (selectedCompetitionId === tournamentConfig.competitions.kirinCup.id) {
+            renderKirinBracket(panel);
+        } else {
+            renderCupStandings(panel);
+        }
+    } else if (cupActiveTab === "fixture") {
+        renderCupFixture(panel);
+    } else {
+        renderCupNextMatch(panel);
+    }
+    dashboard.appendChild(panel);
+    wizardContent.appendChild(dashboard);
+}
+
+function startCupMatch(match) {
+    if (!match || match.result) {
+        return;
+    }
+
+    var playerTeam = tournamentTeams.find(function(team) {
+        return team.id === cupPlayerTeamId;
+    });
+    var opponentId = match.homeTeamId === cupPlayerTeamId
+        ? match.awayTeamId
+        : match.homeTeamId;
+    var opponentTeam = tournamentTeams.find(function(team) {
+        return team.id === opponentId;
+    });
+    if (!playerTeam || !opponentTeam ||
+        [match.homeTeamId, match.awayTeamId].indexOf(cupPlayerTeamId) === -1) {
+        throw new Error("No se pudieron cargar los equipos del partido de copa.");
+    }
+
+    cupCurrentMatch = match;
+    cupShootoutWinnerTeamId = null;
+    document.getElementById("cup-return-button").classList.add("hidden");
+    homeTeam = tournamentTeams.find(function(team) {
+        return team.id === match.homeTeamId;
+    });
+    awayTeam = tournamentTeams.find(function(team) {
+        return team.id === match.awayTeamId;
+    });
+    if (!homeTeam || !awayTeam) {
+        throw new Error("No se pudieron cargar los equipos del siguiente partido de Copa.");
+    }
+    teams = [homeTeam, awayTeam];
+    selectedTeamIds = [playerTeam.id, opponentTeam.id];
+    selectedKitTypes[homeTeam.id] = "home-kit";
+    selectedKitTypes[awayTeam.id] = "away-kit";
+    matchController.setType("p1-com");
+    matchController.setAllowTie(
+        selectedCompetitionId !== tournamentConfig.competitions.kirinCup.id
+    );
+    matchController.setKickoff(null);
+    matchController.setComputerStatus("");
+
+    teamGoals = {};
+    teams.forEach(function(team) {
+        teamGoals[team.id] = 0;
+    });
+    gameTime = 0;
+    matchStartPending = true;
+    halftimePending = false;
+    secondHalfStarted = false;
+    extraTimeStarted = false;
+    extraTimeSecondHalfStarted = false;
+    shootoutState = null;
+    chronicle.length = 0;
+    activeAction = null;
+    attacker = null;
+    defender = null;
+    currentSelection.attacker = null;
+    currentSelection.defender = null;
+    recieverPlayer = null;
+    kickoffReceiver = null;
+    setBallOutOfPlay(null);
+    setAvailableSetPiece(null);
+    freeKickFromDefenseLine = false;
+    headerAvailable = false;
+    clearBypassedDribbleOpponent();
+    resetFatigue();
+    attackerWonDuel = false;
+    forcedOption = null;
+    foulActionRestriction = null;
+    matchSubstitutionTeam = null;
+    pendingMatchSubstitution = null;
+    pendingLineupSwap = null;
+    retiredSubstituteIds = {};
+    getCornerPair.count = 0;
+    visualizerActionId = null;
+    visualizerResultText = null;
+
+    allPlayers = teams.reduce(function(players, team) {
+        return players.concat(team.lineup, team.substitutes || []);
+    }, []);
+    defaultAttacker = getDefaultAttacker(homeTeam);
+    if (clockElement) {
+        clockElement.textContent = "0";
+    }
+    resetDiceButtons();
+    wizardStep = 3;
+    pendingLineupSwap = null;
+    renderPreMatchWizard();
+}
+
+function returnToCupDashboard() {
+    document.getElementById("cup-return-button").classList.add("hidden");
+    if (selectedCompetitionId === tournamentConfig.competitions.kirinCup.id) {
+        advanceKirinBracket();
+    }
+    cupCurrentMatch = null;
+    cupActiveTab = "next-match";
+    document.getElementById("app").classList.add("hidden");
+    document.getElementById("pre-match").classList.remove("hidden");
+    renderPreMatchWizard();
+}
+
+function showCupDashboard() {
+    if (selectedCompetitionId !== tournamentConfig.competitions.konamiCup.id &&
+        selectedCompetitionId !== tournamentConfig.competitions.kirinCup.id) {
+        return;
+    }
+
+    if (selectedCompetitionId === tournamentConfig.competitions.kirinCup.id) {
+        kirinRounds = createKirinBracket();
+        cupMatches = [];
+        advanceKirinBracket();
+    } else {
+        cupMatches = createCupSchedule();
+        kirinRounds = [];
+    }
+    cupCurrentMatch = null;
+    cupActiveTab = "standings";
+    cupStarted = true;
+    renderPreMatchWizard();
+}
+
+function fillCupSlotsRandomly() {
+    var availableTeams = tournamentTeams.filter(function(team) {
+        return cupTeamSlots.indexOf(team.id) === -1;
+    });
+    var competitionName = selectedCompetitionId === tournamentConfig.competitions.kirinCup.id
+        ? tournamentConfig.competitions.kirinCup.name
+        : tournamentConfig.competitions.konamiCup.name;
+    var emptySlotCount = cupTeamSlots.filter(function(teamId) {
+        return !teamId;
+    }).length;
+    if (availableTeams.length < emptySlotCount) {
+        throw new Error("No hay suficientes equipos para completar los lugares de " + competitionName + ".");
+    }
+
+    for (var index = availableTeams.length - 1; index > 0; index--) {
+        var randomIndex = Math.floor(Math.random() * (index + 1));
+        var team = availableTeams[index];
+        availableTeams[index] = availableTeams[randomIndex];
+        availableTeams[randomIndex] = team;
+    }
+
+    availableTeams.slice(0, emptySlotCount).forEach(function(team) {
+        addCupTeam(team.id);
+    });
+    previewTeamId = null;
+    renderPreMatchWizard();
+}
+
+function renderWizardTeamGrid(list, isSelected, isDisabled, onSelect) {
+    var pageCount = Math.ceil(tournamentTeams.length / teamsPerPage);
+    var pageStart = teamGridPage * teamsPerPage;
+    tournamentTeams.slice(pageStart, pageStart + teamsPerPage).forEach(function(team) {
+        var card = document.createElement("button");
+        card.type = "button";
+        card.className = "wizard-team-card wizard-choice";
+        card.textContent = team.name;
+        card.setAttribute("aria-pressed", isSelected(team) ? "true" : "false");
+        card.disabled = isDisabled(team);
+        card.addEventListener("click", function() {
+            if (!card.disabled) {
+                onSelect(team);
+            }
+        });
+        list.appendChild(card);
+    });
+
+    var pagination = document.createElement("div");
+    pagination.className = "wizard-team-pagination";
+    var previousPageButton = document.createElement("button");
+    previousPageButton.type = "button";
+    previousPageButton.className = "wizard-nav-button";
+    previousPageButton.textContent = "← Anterior";
+    previousPageButton.setAttribute("aria-label", "Página anterior de equipos");
+    previousPageButton.addEventListener("click", function() {
+        teamGridPage = (teamGridPage - 1 + pageCount) % pageCount;
+        renderPreMatchWizard();
+    });
+    var pageLabel = document.createElement("span");
+    pageLabel.className = "wizard-team-page-label";
+    pageLabel.textContent = "Página " + (teamGridPage + 1) + " de " + pageCount;
+    var nextPageButton = document.createElement("button");
+    nextPageButton.type = "button";
+    nextPageButton.className = "wizard-nav-button";
+    nextPageButton.textContent = "Siguiente →";
+    nextPageButton.setAttribute("aria-label", "Página siguiente de equipos");
+    nextPageButton.addEventListener("click", function() {
+        teamGridPage = (teamGridPage + 1) % pageCount;
+        renderPreMatchWizard();
+    });
+    pagination.appendChild(previousPageButton);
+    pagination.appendChild(pageLabel);
+    pagination.appendChild(nextPageButton);
+    wizardContent.appendChild(pagination);
 }
 
 function getSelectedSquad(team) {
@@ -598,18 +1397,55 @@ function renderMatchSubstitution(team) {
 
 function renderPreMatchWizard() {
     wizardContent.innerHTML = "";
-    wizardProgress.setAttribute("aria-valuenow", String(wizardStep));
-    wizardProgress.setAttribute("aria-valuemax", "4");
-    wizardProgress.setAttribute("aria-valuetext", "Paso " + wizardStep + " de 4");
-    wizardProgressFill.style.width = (wizardStep / 4 * 100) + "%";
-    wizardBackButton.classList.toggle("hidden", wizardStep === 1);
+    var title = document.getElementById("pre-match-title");
+    var eyebrow = document.querySelector(".pre-match-eyebrow");
+    var footer = document.querySelector(".wizard-footer");
+    if (cupStarted && !cupCurrentMatch) {
+        var activeCup = selectedCompetitionId === tournamentConfig.competitions.kirinCup.id
+            ? tournamentConfig.competitions.kirinCup
+            : tournamentConfig.competitions.konamiCup;
+        title.textContent = activeCup.name;
+        eyebrow.textContent = "Torneo";
+        wizardSubtitle.textContent = selectedCompetitionId === tournamentConfig.competitions.kirinCup.id
+            ? "Playoff · eliminación directa · un partido por llave."
+            : "Todos contra todos · 8 equipos.";
+        wizardProgress.classList.add("hidden");
+        footer.classList.add("hidden");
+        renderCupDashboard();
+        return;
+    }
+
+    title.textContent = "Prepará el encuentro";
+    eyebrow.textContent = "Antes del partido";
+    var isTournamentSelection = wizardStep === 6;
+    var selectedCupCompetition = selectedCompetitionId === tournamentConfig.competitions.konamiCup.id
+        ? tournamentConfig.competitions.konamiCup
+        : selectedCompetitionId === tournamentConfig.competitions.kirinCup.id
+            ? tournamentConfig.competitions.kirinCup
+            : null;
+    var isCupSelection = wizardStep === 5 && selectedCupCompetition !== null;
+    wizardProgress.classList.toggle("hidden", isTournamentSelection);
+    footer.classList.remove("hidden");
+    var progressStep = isCupSelection ? 2 : isTournamentSelection ? 1 : wizardStep + 1;
+    var progressMax = isCupSelection ? 2 : 5;
+    wizardProgress.setAttribute("aria-valuenow", String(progressStep));
+    wizardProgress.setAttribute("aria-valuemax", String(progressMax));
+    wizardProgress.setAttribute("aria-valuetext", "Paso " + progressStep + " de " + progressMax);
+    wizardProgressFill.style.width = (progressStep / progressMax * 100) + "%";
+    wizardBackButton.classList.toggle("hidden", wizardStep === 0);
     document.getElementById("wizard-start").classList.toggle("hidden", wizardStep !== 3);
-    wizardNextButton.classList.toggle("hidden", wizardStep === 1);
+    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection);
 
     var heading = document.createElement("h2");
     heading.className = "wizard-step-heading";
-    heading.textContent = wizardStep === 1
-        ? "Elegí el tipo de partido"
+    heading.textContent = isCupSelection
+        ? "Elegí los equipos de " + selectedCupCompetition.name
+        : isTournamentSelection
+            ? "Elegí el torneo"
+        : wizardStep === 0
+            ? "Elegí la competencia"
+        : wizardStep === 1
+            ? "Elegí el tipo de partido"
         : wizardStep === 2
             ? "Elegí los países"
             : wizardStep === 3 ? "Elegí las camisetas" : "Revisá las alineaciones";
@@ -617,8 +1453,14 @@ function renderPreMatchWizard() {
 
     var description = document.createElement("p");
     description.className = "wizard-step-description";
-    description.textContent = wizardStep === 1
-        ? "Elegí cómo se enfrentarán los jugadores."
+    description.textContent = isCupSelection
+        ? "Elegí tu equipo y confirmalo para ubicarlo al azar. Podés completar los lugares restantes con Selección aleatoria."
+        : isTournamentSelection
+            ? "Seleccioná el torneo que querés jugar."
+        : wizardStep === 0
+            ? "Elegí cómo querés jugar."
+        : wizardStep === 1
+            ? "Elegí cómo se enfrentarán los jugadores."
         : wizardStep === 2
             ? "Seleccioná los dos equipos que van a jugar."
             : wizardStep === 3
@@ -627,13 +1469,230 @@ function renderPreMatchWizard() {
     wizardContent.appendChild(description);
 
     var list = document.createElement("div");
-    list.className = wizardStep === 1
+    list.className = isCupSelection || isTournamentSelection || wizardStep <= 1
         ? "wizard-match-type-list"
         : wizardStep === 2
             ? "wizard-team-list"
             : wizardStep === 3 ? "wizard-kit-list" : "wizard-lineup-list";
 
-    if (wizardStep === 1) {
+    if (wizardStep === 0) {
+        var friendlyButton = document.createElement("button");
+        friendlyButton.type = "button";
+        friendlyButton.className = "wizard-choice wizard-match-type";
+        friendlyButton.textContent = tournamentConfig.competitions.friendly.name;
+        friendlyButton.addEventListener("click", function() {
+            selectedCompetitionId = tournamentConfig.competitions.friendly.id;
+            wizardStep = 1;
+            renderPreMatchWizard();
+        });
+        list.appendChild(friendlyButton);
+
+        var tournamentButton = document.createElement("button");
+        tournamentButton.type = "button";
+        tournamentButton.className = "wizard-choice wizard-match-type";
+        tournamentButton.textContent = "Torneo";
+        tournamentButton.addEventListener("click", function() {
+            wizardStep = 6;
+            renderPreMatchWizard();
+        });
+        list.appendChild(tournamentButton);
+        wizardContent.appendChild(list);
+        wizardNextButton.disabled = true;
+    } else if (isTournamentSelection) {
+        var konamiCup = tournamentConfig.competitions.konamiCup;
+        var konamiCupButton = document.createElement("button");
+        konamiCupButton.type = "button";
+        konamiCupButton.className = "wizard-choice wizard-match-type";
+        konamiCupButton.textContent = konamiCup.name;
+        konamiCupButton.addEventListener("click", function() {
+            selectedCompetitionId = konamiCup.id;
+            cupTeamSlots = [];
+            for (var slotIndex = 0; slotIndex < konamiCup.teamCount; slotIndex++) {
+                cupTeamSlots.push(null);
+            }
+            cupPlayerTeamId = null;
+            cupStarted = false;
+            teamGridPage = 0;
+            previewTeamId = null;
+            wizardStep = 5;
+            renderPreMatchWizard();
+        });
+        list.appendChild(konamiCupButton);
+
+        var kirinCup = tournamentConfig.competitions.kirinCup;
+        var kirinCupButton = document.createElement("button");
+        kirinCupButton.type = "button";
+        kirinCupButton.className = "wizard-choice wizard-match-type";
+        kirinCupButton.textContent = kirinCup.name;
+        kirinCupButton.addEventListener("click", function() {
+            selectedCompetitionId = kirinCup.id;
+            cupTeamSlots = [];
+            for (var slotIndex = 0; slotIndex < kirinCup.teamCount; slotIndex++) {
+                cupTeamSlots.push(null);
+            }
+            cupPlayerTeamId = null;
+            cupStarted = false;
+            teamGridPage = 0;
+            previewTeamId = null;
+            wizardStep = 5;
+            renderPreMatchWizard();
+        });
+        list.appendChild(kirinCupButton);
+        wizardContent.appendChild(list);
+        wizardNextButton.disabled = true;
+    } else if (isCupSelection) {
+        var selectedCupTeamCount = cupTeamSlots.filter(function(teamId) {
+            return teamId !== null;
+        }).length;
+        var cupSelectionStatus = document.createElement("p");
+        cupSelectionStatus.className = "wizard-step-description";
+        cupSelectionStatus.setAttribute("aria-live", "polite");
+        cupSelectionStatus.textContent = "Equipos confirmados: " + selectedCupTeamCount +
+            " de " + cupTeamSlots.length + ".";
+        wizardContent.appendChild(cupSelectionStatus);
+
+        var cupSlots = document.createElement("div");
+        cupSlots.className = "wizard-cup-slots";
+        cupSlots.setAttribute("aria-label", "Equipos de " + selectedCupCompetition.name);
+        cupTeamSlots.forEach(function(teamId, index) {
+            var slot = document.createElement("section");
+            slot.className = "wizard-cup-slot";
+            var slotHeader = document.createElement("div");
+            slotHeader.className = "wizard-cup-slot-header";
+            var slotNumber = document.createElement("span");
+            slotNumber.className = "wizard-cup-slot-number";
+            slotNumber.textContent = "Lugar " + (index + 1);
+            slotHeader.appendChild(slotNumber);
+
+            var team = teamId && tournamentTeams.find(function(candidate) {
+                return candidate.id === teamId;
+            });
+            var teamName = document.createElement("strong");
+            teamName.textContent = team
+                ? team.name + (team.id === cupPlayerTeamId ? " · P1" : " · COM")
+                : "";
+            slotHeader.appendChild(teamName);
+
+            if (team) {
+                var removeTeamButton = document.createElement("button");
+                removeTeamButton.type = "button";
+                removeTeamButton.className = "wizard-cup-slot-remove";
+                removeTeamButton.textContent = "×";
+                removeTeamButton.setAttribute(
+                    "aria-label",
+                    "Quitar " + team.name + " del lugar " + (index + 1)
+                );
+                var isPlayerTeam = team.id === cupPlayerTeamId;
+                var hasOtherTeams = cupTeamSlots.some(function(otherTeamId, otherIndex) {
+                    return otherIndex !== index && otherTeamId !== null;
+                });
+                removeTeamButton.disabled = isPlayerTeam && hasOtherTeams;
+                if (removeTeamButton.disabled) {
+                    removeTeamButton.title = "Quitá primero todos los equipos COM.";
+                }
+                removeTeamButton.addEventListener("click", function() {
+                    if (removeTeamButton.disabled) {
+                        return;
+                    }
+                    cupTeamSlots[index] = null;
+                    if (isPlayerTeam) {
+                        cupPlayerTeamId = null;
+                    }
+                    previewTeamId = null;
+                    renderPreMatchWizard();
+                });
+                slotHeader.appendChild(removeTeamButton);
+            }
+            slot.appendChild(slotHeader);
+            cupSlots.appendChild(slot);
+        });
+        wizardContent.appendChild(cupSlots);
+
+        var previewTeam = tournamentTeams.find(function(team) {
+            return team.id === previewTeamId;
+        });
+        if (previewTeam) {
+            var preview = document.createElement("section");
+            preview.className = "wizard-team-slot wizard-cup-preview";
+            var previewName = document.createElement("strong");
+            previewName.textContent = previewTeam.name;
+            preview.appendChild(previewName);
+            preview.appendChild(createTeamEnergy(previewTeam));
+            var confirmTeamButton = document.createElement("button");
+            confirmTeamButton.type = "button";
+            confirmTeamButton.className = "wizard-nav-button primary";
+            confirmTeamButton.textContent = cupPlayerTeamId ? "Agregar equipo COM" : "Confirmar equipo P1";
+            confirmTeamButton.addEventListener("click", function() {
+                if (addCupTeam(previewTeam.id)) {
+                    if (!cupPlayerTeamId) {
+                        cupPlayerTeamId = previewTeam.id;
+                    }
+                    previewTeamId = null;
+                    renderPreMatchWizard();
+                }
+            });
+            preview.appendChild(confirmTeamButton);
+            wizardContent.appendChild(preview);
+        }
+
+        list.className = "wizard-team-list";
+        wizardContent.appendChild(list);
+        renderWizardTeamGrid(
+            list,
+            function(team) {
+                return team.id === previewTeamId || cupTeamSlots.indexOf(team.id) !== -1;
+            },
+            function(team) {
+                return cupTeamSlots.indexOf(team.id) !== -1 ||
+                    !cupTeamSlots.some(function(slotTeamId) {
+                        return slotTeamId === null;
+                    });
+            },
+            function(team) {
+                previewTeamId = team.id;
+                renderPreMatchWizard();
+            }
+        );
+
+        var cupActions = document.createElement("div");
+        cupActions.className = "wizard-cup-actions";
+
+        var randomSelectionButton = document.createElement("button");
+        randomSelectionButton.type = "button";
+        randomSelectionButton.className = "wizard-nav-button primary wizard-cup-random";
+        randomSelectionButton.textContent = "Selección aleatoria";
+        var emptySlotCount = cupTeamSlots.filter(function(teamId) {
+            return teamId === null;
+        }).length;
+        var availableTeamCount = tournamentTeams.filter(function(team) {
+            return cupTeamSlots.indexOf(team.id) === -1;
+        }).length;
+        randomSelectionButton.disabled = selectedCupTeamCount === 0 ||
+            emptySlotCount === 0 || availableTeamCount < emptySlotCount;
+        randomSelectionButton.addEventListener("click", fillCupSlotsRandomly);
+        cupActions.appendChild(randomSelectionButton);
+
+        var startCupButton = document.createElement("button");
+        startCupButton.type = "button";
+        startCupButton.className = "wizard-nav-button primary";
+        startCupButton.textContent = "Comenzar";
+        startCupButton.disabled = !cupPlayerTeamId ||
+            cupTeamSlots.some(function(teamId) {
+                return teamId === null;
+            });
+        startCupButton.addEventListener("click", showCupDashboard);
+        cupActions.appendChild(startCupButton);
+        wizardContent.appendChild(cupActions);
+
+        if (availableTeamCount < emptySlotCount) {
+            var insufficientTeams = document.createElement("p");
+            insufficientTeams.className = "wizard-step-description";
+            insufficientTeams.textContent = "No hay suficientes equipos para completar los " +
+                selectedCupCompetition.teamCount + " lugares de " + selectedCupCompetition.name + ".";
+            wizardContent.appendChild(insufficientTeams);
+        }
+        wizardNextButton.disabled = true;
+    } else if (wizardStep === 1) {
         [
             { id: "p1-com", label: "P1 vs COM" },
             { id: "p1-p2", label: "P1 vs P2" }
@@ -689,59 +1748,24 @@ function renderPreMatchWizard() {
             selection.appendChild(slot);
         });
 
-        var pageCount = Math.ceil(teams.length / teamsPerPage);
-        var pageStart = teamGridPage * teamsPerPage;
-        teams.slice(pageStart, pageStart + teamsPerPage).forEach(function(team) {
-            var card = document.createElement("button");
-            card.type = "button";
-            card.className = "wizard-team-card";
-            card.classList.add("wizard-choice");
-            card.textContent = team.name;
-            var isSelected = selectedTeamIds.indexOf(team.id) !== -1;
-            var isPreviewed = previewTeamId === team.id && teamSelectionSide !== 2;
-            card.setAttribute("aria-pressed", isSelected || isPreviewed ? "true" : "false");
-            card.disabled = teamSelectionSide !== 0 && selectedTeamIds[0] === team.id;
-            card.addEventListener("click", function() {
-                if (teamSelectionSide !== 0 && selectedTeamIds[0] === team.id) {
-                    return;
-                }
+        wizardContent.appendChild(list);
+        renderWizardTeamGrid(
+            list,
+            function(team) {
+                return selectedTeamIds.indexOf(team.id) !== -1 ||
+                    (previewTeamId === team.id && teamSelectionSide !== 2);
+            },
+            function(team) {
+                return teamSelectionSide !== 0 && selectedTeamIds[0] === team.id;
+            },
+            function(team) {
                 if (teamSelectionSide === 2) {
                     teamSelectionSide = 1;
                 }
                 previewTeamId = team.id;
                 renderPreMatchWizard();
-            });
-            list.appendChild(card);
-        });
-        wizardContent.appendChild(list);
-
-        var pagination = document.createElement("div");
-        pagination.className = "wizard-team-pagination";
-        var previousPageButton = document.createElement("button");
-        previousPageButton.type = "button";
-        previousPageButton.className = "wizard-nav-button";
-        previousPageButton.textContent = "← Anterior";
-        previousPageButton.setAttribute("aria-label", "Página anterior de equipos");
-        previousPageButton.addEventListener("click", function() {
-            teamGridPage = (teamGridPage - 1 + pageCount) % pageCount;
-            renderPreMatchWizard();
-        });
-        var pageLabel = document.createElement("span");
-        pageLabel.className = "wizard-team-page-label";
-        pageLabel.textContent = "Página " + (teamGridPage + 1) + " de " + pageCount;
-        var nextPageButton = document.createElement("button");
-        nextPageButton.type = "button";
-        nextPageButton.className = "wizard-nav-button";
-        nextPageButton.textContent = "Siguiente →";
-        nextPageButton.setAttribute("aria-label", "Página siguiente de equipos");
-        nextPageButton.addEventListener("click", function() {
-            teamGridPage = (teamGridPage + 1) % pageCount;
-            renderPreMatchWizard();
-        });
-        pagination.appendChild(previousPageButton);
-        pagination.appendChild(pageLabel);
-        pagination.appendChild(nextPageButton);
-        wizardContent.appendChild(pagination);
+            }
+        );
         wizardContent.appendChild(selection);
         wizardNextButton.textContent = "Elegir camisetas";
         wizardNextButton.disabled = !selectedTeamIds[0] || !selectedTeamIds[1] ||
@@ -804,6 +1828,7 @@ function renderPreMatchWizard() {
         var tieSwitch = document.createElement("input");
         tieSwitch.type = "checkbox";
         tieSwitch.checked = matchController.getAllowTie();
+        tieSwitch.disabled = cupCurrentMatch !== null;
         tieSwitch.setAttribute("role", "switch");
         tieSwitch.addEventListener("change", function() {
             matchController.setAllowTie(tieSwitch.checked);
@@ -851,13 +1876,20 @@ function renderPreMatchWizard() {
     if (wizardStep === 3) {
         wizardContent.appendChild(list);
     }
-    wizardSubtitle.textContent = wizardStep === 1
-        ? "Prepará el encuentro."
+    wizardSubtitle.textContent = isTournamentSelection
+        ? "Elegí un torneo."
+        : wizardStep === 0
+        ? "Elegí la competencia."
+        : wizardStep === 1
+            ? "Prepará el encuentro."
         : wizardStep === 2
             ? "Elegí los equipos para cada lado."
             : wizardStep === 3
                 ? "El partido se jugará con estas camisetas."
-                : "Ajustá la formación y las alineaciones antes de comenzar.";
+                : isCupSelection
+                    ? "Completá los " + selectedCupCompetition.teamCount +
+                        " lugares de " + selectedCupCompetition.name + "."
+                    : "Ajustá la formación y las alineaciones antes de comenzar.";
 }
 
 function getWizardSideLabel(sideIndex) {
@@ -865,7 +1897,13 @@ function getWizardSideLabel(sideIndex) {
 }
 
 wizardBackButton.addEventListener("click", function() {
-    wizardStep = Math.max(1, wizardStep - 1);
+    if (cupCurrentMatch && wizardStep === 3) {
+        cupCurrentMatch = null;
+        cupActiveTab = "next-match";
+        renderPreMatchWizard();
+        return;
+    }
+    wizardStep = wizardStep === 5 ? 6 : Math.max(0, wizardStep - 1);
     pendingLineupSwap = null;
     renderPreMatchWizard();
 });
@@ -903,8 +1941,20 @@ wizardNextButton.addEventListener("click", function() {
         team.substitutes = squad.substitutes.slice();
         team.strategy = getTeamFormation(team);
     });
-    homeTeam = selectedTeams[0];
-    awayTeam = selectedTeams[1];
+    if (cupCurrentMatch) {
+        homeTeam = selectedTeams.find(function(team) {
+            return team.id === cupCurrentMatch.homeTeamId;
+        });
+        awayTeam = selectedTeams.find(function(team) {
+            return team.id === cupCurrentMatch.awayTeamId;
+        });
+        if (!homeTeam || !awayTeam) {
+            throw new Error("No se pudieron preparar los equipos del partido de copa.");
+        }
+    } else {
+        homeTeam = selectedTeams[0];
+        awayTeam = selectedTeams[1];
+    }
     teams = [homeTeam, awayTeam];
     calculatePenaltyAreas();
     if (lockerAwayButton) {
@@ -1002,6 +2052,8 @@ function renderScoreboard() {
 renderScoreboard();
 
 var choiceList = document.getElementById("choice-list");
+var cupReturnButton = document.getElementById("cup-return-button");
+cupReturnButton.addEventListener("click", returnToCupDashboard);
 var currentPlayerLabel = document.querySelector("#current-player strong");
 var visualizerContent = document.getElementById("visualizer-content");
 var attackerDieButton = document.getElementById("attacker-die");
@@ -2355,7 +3407,7 @@ var foulActionRestriction = null;
 var headerAvailable = false;
 
 function getShotDistanceBias(player) {
-    if (!attackerWonDuel || !player) {
+    if (!player) {
         return 0;
     }
 
@@ -2390,6 +3442,13 @@ function isOptionAvailableForPosition(optionId, player) {
     var team = resolvedPlayer ? getTeamForPlayer(resolvedPlayer) : null;
     var positionIndex = team && team.lineup ? team.lineup.indexOf(resolvedPlayer) : -1;
     var role = team && positionIndex !== -1 ? getFormationRole(team, positionIndex) : null;
+    if (ballState.status === "controlled" &&
+        ballState.action === "cross" &&
+        ballState.holder === resolvedPlayer &&
+        role === "midfielder") {
+        return optionId === "dribble" || optionId === "pass";
+    }
+
     var roleOptions = formationRoleOptions[role];
 
     if (optionId === "dribble" &&
@@ -3714,6 +4773,26 @@ var clockElement = document.getElementById("clock");
 function finishMatch() {
     halftimePending = false;
     matchController.setMatchFinished(true);
+    if (cupCurrentMatch && !cupCurrentMatch.result) {
+        var homeGoals = teamGoals[cupCurrentMatch.homeTeamId] || 0;
+        var awayGoals = teamGoals[cupCurrentMatch.awayTeamId] || 0;
+        var winnerTeamId = cupShootoutWinnerTeamId ||
+            (homeGoals > awayGoals
+                ? cupCurrentMatch.homeTeamId
+                : awayGoals > homeGoals
+                    ? cupCurrentMatch.awayTeamId
+                    : null);
+        if (selectedCompetitionId === tournamentConfig.competitions.kirinCup.id &&
+            !winnerTeamId) {
+            throw new Error("La Copa Kirin requiere un ganador para avanzar en el cuadro.");
+        }
+        cupCurrentMatch.result = {
+            homeGoals: homeGoals,
+            awayGoals: awayGoals,
+            winnerTeamId: winnerTeamId,
+            shootout: cupShootoutWinnerTeamId !== null
+        };
+    }
     if (computerActionTimeout !== null) {
         clearTimeout(computerActionTimeout);
         computerActionTimeout = null;
@@ -3723,6 +4802,9 @@ function finishMatch() {
     setDicePanelVisible(false);
     if (choiceList) {
         choiceList.innerHTML = "";
+    }
+    if (cupCurrentMatch) {
+        cupReturnButton.classList.remove("hidden");
     }
 }
 
@@ -3932,6 +5014,7 @@ function resolveShootoutKick(dice) {
 
 function finishShootout(winnerIndex) {
     var winner = winnerIndex === 0 ? homeTeam : awayTeam;
+    cupShootoutWinnerTeamId = winner.id;
     chronicle.push({
         minute: gameTime,
         type: "shootout_decision",
