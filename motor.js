@@ -1,3 +1,4 @@
+// motor.js
 var teams = window.gameTeams;
 if (!Array.isArray(teams) || teams.length < 2 || teams.some(function(team) {
     return !team || !team.id || !team.name || !Array.isArray(team.lineup) || !team.lineup.length ||
@@ -88,6 +89,7 @@ var pitchPositions = [];
 window.pitchPositions = pitchPositions;
 var penaltyAreaRowsByTeam = {};
 var penaltyAreasInitialized = false;
+var foulFromCorner = false;
 var ballState = {
     status: "not_started",
     positionIndex: null,
@@ -2349,38 +2351,38 @@ function getPitchPositionIndex(player) {
     return null;
 }
 
+// El área de un equipo (el que defiende) son las celdas 1..N contando desde su arquero (celda 0),
+// donde N es la cantidad de delanteros del rival. penaltyAreaRowsByTeam se indexa por el equipo
+// que ataca y guarda las filas de la cancha (pitchPositions) que son el área rival.
 function calculatePenaltyAreas() {
     penaltyAreaRowsByTeam = {};
-    var positionCount = Math.max(homeTeam.lineup.length, awayTeam.lineup.length) + 1;
 
-    teams.forEach(function(team) {
-        var opposingTeam = getOpposingTeam(team);
+    teams.forEach(function(attackingTeam) {
+        var defendingTeam = getOpposingTeam(attackingTeam);
         var areaRows = [];
-        for (var row = 0; row < positionCount; row++) {
-            var teamPlayerIndex = team === homeTeam ? row : team.lineup.length - row;
-            var opposingPlayerIndex = opposingTeam === homeTeam
-                ? row
-                : opposingTeam.lineup.length - row;
-            var teamRole = teamPlayerIndex >= 0 && teamPlayerIndex < team.lineup.length
-                ? getFormationRole(team, teamPlayerIndex)
-                : null;
-            var opposingRole = opposingPlayerIndex >= 0 && opposingPlayerIndex < opposingTeam.lineup.length
-                ? getFormationRole(opposingTeam, opposingPlayerIndex)
-                : null;
-
-            if (teamRole === "forward" && opposingRole === "defender") {
-                areaRows.push(row);
+        if (defendingTeam && attackingTeam.lineup) {
+            var forwardCount = 0;
+            attackingTeam.lineup.forEach(function(player, lineupIndex) {
+                if (getFormationRole(attackingTeam, lineupIndex) === "forward") {
+                    forwardCount++;
+                }
+            });
+            for (var cell = 1; cell <= forwardCount; cell++) {
+                // local: la fila es la celda; visitante: las filas se reflejan
+                areaRows.push(defendingTeam === homeTeam
+                    ? cell
+                    : defendingTeam.lineup.length - cell);
             }
         }
-        penaltyAreaRowsByTeam[team.id] = areaRows;
+        penaltyAreaRowsByTeam[attackingTeam.id] = areaRows;
     });
 
     penaltyAreasInitialized = true;
 }
 
-function isPlayerInPenaltyArea(player) {
-    var team = getTeamForPlayer(player);
-    if (!team) {
+// true si el defensor está en una celda del área de su propio equipo
+function isDefenderInOwnPenaltyArea(defender, attackingTeam) {
+    if (!defender || !attackingTeam) {
         return false;
     }
 
@@ -2388,8 +2390,8 @@ function isPlayerInPenaltyArea(player) {
         calculatePenaltyAreas();
     }
 
-    var positionIndex = getPitchPositionIndex(player);
-    var areaRows = penaltyAreaRowsByTeam[team.id] || [];
+    var positionIndex = getPitchPositionIndex(defender);
+    var areaRows = penaltyAreaRowsByTeam[attackingTeam.id] || [];
     return positionIndex !== null && areaRows.indexOf(positionIndex) !== -1;
 }
 
@@ -2765,7 +2767,7 @@ function updateDisputeDice(actionType, completedRole) {
         var attackerFinalEnergy = attackerBaseEnergy + activeAction.attackerDice;
         var defenderFinalEnergy = defenderBaseEnergy + activeAction.defenderDice;
         activeAction.defenderBaseEnergy = defenderBaseEnergy;
-        result = dribble(
+        result = (activeAction.isForward ? forward : dribble)(
             activeAction.attacker,
             activeAction.defender,
             Number(activeAction.bias || 0),
@@ -2786,7 +2788,7 @@ function updateDisputeDice(actionType, completedRole) {
             clearBypassedDribbleOpponent();
         }
         resultEntries = [
-            { name: "Acción", value: "dribble" },
+            { name: "Acción", value: activeAction.isForward ? "forward" : "dribble" },
             { name: "Atacante", value: playerKey(activeAction.attacker) },
             { name: "Energía atacante", value: attackerBaseEnergy + " + " + activeAction.attackerDice + " = " + attackerFinalEnergy },
             { name: "Defensor", value: playerKey(activeAction.defender) },
@@ -3347,6 +3349,11 @@ var optionCatalog = {
         label: "Dribble",
         description: "Intenta superar al rival con regate"
     },
+    forward: {
+        id: "forward",
+        label: "Avanzar",
+        description: "Avanza con la pelota y enfrenta al siguiente defensor de la fila"
+    },
     dribble_gk: {
         id: "dribble_gk",
         label: "Dribble al arquero",
@@ -3407,9 +3414,10 @@ var optionCatalog = {
 // jugadas permitidas según el puesto que ocupa el jugador en la cancha (lineup), no su posición natural
 var formationRoleOptions = {
     goalkeeper: ["kickup", "pass"],
-    defender: ["kickup", "pass", "dribble"],
-    midfielder: ["kickup", "pass", "dribble", "shot", "cross"],
-    forward: ["pass", "dribble", "shot", "waste"]
+    // "dribble" ya no está en la lista: solo lo dispara el defensor que espera un pase (resolvePassDefense)
+    defender: ["kickup", "pass", "forward"],
+    midfielder: ["kickup", "pass", "forward", "shot", "cross"],
+    forward: ["pass", "forward", "shot", "waste"]
 };
 
 // jugadas a balón parado: solo disponibles cuando una jugada anterior las generó
@@ -3471,15 +3479,29 @@ function isOptionAvailableForPosition(optionId, player) {
         ballState.action === "cross" &&
         ballState.holder === resolvedPlayer &&
         role === "midfielder") {
-        return optionId === "dribble" || optionId === "pass";
+        return optionId === "forward" || optionId === "pass";
+    }
+
+    // con la pelota controlada el atacante nunca usa dribble: para gambetear usa forward
+    if (optionId === "dribble" &&
+        ballState.status === "controlled" &&
+        ballState.holder === resolvedPlayer) {
+        return false;
     }
 
     var roleOptions = formationRoleOptions[role];
 
-    if (optionId === "dribble" &&
-        bypassedDribbleOwner === resolvedPlayer &&
-        getAllowedDribbleDefenders(resolvedPlayer).length === 0) {
+    // avanzar solo existe si queda un defensor rival por delante (después viene el arquero)
+    if (optionId === "forward" && !getForwardTarget(resolvedPlayer)) {
         return false;
+    }
+
+    // excepción: disputa de pelota en un córner (no hay pelota controlada, así que no se puede avanzar)
+    if (optionId === "dribble" &&
+        ballState.status === "contested" &&
+        ballState.action === "corner_kick" &&
+        ballState.contestants.indexOf(resolvedPlayer) !== -1) {
+        return true;
     }
 
     return Boolean(roleOptions && roleOptions.indexOf(optionId) !== -1);
@@ -3916,6 +3938,21 @@ function options(player) {
                     return;
                 }
 
+                // Avanzar: el defensor lo fija el motor (el siguiente de la fila) y se iluminan atacante y defensor
+                if (option.id === "forward") {
+                    var forwardTarget = getForwardTarget(optionAttacker);
+                    if (!forwardTarget) {
+                        renderVisualizer([
+                            { name: "Acción", value: "forward" },
+                            { name: "Estado", value: "no hay defensor por delante" }
+                        ]);
+                        return;
+                    }
+                    setActiveAttacker(optionAttacker);
+                    setActiveDefender(forwardTarget);
+                    highlightPlayerSlots([optionAttacker, forwardTarget]);
+                }
+
                 visualizerActionId = option.id;
                 visualizerResultText = null;
                 var shotDistanceBias = option.id === "shot"
@@ -3923,15 +3960,15 @@ function options(player) {
                     : 0;
                 var useFreeKickAsLongBall = option.id === "free_kick" && freeKickFromDefenseLine;
                 matchController.beginAction(
-                    option.id,
+                    option.id === "forward" ? "dribble" : option.id,
                     optionAttacker,
                     currentSelection.defender || null
                 );
-                if (option.id !== "dribble") {
+                if (option.id !== "dribble" && option.id !== "forward") {
                     clearBypassedDribbleOpponent();
                     updateDribbleTargetHighlights(optionAttacker);
                 }
-                if (option.id !== "dribble" && option.id !== "shot" && option.id !== "dribble_gk") {
+                if (option.id !== "dribble" && option.id !== "forward" && option.id !== "shot" && option.id !== "dribble_gk") {
                     resetFatigue();
                     resetBias();
                 }
@@ -4113,7 +4150,7 @@ function options(player) {
                     return;
                 }
 
-                if (option.id === "dribble") {
+                if (option.id === "dribble" || option.id === "forward") {
                     var biasInput = document.getElementById("bias-input");
                     var biasValue = Number(biasInput ? biasInput.value : 0) || 0;
                     var attacker = currentSelection.attacker || player || null;
@@ -4121,16 +4158,18 @@ function options(player) {
 
                     if (!attacker || !defender) {
                         renderVisualizer([
-                            { name: "Acción", value: "dribble" },
+                            { name: "Acción", value: option.id },
                             { name: "Estado", value: "falta atacante o defensor" }
                         ]);
                         resolve(option);
                         return;
                     }
 
+                    foulFromCorner = ballState.status === "contested" && ballState.action === "corner_kick";
                     setBallContested(attacker, defender, "dribble", defender);
                     setActiveAction({
                         type: "dribble",
+                        isForward: option.id === "forward",
                         attacker: attacker,
                         defender: defender,
                         bias: biasValue,
@@ -4146,7 +4185,7 @@ function options(player) {
                     attackerDieButton.textContent = "🎲";
                     defenderDieButton.textContent = "🎲";
                     renderVisualizer([
-                        { name: "Acción", value: "dribble" },
+                        { name: "Acción", value: option.id },
                         { name: "Atacante", value: playerKey(attacker) },
                         { name: "Defensor", value: playerKey(defender) },
                         { name: "Bias", value: biasValue },
@@ -5310,7 +5349,7 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
     if (activeAction && activeAction.defenderRollComplete === false) {
         defenderDice = null;
     }
-    var usesAbilityInRoll = actionId === "dribble" || actionId === "shot" || actionId === "dribble_gk";
+    var usesAbilityInRoll = actionId === "dribble" || actionId === "forward" || actionId === "shot" || actionId === "dribble_gk";
     var appliesBias = usesAbilityInRoll;
     var biasInput = document.getElementById("bias-input");
     var biasValue = appliesBias
@@ -6264,7 +6303,7 @@ function getLastPlayerInFormationRole(team, role) {
 
             recieverPlayer = resolvedDefender;
             result.contested = null;
-            result.availableActions = ["pass", "dribble"];
+            result.availableActions = ["pass", "forward"];
         }
 
         result.recieverPlayer = recieverPlayer;
@@ -6289,7 +6328,9 @@ function checkPenalty(attacker, defender) {
 
     foulActionRestriction = null;
     freeKickFromDefenseLine = false;
-    if (isPlayerInPenaltyArea(attackerPlayer)) {
+    var foulInCorner = foulFromCorner;
+    foulFromCorner = false;
+    if (foulInCorner || isDefenderInOwnPenaltyArea(foulPlayer, attackingTeam)) {
         snackbarMessage = "PENAL!!!";
         setAvailableSetPiece("penalty_kick");
     } else if (attackerRole === "goalkeeper") {
@@ -6308,6 +6349,38 @@ function checkPenalty(attacker, defender) {
     syncBallControl();
     return snackbarMessage;
 }
+
+// siguiente defensor rival en la fila hacia el arquero: el que está inmediatamente después del marcador
+// (o del último rival superado). El arquero queda fuera: eso se resuelve con "Dribble al arquero".
+function getForwardTarget(player) {
+    if (!player) {
+        return null;
+    }
+
+    var opposingTeam = getOpposingTeam(getTeamForPlayer(player));
+    if (!opposingTeam || !opposingTeam.lineup) {
+        return null;
+    }
+
+    var marker = bypassedDribbleOwner === player && bypassedDribbleOpponent
+        ? bypassedDribbleOpponent
+        : getDribbleMarker(player);
+    var markerIndex = opposingTeam.lineup.indexOf(marker);
+    var nextIndex = markerIndex - 1;
+
+    if (markerIndex === -1 || nextIndex < 0 ||
+        getFormationRole(opposingTeam, nextIndex) === "goalkeeper") {
+        return null;
+    }
+
+    return opposingTeam.lineup[nextIndex];
+}
+
+// Avanzar: igual que el dribble, pero elegido por el atacante para seguir avanzando con la pelota
+function forward(attacker, defender, bias, attackerDice, defenderDice) {
+    return dribble(attacker, defender, bias, attackerDice, defenderDice);
+}
+
 function dribble(attacker, defender, bias, attackerDice, defenderDice) {
     if (typeof attacker === "string") {
         attacker = getPlayerFromRef(attacker) || attacker;

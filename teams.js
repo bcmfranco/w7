@@ -1,3 +1,4 @@
+// teams.js
 window.gameTeams = [
         {
             id: "argentina",
