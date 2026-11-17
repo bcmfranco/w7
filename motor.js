@@ -6257,17 +6257,12 @@ function getLastPlayerInFormationRole(team, role) {
             getBooked(actualAttacker);
             recieverPlayer = resolvedDefender;
         } else {
-            var crossPairIndex = attackingTeam.lineup.indexOf(actualAttacker);
-            var receiver = crossPairIndex === -1
-                ? null
-                : attackingTeam.lineup[crossPairIndex + 1] || null;
-
             result.outcome = "Pérdida";
             result.summary = playerKey(resolvedDefender) +
                 " gana el cabezazo y la pelota queda en poder de " +
-                playerKey(receiver);
+                playerKey(resolvedDefender);
 
-            recieverPlayer = receiver;
+            recieverPlayer = resolvedDefender;
             result.contested = null;
             result.availableActions = ["pass", "dribble"];
         }
@@ -6469,7 +6464,7 @@ function kickup(attacker, diceRoll) {
     var otherTeam = getOpposingTeam(team);
     var otherLineup = otherTeam.lineup || [];
 
-    var targetIndex = midfieldStartIndex + diceRoll - 1;
+    var targetIndex = midfieldStartIndex + diceRoll - (isGoalkeeper ? 1 : 2);
     if (targetIndex >= teamLineup.length) {
         targetIndex = teamLineup.length - 1;
     }
