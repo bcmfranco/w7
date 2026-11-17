@@ -52,6 +52,35 @@ window.tournamentConfig = Object.freeze({
             name: "Copa Kirin",
             format: tournamentFormats.elimination,
             teamCount: 8
+        }),
+        // copas continentales: eliminación directa, solo con selecciones de las regiones indicadas
+        europeCup: Object.freeze({
+            id: "europe-cup",
+            name: "Copa Europa",
+            format: tournamentFormats.elimination,
+            teamCount: 16,
+            regions: Object.freeze(["europa1", "europa2"])
+        }),
+        americaCup: Object.freeze({
+            id: "america-cup",
+            name: "Copa América",
+            format: tournamentFormats.elimination,
+            teamCount: 16,
+            regions: Object.freeze(["america1", "america2"])
+        }),
+        africaCup: Object.freeze({
+            id: "africa-cup",
+            name: "Copa África",
+            format: tournamentFormats.elimination,
+            teamCount: 8,
+            regions: Object.freeze(["africa"])
+        }),
+        asiaCup: Object.freeze({
+            id: "asia-cup",
+            name: "Copa Asia",
+            format: tournamentFormats.elimination,
+            teamCount: 8,
+            regions: Object.freeze(["asia"])
         })
     })
 });
