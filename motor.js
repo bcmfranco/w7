@@ -704,6 +704,231 @@ function renderCupFixture(panel) {
     }
 }
 
+// ---- guardado del torneo (un solo slot en localStorage, formato compacto de texto) ----
+// formato: version|idCopa|idEquipoP1|id1,id2,...|r1,r2,...
+// cada resultado, en el orden del fixture (o de las rondas del cuadro), es "" si falta jugar o
+// "golesLocal.golesVisitante.ganador[p][s]": ganador = índice del lugar en base 36 ("-" si empate),
+// p = definido por penales, s = simulado. El fixture y el cuadro se regeneran al cargar.
+var TOURNAMENT_SAVE_KEY = "w6.save";
+var TOURNAMENT_SAVE_VERSION = "1";
+
+function getCupFlatMatches() {
+    return isEliminationCupSelected()
+        ? kirinRounds.reduce(function(matches, round) {
+            return matches.concat(round.matches);
+        }, [])
+        : cupMatches;
+}
+
+function encodeTournament() {
+    var cup = getSelectedCup();
+    if (!cup || !cupPlayerTeamId) {
+        return null;
+    }
+    var results = getCupFlatMatches().map(function(match) {
+        var result = match.result;
+        if (!result) {
+            return "";
+        }
+        var winnerIndex = result.winnerTeamId ? cupTeamSlots.indexOf(result.winnerTeamId) : -1;
+        return result.homeGoals + "." + result.awayGoals + "." +
+            (winnerIndex < 0 ? "-" : winnerIndex.toString(36)) +
+            (result.shootout ? "p" : "") + (result.simulated ? "s" : "");
+    });
+    return [TOURNAMENT_SAVE_VERSION, cup.id, cupPlayerTeamId, cupTeamSlots.join(","), results.join(",")].join("|");
+}
+
+function readSavedTournament() {
+    try {
+        return window.localStorage.getItem(TOURNAMENT_SAVE_KEY);
+    } catch (error) {
+        return null;
+    }
+}
+
+// escribe y relee el dato para confirmar que quedó guardado
+function writeTournamentSave() {
+    var data = encodeTournament();
+    if (!data) {
+        return false;
+    }
+    try {
+        window.localStorage.setItem(TOURNAMENT_SAVE_KEY, data);
+        return window.localStorage.getItem(TOURNAMENT_SAVE_KEY) === data;
+    } catch (error) {
+        return false;
+    }
+}
+
+// nombre de la copa guardada, o null si no hay un guardado reconocible
+function getSavedTournamentName() {
+    var raw = readSavedTournament();
+    var parts = raw ? raw.split("|") : [];
+    var cup = parts.length === 5 && parts[0] === TOURNAMENT_SAVE_VERSION
+        ? getCupCompetitions().find(function(candidate) {
+            return candidate.id === parts[1];
+        })
+        : null;
+    return cup ? cup.name : null;
+}
+
+function loadTournament() {
+    var raw = readSavedTournament();
+    if (!raw) {
+        return { ok: false, message: "No hay ningún torneo guardado." };
+    }
+
+    var parts = raw.split("|");
+    var cup = parts.length === 5 && parts[0] === TOURNAMENT_SAVE_VERSION
+        ? getCupCompetitions().find(function(candidate) {
+            return candidate.id === parts[1];
+        })
+        : null;
+    var slots = parts.length === 5 ? parts[3].split(",") : [];
+    var corrupt = { ok: false, message: "El torneo guardado no es válido." };
+    if (!cup || slots.length !== cup.teamCount || slots.indexOf(parts[2]) === -1 ||
+        slots.some(function(teamId, index) {
+            var team = tournamentTeams.find(function(candidate) {
+                return candidate.id === teamId;
+            });
+            return !team || slots.indexOf(teamId) !== index ||
+                (cup.regions && cup.regions.indexOf(team.region) === -1);
+        })) {
+        return corrupt;
+    }
+
+    var previous = {
+        competitionId: selectedCompetitionId, slots: cupTeamSlots, playerTeamId: cupPlayerTeamId,
+        rounds: kirinRounds, matches: cupMatches, started: cupStarted
+    };
+    function rollback() {
+        selectedCompetitionId = previous.competitionId;
+        cupTeamSlots = previous.slots;
+        cupPlayerTeamId = previous.playerTeamId;
+        kirinRounds = previous.rounds;
+        cupMatches = previous.matches;
+        cupStarted = previous.started;
+        return corrupt;
+    }
+
+    selectedCompetitionId = cup.id;
+    cupTeamSlots = slots;
+    cupPlayerTeamId = parts[2];
+    var elimination = cup.format === tournamentConfig.formats.elimination;
+    if (elimination) {
+        kirinRounds = createKirinBracket();
+        cupMatches = [];
+    } else {
+        cupMatches = createCupSchedule();
+        kirinRounds = [];
+    }
+
+    var matches = getCupFlatMatches();
+    var results = parts[4].split(",");
+    if (results.length !== matches.length) {
+        return rollback();
+    }
+    for (var index = 0; index < matches.length; index++) {
+        if (results[index] === "") {
+            continue;
+        }
+        var fields = /^(\d+)\.(\d+)\.([0-9a-z-])(p?)(s?)$/.exec(results[index]);
+        var winnerId = fields && fields[3] !== "-" ? slots[parseInt(fields[3], 36)] : null;
+        if (!fields || (fields[3] !== "-" && !winnerId) || (elimination && !winnerId)) {
+            return rollback();
+        }
+        matches[index].result = {
+            homeGoals: Number(fields[1]),
+            awayGoals: Number(fields[2]),
+            winnerTeamId: winnerId,
+            shootout: fields[4] === "p"
+        };
+        if (fields[5] === "s") {
+            matches[index].result.simulated = true;
+        }
+    }
+
+    if (elimination) {
+        advanceKirinBracket();
+    }
+    var winnersValid = matches.every(function(match) {
+        return !match.result || !match.result.winnerTeamId ||
+            match.result.winnerTeamId === match.homeTeamId ||
+            match.result.winnerTeamId === match.awayTeamId;
+    });
+    if (!winnersValid) {
+        return rollback();
+    }
+
+    cupStarted = true;
+    cupCurrentMatch = null;
+    cupActiveTab = "next-match";
+    previewTeamId = null;
+    teamGridPage = 0;
+    wizardStep = 5;
+    return { ok: true, message: cup.name };
+}
+
+// botón "Guardar torneo" con barra de progreso simulada; al llegar al 100% escribe y confirma
+function appendSaveTournamentControl(panel) {
+    var wrapper = document.createElement("div");
+    wrapper.className = "wizard-save";
+
+    var saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "wizard-nav-button primary wizard-save-button";
+    saveButton.textContent = "Guardar torneo";
+
+    var progress = document.createElement("div");
+    progress.className = "wizard-save-progress hidden";
+    progress.setAttribute("role", "progressbar");
+    progress.setAttribute("aria-label", "Guardando torneo");
+    progress.setAttribute("aria-valuemin", "0");
+    progress.setAttribute("aria-valuemax", "100");
+    progress.setAttribute("aria-valuenow", "0");
+    var progressFill = document.createElement("div");
+    progressFill.className = "wizard-save-progress-fill";
+    progress.appendChild(progressFill);
+
+    var status = document.createElement("p");
+    status.className = "wizard-save-status";
+    status.setAttribute("aria-live", "polite");
+    var savedName = getSavedTournamentName();
+    status.textContent = savedName
+        ? "Reemplaza el torneo guardado: " + savedName + "."
+        : "No hay ningún torneo guardado.";
+
+    saveButton.addEventListener("click", function() {
+        saveButton.disabled = true;
+        progress.classList.remove("hidden");
+        status.textContent = "Guardando…";
+        var percent = 0;
+        var timer = setInterval(function() {
+            percent = Math.min(100, percent + 4);
+            progressFill.style.width = percent + "%";
+            progress.setAttribute("aria-valuenow", String(percent));
+            if (percent < 100) {
+                return;
+            }
+            clearInterval(timer);
+            var saved = writeTournamentSave();
+            var playedCount = getCupFlatMatches().filter(function(match) {
+                return match.result;
+            }).length;
+            status.textContent = saved
+                ? "✓ Torneo guardado: " + getSelectedCup().name + " · " + playedCount + " de " +
+                    getCupFlatMatches().length + " partidos jugados."
+                : "No se pudo guardar el torneo.";
+            saveButton.disabled = false;
+        }, 50);
+    });
+
+    wrapper.appendChild(saveButton);
+    wrapper.appendChild(progress);
+    wrapper.appendChild(status);
+    panel.appendChild(wrapper);
+}
+
 function renderCupNextMatch(panel) {
     var isKirinCup = isEliminationCupSelected();
     var allMatches = isKirinCup
@@ -730,6 +955,7 @@ function renderCupNextMatch(panel) {
             }) ? "P1 quedó eliminado." : (getSelectedCup() ? getSelectedCup().name : "La copa") + " ha finalizado."
             : "No hay partidos pendientes.";
         panel.appendChild(completed);
+        appendSaveTournamentControl(panel);
         return;
     }
 
@@ -780,6 +1006,7 @@ function renderCupNextMatch(panel) {
         startCupMatch(nextMatch);
     });
     panel.appendChild(playMatchButton);
+    appendSaveTournamentControl(panel);
 }
 
 function renderCupDashboard() {
@@ -1587,7 +1814,29 @@ function renderPreMatchWizard() {
             });
             list.appendChild(cupButton);
         });
+
+        var savedTournamentName = getSavedTournamentName();
+        var loadTournamentButton = document.createElement("button");
+        loadTournamentButton.type = "button";
+        loadTournamentButton.className = "wizard-choice wizard-match-type";
+        loadTournamentButton.textContent = savedTournamentName
+            ? "Cargar torneo · " + savedTournamentName
+            : "Cargar torneo";
+        loadTournamentButton.disabled = !savedTournamentName;
+        var loadStatus = document.createElement("p");
+        loadStatus.className = "wizard-step-description";
+        loadStatus.setAttribute("aria-live", "polite");
+        loadTournamentButton.addEventListener("click", function() {
+            var loadResult = loadTournament();
+            if (loadResult.ok) {
+                renderPreMatchWizard();
+            } else {
+                loadStatus.textContent = loadResult.message;
+            }
+        });
+        list.appendChild(loadTournamentButton);
         wizardContent.appendChild(list);
+        wizardContent.appendChild(loadStatus);
         wizardNextButton.disabled = true;
     } else if (isCupSelection) {
         var selectedCupTeamCount = cupTeamSlots.filter(function(teamId) {

@@ -1741,6 +1741,37 @@
             margin-top: 12px;
         }
 
+        .wizard-save {
+            display: grid;
+            gap: 10px;
+            max-width: 360px;
+            margin-top: 20px;
+        }
+
+        .wizard-save-progress {
+            height: 8px;
+            overflow: hidden;
+            background: var(--line);
+            border-radius: 4px;
+        }
+
+        .wizard-save-progress.hidden {
+            display: none;
+        }
+
+        .wizard-save-progress-fill {
+            width: 0;
+            height: 100%;
+            background: var(--accent);
+            transition: width 50ms linear;
+        }
+
+        .wizard-save-status {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
         .wizard-cup-actions {
             display: flex;
             align-items: center;
