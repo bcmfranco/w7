@@ -90,6 +90,7 @@ window.pitchPositions = pitchPositions;
 var penaltyAreaRowsByTeam = {};
 var penaltyAreasInitialized = false;
 var foulFromCorner = false;
+var crossOrigin = null;
 var ballState = {
     status: "not_started",
     positionIndex: null,
@@ -4427,6 +4428,7 @@ function options(player) {
                         return;
                     }
 
+                    crossOrigin = crossBase;
                     setActiveAttacker(crossPair.attacker);
                     setActiveDefender(crossPair.defender);
                     enableDiceForAction("cross", crossPair.attacker);
@@ -6240,6 +6242,9 @@ function getLastPlayerInFormationRole(team, role) {
             ? attackerRef.attacker
             : attackerRef;
         selectedAttacker = selectedAttacker || currentSelection.attacker || attacker;
+        // quien tiró el centro (no el delantero que cabecea): su pareja recibe la pelota si pierde el atacante
+        var crosser = crossOrigin || selectedAttacker;
+        crossOrigin = null;
 
         // 2) último delantero del equipo atacante vs primer defensor del rival
         var pair = getCrossPair(selectedAttacker);
@@ -6269,41 +6274,33 @@ function getLastPlayerInFormationRole(team, role) {
             summary: ""
         };
 
-        var attackingTeam = getTeamForPlayer(actualAttacker);
-        var defendingTeam = getOpposingTeam(attackingTeam);
-        var firstMidfielder = getFirstMidfielder(defendingTeam);
         recieverPlayer = null;
 
         // difference = -10;
 
-        if (difference > 2) {
+        if (difference > 0) {
             result.outcome = "Gol";
             result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
             goal(actualAttacker);
             recieverPlayer = kickoffReceiver;
-        } else if (difference === 2) {
-            result.outcome = "Corner";
-            setAvailableSetPiece("corner_kick");
-            result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
-            recieverPlayer = actualAttacker;
-        } else if (difference === 1) {
-            result.outcome = "Fuera";
-            result.summary = playerKey(actualAttacker) + " gana por poco y el centro se va afuera";
-            recieverPlayer = defendingTeam.lineup[0] || null;
         } else if (difference === 0) {
             result.outcome = "Falta en ataque";
             result.summary = "Empate en el cabezazo: falta del atacante, amarilla para " + playerKey(actualAttacker) + " y la pelota queda para " + playerKey(resolvedDefender);
             getBooked(actualAttacker);
             recieverPlayer = resolvedDefender;
         } else {
+            // la pelota vuelve a la pareja de quien tiró el centro, con control pero sin poder volver a centrar
+            var crosserPair = getDribbleMarker(crosser) || resolvedDefender;
             result.outcome = "Pérdida";
             result.summary = playerKey(resolvedDefender) +
-                " gana el cabezazo y la pelota queda en poder de " +
-                playerKey(resolvedDefender);
-
-            recieverPlayer = resolvedDefender;
+                " gana el cabezazo y la pelota vuelve a " + playerKey(crosserPair);
+            recieverPlayer = crosserPair;
             result.contested = null;
-            result.availableActions = ["pass", "forward"];
+            result.availableActions = ["pass"];
+            if (getForwardTarget(crosserPair)) {
+                result.availableActions.push("forward");
+            }
+            foulActionRestriction = result.availableActions.slice();
         }
 
         result.recieverPlayer = recieverPlayer;
