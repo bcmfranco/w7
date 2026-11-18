@@ -1292,14 +1292,21 @@ function selectLineupPlayer(team, group, playerIndex) {
 
     if (!pendingLineupSwap || pendingLineupSwap.teamId !== team.id) {
         pendingLineupSwap = { teamId: team.id, group: group, index: playerIndex };
-        lineupSelectionMessage = "Elegido: " + clickedPlayer.name + ". Ahora elegí un jugador de la otra lista.";
+        lineupSelectionMessage = "Elegido: " + clickedPlayer.name + ". Elegí otro jugador para intercambiarlos.";
     } else if (pendingLineupSwap.group === group) {
         if (pendingLineupSwap.index === playerIndex) {
             pendingLineupSwap = null;
             lineupSelectionMessage = "Selección cancelada.";
         } else {
-            pendingLineupSwap = { teamId: team.id, group: group, index: playerIndex };
-            lineupSelectionMessage = "Elegido: " + clickedPlayer.name + ". Ahora elegí un jugador de la otra lista.";
+            // dos de la misma lista (titular–titular o suplente–suplente): intercambian lugares
+            var sameGroupPlayer = squad[group][pendingLineupSwap.index];
+            squad[group][pendingLineupSwap.index] = clickedPlayer;
+            squad[group][playerIndex] = sameGroupPlayer;
+            team.lineup = squad.starters.slice();
+            team.substitutes = squad.substitutes.slice();
+            lineupSelectionMessage = sameGroupPlayer.name + " y " + clickedPlayer.name +
+                " intercambian " + (group === "starters" ? "posiciones" : "lugares en el banco") + ".";
+            pendingLineupSwap = null;
         }
     } else {
         var selectedPlayer = squad[pendingLineupSwap.group][pendingLineupSwap.index];
@@ -1327,12 +1334,8 @@ function createLineupPlayerButton(team, group, player, index) {
     }
     var isSelected = pendingLineupSwap && pendingLineupSwap.teamId === team.id &&
         pendingLineupSwap.group === group && pendingLineupSwap.index === index;
-    var isDimmed = pendingLineupSwap && pendingLineupSwap.teamId === team.id &&
-        pendingLineupSwap.group === group && pendingLineupSwap.index !== index;
     if (isSelected) {
         button.classList.add("is-selected");
-    } else if (isDimmed) {
-        button.classList.add("is-dimmed");
     }
     button.setAttribute("aria-pressed", isSelected ? "true" : "false");
     button.addEventListener("click", function() {
@@ -1562,8 +1565,8 @@ function renderMatchSubstitution(team) {
             ? " (expulsado). Solo puede cambiar de posición con otro titular."
             : isInjured(pendingPlayer)
                 ? " (lesionado). Podés cambiarlo por un suplente o moverlo de posición con otro titular."
-                : ". Elegí un jugador de la otra lista.")
-        : "Elegí un titular y un suplente para hacer un cambio.");
+                : ". Elegí otro titular para cambiarlos de posición o un suplente para hacer un cambio.")
+        : "Elegí un titular y un suplente para hacer un cambio, o dos de la misma lista para intercambiarlos.");
     substitutionNotice = "";
     list.appendChild(status);
 
@@ -1624,15 +1627,22 @@ function renderMatchSubstitution(team) {
                 var clickedPlayer = group.players[index];
 
                 if (!pendingMatchSubstitution || pendingMatchSubstitution.group === group.key) {
-                    // dos titulares, uno de ellos expulsado o lesionado: se intercambian de posición
-                    if (pendingMatchSubstitution && group.key === "lineup" && !isSelected &&
-                        (isSentOff(clickedPlayer) || isSentOff(pendingPlayer) ||
-                            isInjured(clickedPlayer) || isInjured(pendingPlayer))) {
-                        team.lineup[pendingMatchSubstitution.index] = clickedPlayer;
-                        team.lineup[index] = pendingPlayer;
-                        substitutionNotice = pendingPlayer.name + " y " + clickedPlayer.name + " intercambian posiciones.";
+                    // dos de la misma lista: titular–titular intercambian posiciones y
+                    // suplente–suplente intercambian lugares en el banco (no cuenta como cambio)
+                    if (pendingMatchSubstitution && !isSelected) {
+                        var sameGroupPlayers = group.key === "lineup" ? team.lineup : substitutes;
+                        sameGroupPlayers[pendingMatchSubstitution.index] = clickedPlayer;
+                        sameGroupPlayers[index] = pendingPlayer;
+                        if (group.key === "substitutes") {
+                            team.substitutes = substitutes;
+                        }
+                        substitutionNotice = pendingPlayer.name + " y " + clickedPlayer.name +
+                            (group.key === "lineup" ? " intercambian posiciones." : " intercambian lugares en el banco.");
                         pendingMatchSubstitution = null;
                         renderTeamColumns();
+                        if (group.key === "lineup") {
+                            refreshBallPosition();
+                        }
                         renderMatchSubstitution(team);
                         return;
                     }
