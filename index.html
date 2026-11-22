@@ -1772,6 +1772,37 @@
             font-size: 0.9rem;
         }
 
+        /* código de partida para copiar / pegar */
+        .wizard-save-code {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            word-break: break-all;
+            resize: vertical;
+        }
+
+        .wizard-save-code.hidden,
+        .wizard-load-code.hidden {
+            display: none;
+        }
+
+        .wizard-load-code {
+            display: grid;
+            gap: 10px;
+            max-width: 480px;
+            margin-top: 12px;
+        }
+
+        .wizard-load-code .wizard-nav-button {
+            justify-self: start;
+        }
+
         .wizard-cup-actions {
             display: flex;
             align-items: center;

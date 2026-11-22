@@ -766,6 +766,188 @@ function encodeTournament() {
     return [TOURNAMENT_SAVE_VERSION, cup.id, cupPlayerTeamId, cupTeamSlots.join(","), results.join(",")].join("|");
 }
 
+// ---- código de partida para copiar y pegar (mismo contenido que el guardado, compactado) ----
+// formato: "W6" + versión + copa + lugar de P1 + equipos + resultados + control
+// - copa: índice en la lista de copas; P1: índice de su lugar; equipos: índice en tournamentTeams
+// - cada resultado ocupa 4 caracteres: goles local, goles visitante, ganador (índice del lugar, o
+//   la cantidad de lugares si es empate) y marcas (1 = penales, 2 = simulado); "." = sin jugar.
+//   Los "." del final se omiten.
+// - control: 2 caracteres para detectar códigos incompletos o mal copiados.
+// Todos los números van en una base de 64 símbolos, un carácter por número.
+var SAVE_CODE_PREFIX = "W6";
+var SAVE_CODE_VERSION = "2";
+var SAVE_CODE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
+
+function getSaveCodeTeamWidth() {
+    return tournamentTeams.length <= SAVE_CODE_ALPHABET.length ? 1 : 2;
+}
+
+function encodeSaveCodeNumber(value, width) {
+    var size = SAVE_CODE_ALPHABET.length;
+    var text = "";
+    for (var digit = 0; digit < (width || 1); digit++) {
+        text = SAVE_CODE_ALPHABET.charAt(value % size) + text;
+        value = Math.floor(value / size);
+    }
+    if (value > 0) {
+        throw new Error("Número fuera de rango para el código de partida.");
+    }
+    return text;
+}
+
+function decodeSaveCodeNumber(text) {
+    var value = 0;
+    for (var index = 0; index < text.length; index++) {
+        var digit = SAVE_CODE_ALPHABET.indexOf(text.charAt(index));
+        if (digit === -1) {
+            return NaN;
+        }
+        value = value * SAVE_CODE_ALPHABET.length + digit;
+    }
+    return value;
+}
+
+function getSaveCodeChecksum(text) {
+    var sum = 0;
+    for (var index = 0; index < text.length; index++) {
+        sum = (sum + text.charCodeAt(index) * (index + 1)) % 4096;
+    }
+    return encodeSaveCodeNumber(sum, 2);
+}
+
+// a partir del guardado de texto (formato versión 1) arma el código compacto
+function createTournamentCode() {
+    var raw = encodeTournament();
+    if (!raw) {
+        return null;
+    }
+    var parts = raw.split("|");
+    var cups = getCupCompetitions();
+    var cupIndex = cups.findIndex(function(cup) {
+        return cup.id === parts[1];
+    });
+    var slots = parts[3].split(",");
+    var teamWidth = getSaveCodeTeamWidth();
+
+    try {
+        var body = encodeSaveCodeNumber(cupIndex) +
+            encodeSaveCodeNumber(slots.indexOf(parts[2])) +
+            slots.map(function(teamId) {
+                return encodeSaveCodeNumber(tournamentTeams.findIndex(function(team) {
+                    return team.id === teamId;
+                }), teamWidth);
+            }).join("");
+
+        var results = parts[4].split(",").map(function(token) {
+            if (token === "") {
+                return ".";
+            }
+            var fields = /^(\d+)\.(\d+)\.([0-9a-z-])(p?)(s?)$/.exec(token);
+            var winner = fields[3] === "-" ? slots.length : parseInt(fields[3], 36);
+            var flags = (fields[4] ? 1 : 0) + (fields[5] ? 2 : 0);
+            return encodeSaveCodeNumber(Number(fields[1])) + encodeSaveCodeNumber(Number(fields[2])) +
+                encodeSaveCodeNumber(winner) + encodeSaveCodeNumber(flags);
+        }).join("").replace(/\.+$/, "");
+
+        var code = SAVE_CODE_PREFIX + SAVE_CODE_VERSION + body + results;
+        return code + getSaveCodeChecksum(code);
+    } catch (error) {
+        return null;
+    }
+}
+
+// del código compacto vuelve al guardado de texto (formato versión 1); null si el código no sirve
+function decodeTournamentCode(input) {
+    var code = String(input || "").replace(/\s+/g, "");
+    var header = SAVE_CODE_PREFIX + SAVE_CODE_VERSION;
+    if (code.length < header.length + 4 || code.indexOf(header) !== 0) {
+        return null;
+    }
+    var content = code.slice(0, -2);
+    if (getSaveCodeChecksum(content) !== code.slice(-2)) {
+        return null;
+    }
+
+    var cursor = header.length;
+    function read(width) {
+        var value = decodeSaveCodeNumber(content.substr(cursor, width));
+        cursor += width;
+        return value;
+    }
+
+    var cup = getCupCompetitions()[read(1)];
+    if (!cup) {
+        return null;
+    }
+    var playerSlot = read(1);
+    var teamWidth = getSaveCodeTeamWidth();
+    var slots = [];
+    for (var slotIndex = 0; slotIndex < cup.teamCount; slotIndex++) {
+        var team = tournamentTeams[read(teamWidth)];
+        if (!team) {
+            return null;
+        }
+        slots.push(team.id);
+    }
+    if (!slots[playerSlot]) {
+        return null;
+    }
+
+    var results = [];
+    while (cursor < content.length) {
+        if (content.charAt(cursor) === ".") {
+            results.push("");
+            cursor += 1;
+            continue;
+        }
+        var homeGoals = read(1);
+        var awayGoals = read(1);
+        var winner = read(1);
+        var flags = read(1);
+        if ([homeGoals, awayGoals, winner, flags].some(isNaN) || winner > slots.length || flags > 3) {
+            return null;
+        }
+        results.push(homeGoals + "." + awayGoals + "." +
+            (winner === slots.length ? "-" : winner.toString(36)) +
+            (flags & 1 ? "p" : "") + (flags & 2 ? "s" : ""));
+    }
+
+    // los partidos sin jugar del final no viajan en el código: se completan según el fixture
+    var matchCount = getTournamentMatchCount(cup, slots);
+    if (results.length > matchCount) {
+        return null;
+    }
+    while (results.length < matchCount) {
+        results.push("");
+    }
+
+    return [TOURNAMENT_SAVE_VERSION, cup.id, slots[playerSlot], slots.join(","), results.join(",")].join("|");
+}
+
+// cantidad de partidos del torneo, armando el fixture sin tocar el estado actual
+function getTournamentMatchCount(cup, slots) {
+    var previous = {
+        competitionId: selectedCompetitionId, slots: cupTeamSlots,
+        rounds: kirinRounds, matches: cupMatches
+    };
+    selectedCompetitionId = cup.id;
+    cupTeamSlots = slots;
+    var count;
+    try {
+        count = cup.format === tournamentConfig.formats.elimination
+            ? createKirinBracket().reduce(function(total, round) {
+                return total + round.matches.length;
+            }, 0)
+            : createCupSchedule().length;
+    } finally {
+        selectedCompetitionId = previous.competitionId;
+        cupTeamSlots = previous.slots;
+        kirinRounds = previous.rounds;
+        cupMatches = previous.matches;
+    }
+    return count;
+}
+
 function readSavedTournament() {
     try {
         return window.localStorage.getItem(TOURNAMENT_SAVE_KEY);
@@ -800,8 +982,8 @@ function getSavedTournamentName() {
     return cup ? cup.name : null;
 }
 
-function loadTournament() {
-    var raw = readSavedTournament();
+function loadTournament(rawSave) {
+    var raw = rawSave !== undefined ? rawSave : readSavedTournament();
     if (!raw) {
         return { ok: false, message: "No hay ningún torneo guardado." };
     }
@@ -951,9 +1133,39 @@ function appendSaveTournamentControl(panel) {
         }, 50);
     });
 
+    var codeButton = document.createElement("button");
+    codeButton.type = "button";
+    codeButton.className = "wizard-nav-button wizard-save-button";
+    codeButton.textContent = "Copiar código de partida";
+    var codeBox = document.createElement("textarea");
+    codeBox.className = "wizard-save-code hidden";
+    codeBox.readOnly = true;
+    codeBox.rows = 3;
+    codeBox.setAttribute("aria-label", "Código de partida");
+    codeButton.addEventListener("click", function() {
+        var code = createTournamentCode();
+        if (!code) {
+            status.textContent = "No se pudo generar el código de partida.";
+            return;
+        }
+        codeBox.value = code;
+        codeBox.classList.remove("hidden");
+        copyTextToClipboard(code, function(copied) {
+            status.textContent = copied
+                ? "✓ Código copiado. Pegalo en \"Cargar código\" para seguir este torneo en otra sesión."
+                : "No se pudo copiar: seleccioná el código y copialo a mano.";
+            if (!copied) {
+                codeBox.focus();
+                codeBox.select();
+            }
+        });
+    });
+
     wrapper.appendChild(saveButton);
+    wrapper.appendChild(codeButton);
     wrapper.appendChild(progress);
     wrapper.appendChild(status);
+    wrapper.appendChild(codeBox);
     panel.appendChild(wrapper);
 }
 
@@ -2037,8 +2249,48 @@ function renderPreMatchWizard() {
             }
         });
         list.appendChild(loadTournamentButton);
+
+        var loadCodeButton = document.createElement("button");
+        loadCodeButton.type = "button";
+        loadCodeButton.className = "wizard-choice wizard-match-type";
+        loadCodeButton.textContent = "Cargar código";
+        list.appendChild(loadCodeButton);
         wizardContent.appendChild(list);
         wizardContent.appendChild(loadStatus);
+
+        var loadCodePanel = document.createElement("div");
+        loadCodePanel.className = "wizard-load-code hidden";
+        var loadCodeInput = document.createElement("textarea");
+        loadCodeInput.className = "wizard-save-code";
+        loadCodeInput.rows = 3;
+        loadCodeInput.placeholder = "Pegá acá el código de partida";
+        loadCodeInput.setAttribute("aria-label", "Código de partida");
+        loadCodeInput.spellcheck = false;
+        loadCodeInput.autocomplete = "off";
+        var loadCodeConfirm = document.createElement("button");
+        loadCodeConfirm.type = "button";
+        loadCodeConfirm.className = "wizard-nav-button primary";
+        loadCodeConfirm.textContent = "Cargar partida";
+        loadCodePanel.appendChild(loadCodeInput);
+        loadCodePanel.appendChild(loadCodeConfirm);
+        wizardContent.appendChild(loadCodePanel);
+
+        loadCodeButton.addEventListener("click", function() {
+            loadCodePanel.classList.toggle("hidden");
+            loadStatus.textContent = "";
+            if (!loadCodePanel.classList.contains("hidden")) {
+                loadCodeInput.focus();
+            }
+        });
+        loadCodeConfirm.addEventListener("click", function() {
+            var rawSave = decodeTournamentCode(loadCodeInput.value);
+            var codeResult = rawSave ? loadTournament(rawSave) : null;
+            if (codeResult && codeResult.ok) {
+                renderPreMatchWizard();
+                return;
+            }
+            loadStatus.textContent = "El código no es válido. Revisá que esté completo y bien copiado.";
+        });
         wizardNextButton.disabled = true;
     } else if (isCupSelection) {
         var selectedCupTeamCount = cupTeamSlots.filter(function(teamId) {
@@ -6891,6 +7143,39 @@ function createMatchSheetText() {
     }
 
     return lines.join("\n");
+}
+
+// copia un texto al portapapeles; onResult(true/false)
+function copyTextToClipboard(text, onResult) {
+    var clipboard = window.navigator && window.navigator.clipboard;
+    if (clipboard && clipboard.writeText) {
+        clipboard.writeText(text).then(function() {
+            onResult(true);
+        }, function() {
+            onResult(copyTextWithTextArea(text));
+        });
+        return;
+    }
+    onResult(copyTextWithTextArea(text));
+}
+
+function copyTextWithTextArea(text) {
+    var textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.setAttribute("readonly", "");
+    textArea.style.position = "fixed";
+    textArea.style.left = "-9999px";
+    document.body.appendChild(textArea);
+    textArea.select();
+    var copied = false;
+    try {
+        copied = document.execCommand("copy");
+    } catch (error) {
+        copied = false;
+    } finally {
+        document.body.removeChild(textArea);
+    }
+    return copied;
 }
 
 function copyMatchSheet(statusElement) {
