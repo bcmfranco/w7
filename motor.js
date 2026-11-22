@@ -121,6 +121,31 @@ var kickoffReceiver = null;
 var chronicle = []; // Donde se va haciendo append de las cosas que ocurren en el partido
 var chronicleButton = document.getElementById("chronicle-button");
 
+// estadísticas del partido, por id de equipo: tiros, córners y faltas a favor (tiros libres y penales)
+var matchStatTypes = [
+    { id: "shots", label: "Shots" },
+    { id: "corners", label: "Corners" },
+    { id: "fouls", label: "Fouls" }
+];
+var matchStats = { shots: {}, corners: {}, fouls: {} };
+
+function resetMatchStats() {
+    matchStats = { shots: {}, corners: {}, fouls: {} };
+}
+
+// suma 1 a la estadística del equipo (se puede pasar el equipo o un jugador del equipo)
+function addMatchStat(type, teamOrPlayer) {
+    var team = teamOrPlayer && teamOrPlayer.lineup ? teamOrPlayer : getTeamForPlayer(teamOrPlayer);
+    if (!team || !matchStats[type]) {
+        return;
+    }
+    matchStats[type][team.id] = (matchStats[type][team.id] || 0) + 1;
+}
+
+function getMatchStat(type, team) {
+    return team && matchStats[type] ? matchStats[type][team.id] || 0 : 0;
+}
+
 function setDarkMode(isDark) {
     document.documentElement.dataset.theme = isDark ? "dark" : "light";
     themeToggleButton.setAttribute("aria-pressed", isDark ? "true" : "false");
@@ -1115,7 +1140,9 @@ function startCupMatch(match) {
     extraTimeStarted = false;
     extraTimeSecondHalfStarted = false;
     shootoutState = null;
+    hideShootoutBoard();
     chronicle.length = 0;
+    resetMatchStats();
     activeAction = null;
     attacker = null;
     defender = null;
@@ -1716,6 +1743,122 @@ function renderMatchSubstitution(team) {
     });
 }
 
+// ---- paso "Elegí el tipo de partido": un joystick por equipo que se ubica en 1P, COM o 2P ----
+// 1P es siempre el equipo local (izquierda) y 2P el visitante. Combinaciones válidas:
+// 1P vs COM, 1P vs 2P y COM vs COM (los dos joysticks en el medio).
+var controllerChoice = { home: "p1", away: "com" };
+var controllerNotice = "";
+var controllerColumns = [
+    { id: "p1", label: "1P" },
+    { id: "com", label: "COM" },
+    { id: "p2", label: "2P" }
+];
+var controllerRows = [
+    { id: "home", label: "Local", allowed: ["p1", "com"] },
+    { id: "away", label: "Visitante", allowed: ["com", "p2"] }
+];
+
+function getControllerMatchType(choice) {
+    if (choice.home === "p1" && choice.away === "com") {
+        return "p1-com";
+    }
+    if (choice.home === "p1" && choice.away === "p2") {
+        return "p1-p2";
+    }
+    if (choice.home === "com" && choice.away === "com") {
+        return "com-com";
+    }
+    return null;
+}
+
+function getControllerMatchLabel(type) {
+    return type === "p1-com" ? "1P vs COM" : type === "p1-p2" ? "1P vs 2P" : type === "com-com" ? "COM vs COM" : "";
+}
+
+function renderControllerBoard(container) {
+    var board = document.createElement("div");
+    board.className = "controller-board";
+    board.setAttribute("role", "group");
+    board.setAttribute("aria-label", "Quién maneja a cada equipo");
+
+    board.appendChild(document.createElement("span"));
+    controllerColumns.forEach(function(column) {
+        var head = document.createElement("span");
+        head.className = "controller-head";
+        head.textContent = column.label;
+        board.appendChild(head);
+    });
+
+    controllerRows.forEach(function(row) {
+        var rowLabel = document.createElement("span");
+        rowLabel.className = "controller-row-label";
+        rowLabel.textContent = row.label;
+        board.appendChild(rowLabel);
+
+        controllerColumns.forEach(function(column) {
+            var cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = "controller-cell";
+            var isActive = controllerChoice[row.id] === column.id;
+            var isAllowed = row.allowed.indexOf(column.id) !== -1;
+            cell.setAttribute("aria-pressed", isActive ? "true" : "false");
+            cell.setAttribute("aria-label", row.label + " en " + column.label +
+                (isActive ? " (joystick acá)" : ""));
+            cell.disabled = !isAllowed;
+            cell.classList.toggle("is-active", isActive);
+            cell.textContent = isActive ? "🎮" : (isAllowed ? "" : "—");
+            if (!isAllowed) {
+                cell.title = column.id === "p1"
+                    ? "1P siempre es el equipo local"
+                    : "2P siempre es el equipo visitante";
+            }
+            cell.addEventListener("click", function() {
+                if (isActive) {
+                    return;
+                }
+                var nextChoice = { home: controllerChoice.home, away: controllerChoice.away };
+                nextChoice[row.id] = column.id;
+                if (!getControllerMatchType(nextChoice)) {
+                    controllerNotice = row.id === "home"
+                        ? "COM vs 2P todavía no está disponible: para poner al local en COM, el visitante también tiene que estar en COM."
+                        : "COM vs 2P todavía no está disponible: para poner al visitante en 2P, el local tiene que estar en 1P.";
+                } else {
+                    controllerChoice = nextChoice;
+                    controllerNotice = "";
+                }
+                renderPreMatchWizard();
+            });
+            board.appendChild(cell);
+        });
+    });
+    container.appendChild(board);
+
+    var matchType = getControllerMatchType(controllerChoice);
+    var summary = document.createElement("p");
+    summary.className = "controller-summary";
+    summary.setAttribute("aria-live", "polite");
+    summary.textContent = getControllerMatchLabel(matchType);
+    container.appendChild(summary);
+
+    var notice = document.createElement("p");
+    notice.className = "controller-notice";
+    notice.setAttribute("aria-live", "polite");
+    notice.textContent = controllerNotice;
+    container.appendChild(notice);
+
+    var continueButton = document.createElement("button");
+    continueButton.type = "button";
+    continueButton.className = "wizard-nav-button primary controller-continue";
+    continueButton.textContent = "Continuar";
+    continueButton.addEventListener("click", function() {
+        matchController.setType(matchType);
+        controllerNotice = "";
+        wizardStep = 2;
+        renderPreMatchWizard();
+    });
+    container.appendChild(continueButton);
+}
+
 function renderPreMatchWizard() {
     wizardContent.innerHTML = "";
     var title = document.getElementById("pre-match-title");
@@ -1775,7 +1918,7 @@ function renderPreMatchWizard() {
         : wizardStep === 0
             ? "Elegí cómo querés jugar."
         : wizardStep === 1
-            ? "Elegí cómo se enfrentarán los jugadores."
+            ? "Tocá una columna para ubicar el joystick de cada equipo: 1P juega con el local y 2P con el visitante."
         : wizardStep === 2
             ? "Seleccioná los dos equipos que van a jugar."
             : wizardStep === 3
@@ -2002,23 +2145,7 @@ function renderPreMatchWizard() {
         }
         wizardNextButton.disabled = true;
     } else if (wizardStep === 1) {
-        [
-            { id: "p1-com", label: "P1 vs COM" },
-            { id: "p1-p2", label: "P1 vs P2" }
-        ].forEach(function(option) {
-            var button = document.createElement("button");
-            button.type = "button";
-            button.className = "wizard-choice wizard-match-type";
-            button.setAttribute("aria-pressed", matchController.getType() === option.id ? "true" : "false");
-            button.textContent = option.label;
-            button.addEventListener("click", function() {
-                matchController.setType(option.id);
-                wizardStep = 2;
-                renderPreMatchWizard();
-            });
-            list.appendChild(button);
-        });
-        wizardContent.appendChild(list);
+        renderControllerBoard(wizardContent);
         wizardNextButton.disabled = true;
     } else if (wizardStep === 2) {
         var selection = document.createElement("div");
@@ -2263,9 +2390,18 @@ wizardNextButton.addEventListener("click", function() {
     } else {
         homeTeam = selectedTeams[0];
         awayTeam = selectedTeams[1];
+        // amistoso nuevo: crónica y estadísticas arrancan de cero (en copa lo hace startCupMatch)
+        chronicle.length = 0;
+        resetMatchStats();
     }
     teams = [homeTeam, awayTeam];
     calculatePenaltyAreas();
+    if (lockerHomeButton) {
+        var homeIsComputer = matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1]);
+        lockerHomeButton.disabled = homeIsComputer;
+        lockerHomeButton.title = homeIsComputer ? "El equipo de la Computadora no se puede modificar" : "";
+        lockerHomeButton.textContent = homeIsComputer ? "V COM" : "V Local";
+    }
     if (lockerAwayButton) {
         lockerAwayButton.disabled = matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1]);
         lockerAwayButton.title = matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1])
@@ -2512,7 +2648,8 @@ function updateActionControls() {
         optionsResetButton.disabled = isActionInProgress;
     }
     if (lockerHomeButton) {
-        lockerHomeButton.disabled = isActionInProgress;
+        lockerHomeButton.disabled = isActionInProgress ||
+            matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1]);
     }
     if (lockerAwayButton) {
         lockerAwayButton.disabled = isActionInProgress ||
@@ -4168,6 +4305,16 @@ function options(player) {
             startMatchButton.textContent = getPendingPeriodLabel();
             startMatchButton.addEventListener("click", matchStartPending ? beginMatch : beginSecondHalf);
             list.appendChild(startMatchButton);
+            if (matchController.getType() === "com-com") {
+                // computadora contra computadora: el partido sigue solo, sin botones para avanzar
+                setTimeout(function() {
+                    if (matchStartPending) {
+                        beginMatch();
+                    } else if (halftimePending) {
+                        beginSecondHalf();
+                    }
+                }, 2000);
+            }
             resolve(null);
             return;
         }
@@ -4841,7 +4988,14 @@ function beginSecondHalf() {
     }
 
     halftimePending = false;
-    var substitution = executeComputerHalftimeSubstitution(awayTeam);
+    // cada equipo manejado por la computadora puede hacer su cambio de entretiempo
+    var halftimeSubstitutions = [];
+    [homeTeam, awayTeam].forEach(function(team) {
+        var substitution = executeComputerHalftimeSubstitution(team);
+        if (substitution) {
+            halftimeSubstitutions.push({ team: team, substitution: substitution });
+        }
+    });
     var startSecondHalf = function() {
         var receiver = getFirstMidfielder(awayTeam);
         if (!receiver) {
@@ -4854,17 +5008,22 @@ function beginSecondHalf() {
         startKickoff(receiver, "Saque de mitad de cancha");
     };
 
-    if (substitution) {
+    var announceHalftimeSubstitution = function(index) {
+        if (index >= halftimeSubstitutions.length) {
+            startSecondHalf();
+            return;
+        }
+        var change = halftimeSubstitutions[index];
         announceMatchSubstitution(
-            awayTeam,
-            substitution.incomingPlayer,
-            substitution.outgoingPlayer,
-            startSecondHalf
+            change.team,
+            change.substitution.incomingPlayer,
+            change.substitution.outgoingPlayer,
+            function() {
+                announceHalftimeSubstitution(index + 1);
+            }
         );
-        return;
-    }
-
-    startSecondHalf();
+    };
+    announceHalftimeSubstitution(0);
 }
 
 function beginMatch() {
@@ -5082,7 +5241,7 @@ if (optionsResetButton) {
 
 if (lockerHomeButton) {
     lockerHomeButton.addEventListener("click", function() {
-        if (activeAction) {
+        if (activeAction || matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1])) {
             return;
         }
         resetDiceButtons();
@@ -5235,11 +5394,81 @@ function startShootout() {
     shootoutState = {
         attempts: [0, 0],
         goals: [0, 0],
+        history: [[], []],
         suddenDeath: false,
         suddenDeathAttempts: [0, 0],
         suddenDeathGoals: [0, 0]
     };
     startNextShootoutKick();
+}
+
+var shootoutBoardElement = document.getElementById("shootout-board");
+
+function hideShootoutBoard() {
+    if (shootoutBoardElement) {
+        shootoutBoardElement.classList.add("hidden");
+        shootoutBoardElement.textContent = "";
+    }
+}
+
+// marcador de la tanda: una fila por equipo con un punto por penal, más el aviso de lo que pasa ahora
+// tone: "next" (va a patear), "goal", "miss" o "final"; shootingIndex: equipo que patea (-1 si ninguno)
+function renderShootoutBoard(state, message, tone, shootingIndex) {
+    if (!shootoutBoardElement || !state) {
+        return;
+    }
+
+    shootoutBoardElement.classList.remove("hidden");
+    shootoutBoardElement.textContent = "";
+
+    var title = document.createElement("div");
+    title.className = "shootout-title";
+    title.textContent = "Tanda de penales" + (state.suddenDeath ? " · Muerte súbita" : "");
+    shootoutBoardElement.appendChild(title);
+
+    var slotCount = Math.max(5, state.history[0].length, state.history[1].length);
+    if (state.suddenDeath && state.history[0].length === state.history[1].length && tone !== "final") {
+        slotCount += 1;
+    }
+
+    [homeTeam, awayTeam].forEach(function(team, teamIndex) {
+        var row = document.createElement("div");
+        row.className = "shootout-row" + (teamIndex === shootingIndex ? " is-shooting" : "");
+        row.setAttribute("aria-label", team.name + ": " + state.goals[teamIndex] + " goles en " +
+            state.history[teamIndex].length + " penales");
+
+        var name = document.createElement("span");
+        name.className = "shootout-team";
+        name.textContent = team.name;
+        row.appendChild(name);
+
+        var kicks = document.createElement("span");
+        kicks.className = "shootout-kicks";
+        for (var slot = 0; slot < slotCount; slot++) {
+            var dot = document.createElement("span");
+            var kicked = slot < state.history[teamIndex].length;
+            dot.className = "shootout-dot " + (kicked
+                ? (state.history[teamIndex][slot] ? "goal" : "miss")
+                : "pending");
+            if (!kicked && teamIndex === shootingIndex && slot === state.history[teamIndex].length) {
+                dot.classList.add("is-next");
+            }
+            dot.textContent = kicked ? (state.history[teamIndex][slot] ? "✓" : "✕") : "";
+            kicks.appendChild(dot);
+        }
+        row.appendChild(kicks);
+
+        var score = document.createElement("strong");
+        score.className = "shootout-score";
+        score.textContent = String(state.goals[teamIndex]);
+        row.appendChild(score);
+        shootoutBoardElement.appendChild(row);
+    });
+
+    var announcement = document.createElement("div");
+    announcement.className = "shootout-message" + (tone ? " is-" + tone : "");
+    announcement.textContent = message || "";
+    shootoutBoardElement.appendChild(announcement);
 }
 
 function startNextShootoutKick() {
@@ -5262,6 +5491,10 @@ function startNextShootoutKick() {
     matchController.setTurnPlayer(shooter);
     setActiveAttacker(shooter);
     setActiveDefender(null);
+    // durante la tanda no hay jugadas para elegir: solo el dado del pateador
+    setChoiceListVisible(false);
+    // la pelota pasa al pateador (si no, queda marcado el último que la tuvo en el partido)
+    setBallPossession(shooter, "shootout_penalty");
     highlightPlayerSlots([shooter]);
     setActiveAction({
         type: "shootout_penalty",
@@ -5282,10 +5515,17 @@ function startNextShootoutKick() {
         ? "Muerte súbita · pareja " +
             (Math.min(shootoutState.suddenDeathAttempts[0], shootoutState.suddenDeathAttempts[1]) + 1)
         : "Tanda inicial · penal " + (shootoutState.attempts[teamIndex] + 1) + " de 5";
+    var shooterName = shooter.name || playerKey(shooter);
+    renderShootoutBoard(
+        shootoutState,
+        "Va a patear " + shooterName + " (" + team.name + ") · tirá el dado",
+        "next",
+        teamIndex
+    );
     renderVisualizer([
         { name: "Acción", value: "Tanda de penales" },
         { name: "Atacante", value: playerKey(shooter) },
-        { name: "Resultado", value: "Patean " + team.name + " · " + attemptsLabel },
+        { name: "Resultado", value: "Va a patear " + shooterName + " (" + team.name + ") · " + attemptsLabel },
         { name: "Paso", value: "tirá el dado del atacante" }
     ]);
     scheduleComputerActionDice();
@@ -5301,6 +5541,7 @@ function resolveShootoutKick(dice) {
     var shooter = activeAction.attacker;
     var scored = dice > 2;
     shootoutState.attempts[teamIndex] += 1;
+    shootoutState.history[teamIndex].push(scored);
     if (scored) {
         shootoutState.goals[teamIndex] += 1;
     }
@@ -5314,6 +5555,15 @@ function resolveShootoutKick(dice) {
     });
 
     activeAction.resultResolved = true;
+    var kickerName = shooter.name || playerKey(shooter);
+    renderShootoutBoard(
+        shootoutState,
+        scored
+            ? "¡GOL de " + kickerName + "! (dado " + dice + ")"
+            : "¡" + kickerName + " la erró! (dado " + dice + ")",
+        scored ? "goal" : "miss",
+        -1
+    );
     renderVisualizer([
         { name: "Acción", value: "Tanda de penales" },
         { name: "Atacante", value: playerKey(shooter) },
@@ -5356,7 +5606,7 @@ function resolveShootoutKick(dice) {
         }
         resetDiceButtons();
         startNextShootoutKick();
-    }, 1400);
+    }, 2200);
 }
 
 function finishShootout(winnerIndex) {
@@ -5369,6 +5619,12 @@ function finishShootout(winnerIndex) {
         player: homeTeam.name + " " + shootoutState.goals[0] +
             " - " + shootoutState.goals[1] + " " + awayTeam.name
     });
+    renderShootoutBoard(
+        shootoutState,
+        "Gana " + winner.name + " por penales · " + shootoutState.goals[0] + " - " + shootoutState.goals[1],
+        "final",
+        -1
+    );
     shootoutState = null;
     finishMatch();
     if (clockElement) {
@@ -5867,6 +6123,7 @@ function load(timeValue, localScore, awayScore) {
     extraTimeStarted = gameTime > 90;
     extraTimeSecondHalfStarted = gameTime > 105;
     shootoutState = null;
+    hideShootoutBoard();
     halftimePending = gameTime === 45 || gameTime === 90 ||
         gameTime === 105 ||
         (gameTime === 120 && teamGoals[homeTeam.id] === teamGoals[awayTeam.id] &&
@@ -6220,6 +6477,36 @@ function getInjured(player) {
     return result;
 }
 
+// tabla de estadísticas al estilo de los joysticks: local | etiqueta | visitante
+function renderMatchStatsBoard() {
+    var board = document.createElement("div");
+    board.className = "stats-board";
+    board.setAttribute("role", "table");
+    board.setAttribute("aria-label", "Estadísticas del partido");
+
+    function addCell(text, className, role) {
+        var cell = document.createElement("span");
+        cell.className = className;
+        cell.setAttribute("role", role);
+        cell.textContent = text;
+        board.appendChild(cell);
+    }
+
+    addCell(homeTeam.name, "stats-head", "columnheader");
+    addCell("", "stats-head", "columnheader");
+    addCell(awayTeam.name, "stats-head", "columnheader");
+
+    matchStatTypes.forEach(function(stat) {
+        var homeValue = getMatchStat(stat.id, homeTeam);
+        var awayValue = getMatchStat(stat.id, awayTeam);
+        addCell(homeValue, "stats-value" + (homeValue > awayValue ? " is-leading" : ""), "cell");
+        addCell(stat.label, "stats-label", "rowheader");
+        addCell(awayValue, "stats-value" + (awayValue > homeValue ? " is-leading" : ""), "cell");
+    });
+
+    return board;
+}
+
 function renderChronicle() {
     var list = document.getElementById("choice-list");
     var entries = typeof chronicle !== "undefined" && Array.isArray(chronicle) ? chronicle : [];
@@ -6238,6 +6525,15 @@ function renderChronicle() {
         ? "Eventos del partido: " + entries.length
         : "Todavía no hay eventos en la crónica.";
     list.appendChild(status);
+
+    var statsSection = document.createElement("section");
+    statsSection.className = "substitution-group";
+    statsSection.style.gridColumn = "1 / -1";
+    var statsHeading = document.createElement("h3");
+    statsHeading.textContent = "Stats";
+    statsSection.appendChild(statsHeading);
+    statsSection.appendChild(renderMatchStatsBoard());
+    list.appendChild(statsSection);
 
     var section = document.createElement("section");
     section.className = "substitution-group";
@@ -6285,8 +6581,12 @@ function createMatchSheetText() {
         "Resultado: " + homeTeam.name + " " + teamGoals[homeTeam.id] +
             " - " + teamGoals[awayTeam.id] + " " + awayTeam.name,
         "",
-        "CRÓNICA"
+        "STATS (" + homeTeam.name + " - " + awayTeam.name + ")"
     ];
+    matchStatTypes.forEach(function(stat) {
+        lines.push(stat.label + ": " + getMatchStat(stat.id, homeTeam) + " - " + getMatchStat(stat.id, awayTeam));
+    });
+    lines.push("", "CRÓNICA");
 
     if (!chronicle.length) {
         lines.push("Sin eventos registrados.");
@@ -6562,6 +6862,7 @@ function getLastPlayerInFormationRole(team, role) {
         if (difference > 0) {
             result.outcome = "Gol";
             result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
+            addMatchStat("shots", actualAttacker);
             goal(actualAttacker);
             recieverPlayer = kickoffReceiver;
         } else if (difference === 0) {
@@ -6611,6 +6912,7 @@ function checkPenalty(attacker, defender) {
     if (foulInCorner || isDefenderInOwnPenaltyArea(foulPlayer, attackingTeam)) {
         snackbarMessage = "PENAL!!!";
         setAvailableSetPiece("penalty_kick");
+        addMatchStat("fouls", attackingTeam);
     } else if (attackerRole === "goalkeeper") {
         snackbarMessage = "FALTA EN DEFENSA!!!";
         setAvailableSetPiece(null);
@@ -6619,9 +6921,11 @@ function checkPenalty(attacker, defender) {
         snackbarMessage = "TIRO LIBRE!!!";
         setAvailableSetPiece("free_kick");
         freeKickFromDefenseLine = true;
+        addMatchStat("fouls", attackingTeam);
     } else {
         snackbarMessage = "TIRO LIBRE!!!";
         setAvailableSetPiece("free_kick");
+        addMatchStat("fouls", attackingTeam);
     }
 
     syncBallControl();
@@ -7045,6 +7349,7 @@ function shot(attacker, bias, attackerDice, defenderDice) {
     var defender_power = defenderFinalEnergy;
 
     var result = attacker_power - defender_power;
+    addMatchStat("shots", attackingTeam);
 
     if (result > 0) {
         winner = "Gol";
@@ -7058,6 +7363,7 @@ function shot(attacker, bias, attackerDice, defenderDice) {
     } else {
         winner = "Corner";
         setAvailableSetPiece("corner_kick");
+        addMatchStat("corners", attackingTeam);
         highlightPlayerSlots([attacker, defender]);
         recieverPlayer = attacker;
     }
@@ -7107,6 +7413,7 @@ function dribbleGoalkeeper(attacker, bias, attackerDice, defenderDice) {
 
     var result = attacker_power - defender_power;
     var winner;
+    addMatchStat("shots", attackingTeam);
 
     if (result >= 2) {
         winner = "Gol";
@@ -7121,6 +7428,7 @@ function dribbleGoalkeeper(attacker, bias, attackerDice, defenderDice) {
         winner = "PENAL!!!";
         snackbarMessage = "PENAL Y ROJA PARA EL ARQUERO!!!";
         setAvailableSetPiece("penalty_kick");
+        addMatchStat("fouls", attackingTeam);
         highlightPlayerSlots([attacker, defender]);
         recieverPlayer = attacker;
         getBooked(defender); // amarilla
@@ -7159,6 +7467,7 @@ function free_kick(attacker, attackerDice, fromDefenseLine) {
     } else if (dice === 4) {
         winner = "Corner";
         setAvailableSetPiece("corner_kick");
+        addMatchStat("corners", attacker);
         recieverPlayer = attacker;
     } else {
         winner = "Atajado";
@@ -7187,6 +7496,7 @@ function penalty_kick(attacker, attackerDice) {
     } else if (dice === 1) {
         winner = "Corner";
         setAvailableSetPiece("corner_kick");
+        addMatchStat("corners", attacker);
         recieverPlayer = attacker;
     } else {
         winner = "Atajado";
@@ -7260,6 +7570,7 @@ function corner_kick(attacker, attackerDice, defenderDice) {
     } else if (difference === 2) {
         result.outcome = "Corner";
         setAvailableSetPiece("corner_kick");
+        addMatchStat("corners", attackingTeam);
         result.summary = playerKey(actualAttacker) + " gana por dos y el centro termina en córner";
         recieverPlayer = actualAttacker;
     } else if (difference === 1) {
@@ -7269,6 +7580,7 @@ function corner_kick(attacker, attackerDice, defenderDice) {
     } else if (difference === 0) {
         result.outcome = "Penal";
         setAvailableSetPiece("penalty_kick");
+        addMatchStat("fouls", attackingTeam);
         result.summary = "Empate en el cabezazo: falta del defensor y penal para el atacante";
         recieverPlayer = actualAttacker;
         getBooked(resolvedDefender);

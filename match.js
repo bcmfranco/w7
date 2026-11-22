@@ -1,4 +1,4 @@
-        // match.js
+// match.js
         window.matchController = (function() {
             var matchConfig = window.matchConfig;
             if (!matchConfig || typeof matchConfig.allowTie !== "boolean") {
@@ -299,6 +299,8 @@
 
                 setType: function(type) {
                     matchType = type;
+                    // en computadora contra computadora el partido corre solo: pasos más ágiles
+                    computerStepDelay = type === "com-com" ? 1000 : 2000;
                     clearPassReceiverSelection();
                     turnPlayer = null;
                     matchFinished = false;
@@ -306,10 +308,16 @@
                 },
 
                 isComputerTeam: function(teamId, computerTeamId) {
+                    if (matchType === "com-com") {
+                        return Boolean(teamId);
+                    }
                     return matchType === "p1-com" && Boolean(teamId) && teamId === computerTeamId;
                 },
 
                 getSideLabel: function(sideIndex) {
+                    if (matchType === "com-com") {
+                        return sideIndex === 0 ? "Computadora local" : "Computadora visitante";
+                    }
                     if (sideIndex === 0) {
                         return "Player 1";
                     }

@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "static", "runtimeExecutable": "node", "runtimeArgs": ["C:/Users/bcmfr/AppData/Local/Temp/claude/18417354d447e7b4/1853112d-d817-4b14-8129-4b3e566d1d3b/scratchpad/serve.js", "C:/Users/bcmfr/www/w6"], "port": 5173 }
+  ]
+}

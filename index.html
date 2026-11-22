@@ -2366,10 +2366,146 @@
             min-height: 0;
         }
 
+        /* ---- marcador de la tanda de penales ---- */
+        #shootout-board {
+            display: grid;
+            gap: 6px;
+            margin: 0 0 12px;
+            padding: 10px 14px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--ink);
+        }
+
+        #shootout-board.hidden {
+            display: none;
+        }
+
+        .shootout-title {
+            color: var(--muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .shootout-row {
+            display: grid;
+            grid-template-columns: minmax(70px, 1fr) auto 28px;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 6px;
+            border-left: 3px solid transparent;
+            border-radius: 6px;
+        }
+
+        .shootout-row.is-shooting {
+            border-left-color: var(--accent);
+            background: rgba(179, 211, 52, 0.16);
+        }
+
+        .shootout-team {
+            overflow: hidden;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .shootout-kicks {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 5px;
+        }
+
+        .shootout-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--muted);
+            border-radius: 50%;
+            color: #ffffff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .shootout-dot.goal {
+            border-color: #2e9e5b;
+            background: #2e9e5b;
+        }
+
+        .shootout-dot.miss {
+            border-color: #d64545;
+            background: #d64545;
+        }
+
+        .shootout-dot.is-next {
+            border-color: var(--accent);
+            animation: shootout-pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes shootout-pulse {
+            50% {
+                box-shadow: 0 0 0 4px rgba(179, 211, 52, 0.35);
+            }
+        }
+
+        .shootout-score {
+            font-size: 1.15rem;
+            text-align: right;
+        }
+
+        .shootout-message {
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.14);
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .shootout-message.is-goal {
+            background: #2e9e5b;
+            color: #ffffff;
+        }
+
+        .shootout-message.is-miss {
+            background: #d64545;
+            color: #ffffff;
+        }
+
+        .shootout-message.is-final {
+            background: var(--accent);
+            color: #18231f;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .shootout-dot.is-next {
+                animation: none;
+            }
+        }
+
+        /* ---- Vista móvil: cancha fija arriba, zona de turno abajo ---- */
+        #mobile-menu-button,
+        #overlay-close {
+            display: none;
+        }
+
         @media (max-width: 600px) {
             :root {
-                --sheet-collapsed-height: clamp(245px, 42dvh, 350px);
-                --sheet-expanded-height: calc(100dvh - env(safe-area-inset-top) - 108px);
+                --panel-h: clamp(236px, 40dvh, 360px);
+                --safe-top: env(safe-area-inset-top);
+                --safe-bottom: env(safe-area-inset-bottom);
+                --tap: 44px;
+            }
+
+            html,
+            body {
+                overscroll-behavior: none;
             }
 
             #app {
@@ -2380,11 +2516,16 @@
                 overflow: hidden;
             }
 
+            /* barra superior + cancha: ocupan todo lo que deja la zona de turno */
             #game-panel {
+                position: relative;
+                display: flex;
+                flex-direction: column;
                 width: 100%;
                 height: 100%;
                 min-height: 0;
-                padding: calc(env(safe-area-inset-top) + 10px) 12px var(--sheet-collapsed-height);
+                padding: calc(var(--safe-top) + 6px) 8px calc(var(--panel-h) + 6px);
+                border-radius: 0;
             }
 
             #game-panel::before {
@@ -2393,9 +2534,10 @@
 
             #scoreboard {
                 display: grid;
+                flex: 0 0 auto;
                 grid-template-columns: minmax(36px, auto) minmax(0, 1fr) minmax(36px, auto);
                 gap: 6px;
-                min-height: 44px;
+                min-height: 38px;
                 align-items: center;
                 font-size: 0.72rem;
                 letter-spacing: 0;
@@ -2403,7 +2545,8 @@
 
             #scoreboard > span:first-child,
             #scoreboard > span:last-child {
-                font-size: clamp(1.7rem, 8vw, 2.4rem);
+                font-size: clamp(1.6rem, 7.5vw, 2.2rem);
+                line-height: 1;
             }
 
             #scoreboard > span:nth-child(2) {
@@ -2411,53 +2554,135 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
+                text-align: center;
             }
 
             #clock {
-                margin: 2px 0 8px;
-                font-size: 0.78rem;
+                flex: 0 0 auto;
+                height: 32px;
+                margin: 0 0 4px;
+                font-size: 0.82rem;
                 letter-spacing: 0.06em;
+                line-height: 32px;
+                text-align: center;
             }
 
+            #mobile-menu-button {
+                position: absolute;
+                z-index: 20;
+                top: calc(var(--safe-top) + 6px + 38px);
+                right: 8px;
+                display: block;
+                height: 32px;
+                padding: 0 12px;
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                background: var(--surface);
+                color: var(--ink);
+                font: inherit;
+                font-size: 0.78rem;
+                font-weight: 600;
+                letter-spacing: 0.04em;
+                cursor: pointer;
+            }
+
+            #shootout-board {
+                flex: 0 0 auto;
+                gap: 3px;
+                margin: 0 0 4px;
+                padding: 5px 8px;
+            }
+
+            .shootout-title {
+                display: none;
+            }
+
+            .shootout-row {
+                grid-template-columns: minmax(0, 1fr) auto 22px;
+                gap: 6px;
+                padding: 1px 4px;
+            }
+
+            .shootout-team {
+                font-size: 0.82rem;
+            }
+
+            .shootout-dot {
+                width: 16px;
+                height: 16px;
+                border-width: 1.5px;
+                font-size: 0.6rem;
+            }
+
+            .shootout-kicks {
+                gap: 3px;
+            }
+
+            .shootout-score {
+                font-size: 1rem;
+            }
+
+            .shootout-message {
+                padding: 3px 6px;
+                font-size: 0.82rem;
+            }
+
+            /* cancha: 12 filas que se reparten el alto disponible, nunca hay scroll */
             #field {
                 flex: 1 1 0;
+                display: flex;
                 min-height: 0;
-                gap: 8px !important;
-                padding: 8px 5px;
+                gap: 6px !important;
+                padding: 6px 4px;
                 overflow: hidden;
             }
 
-            #field > div {
+            #field > .team-column {
+                display: flex;
                 flex: 1 1 0;
+                flex-direction: column;
                 width: 0;
                 min-width: 0;
                 height: 100%;
             }
 
             .team-column-title {
-                min-height: 25px;
-                padding: 4px 2px;
+                flex: 0 0 22px;
+                min-height: 0;
+                padding: 0 2px;
                 overflow: hidden;
-                font-size: clamp(0.72rem, 3.2vw, 0.9rem);
+                font-size: clamp(0.68rem, 3vw, 0.85rem);
                 letter-spacing: 0.04em;
+                line-height: 22px;
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
 
             .team-column-list {
-                margin-top: 5px;
+                display: flex;
+                flex: 1 1 0;
+                flex-direction: column;
+                min-height: 0;
+                margin: 4px 0 0;
+                padding: 0;
+                gap: 2px;
             }
 
             .team-cell {
-                margin: 1px 0;
-                padding: clamp(3px, 0.55vh, 5px) 4px;
+                display: flex;
+                flex: 1 1 0;
+                align-items: center;
+                min-height: 0;
+                margin: 0;
+                padding: 0 6px;
                 overflow: hidden;
-                line-height: 1.15;
+                font-size: clamp(11px, 2.1dvh, 15px);
+                line-height: 1;
                 text-overflow: ellipsis;
                 white-space: nowrap;
-                font-size: 16px ;
             }
 
+            /* zona de turno: panel fijo abajo, sin pestañas ni tirador */
             #ui-panel {
                 position: fixed;
                 z-index: 10;
@@ -2465,156 +2690,124 @@
                 bottom: 0;
                 left: 0;
                 display: flex;
-                height: var(--sheet-collapsed-height);
+                flex-direction: column;
+                height: var(--panel-h);
                 min-height: 0;
-                gap: 8px;
-                padding: 0 14px calc(10px + env(safe-area-inset-bottom));
+                gap: 6px;
+                padding: 8px 10px calc(8px + var(--safe-bottom));
                 overflow: hidden;
                 border: 1px solid var(--line);
                 border-bottom: 0;
-                border-radius: 18px 18px 0 0;
+                border-radius: 16px 16px 0 0;
                 background: var(--paper);
-                box-shadow: 0 -12px 32px rgba(24, 35, 31, 0.18);
-                transition: height 220ms ease;
-                touch-action: pan-y;
-            }
-
-            #ui-panel[data-state="expanded"] {
-                height: var(--sheet-expanded-height);
-            }
-
-            .sheet-handle {
-                display: flex;
-                flex: 0 0 24px;
-                align-items: center;
-                justify-content: center;
-                width: 100%;
-                padding: 0;
-                border: 0;
-                background: transparent;
-                cursor: grab;
-                touch-action: none;
-            }
-
-            .sheet-handle:active {
-                cursor: grabbing;
-            }
-
-            .sheet-handle span {
-                width: 38px;
-                height: 4px;
-                border-radius: 4px;
-                background: var(--muted);
-                opacity: 0.55;
-            }
-
-            .sheet-tabs {
-                display: grid;
-                flex: 0 0 38px;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 6px;
-            }
-
-            .sheet-tab {
-                min-width: 0;
-                padding: 0 6px;
-                border: 0;
-                border-bottom: 2px solid transparent;
-                background: transparent;
-                color: var(--muted);
-                font: inherit;
-                font-size: 0.72rem;
-                font-weight: 600;
-                letter-spacing: 0.08em;
-                cursor: pointer;
-            }
-
-            .sheet-tab[aria-selected="true"] {
-                border-bottom-color: var(--accent);
-                color: var(--ink);
+                box-shadow: 0 -8px 24px rgba(24, 35, 31, 0.18);
             }
 
             #sheet-content {
                 flex: 1 1 0;
-                gap: 8px;
+                gap: 6px;
                 overflow: hidden;
             }
 
+            /* visor: tarjeta compacta del duelo */
             #visualizer {
-                flex: 0 0 104px;
+                flex: 0 0 auto;
                 min-height: 0;
-                height: 104px;
+                height: auto;
                 margin: 0;
-                padding: 0 0 8px;
+                padding: 6px 8px;
                 overflow: hidden;
             }
 
             #visualizer-content {
-                gap: 5px;
-                overflow: hidden;
-                font-size: 0.78rem;
-                line-height: 1.3;
+                min-height: 0;
+                gap: 4px;
+                font-size: 0.8rem;
+                line-height: 1.25;
             }
 
             #visualizer-content > strong {
-                font-size: 1.05rem;
+                font-size: 0.95rem;
+            }
+
+            #visualizer-content .visualizer-layout,
+            #visualizer-content .visualizer-player-row,
+            #visualizer-content .visualizer-dice-row {
+                gap: 4px;
             }
 
             #visualizer-content .visualizer-layout {
-                gap: 5px;
-            }
-
-            #visualizer-content .visualizer-player-row,
-            #visualizer-content .visualizer-dice-row {
-                gap: 5px;
+                gap: 3px;
             }
 
             #visualizer-content .visualizer-player {
-                gap: 1px;
-                padding: 4px 6px;
+                flex-flow: row wrap;
+                align-items: baseline;
+                gap: 0 6px;
+                padding: 3px 6px;
                 overflow: hidden;
             }
 
+            #visualizer-content .visualizer-player-role {
+                flex: 0 0 100%;
+                font-size: 0.6rem;
+            }
+
             #visualizer-content .visualizer-player-name {
+                min-width: 0;
                 overflow: hidden;
-                font-size: 0.72rem;
+                font-size: 0.82rem;
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
 
-            #visualizer-content .visualizer-player-role,
             #visualizer-content .visualizer-player-position {
-                font-size: 0.6rem;
+                font-size: 0.68rem;
             }
 
             #visualizer-content .visualizer-dice-value {
-                padding: 2px 5px;
-                font-size: 1rem;
-            }
-
-            #visualizer-content .visualizer-incident-item {
-                gap: 3px;
-                padding: 4px 6px;
-            }
-
-            #visualizer-content .visualizer-incident-title {
-                font-size: 1rem;
-            }
-
-            #visualizer-content .visualizer-incident-detail {
-                font-size: 0.7rem;
-            }
-
-            #visualizer-content .visualizer-incident-item::after {
-                margin-top: 1px;
-                font-size: 0.55rem;
+                padding: 1px 4px;
+                font-size: 0.95rem;
             }
 
             #visualizer-content .visualizer-action {
-                margin-top: 2px;
-                padding: 4px 6px;
+                margin-top: 0;
+                padding: 4px 8px;
+                font-size: 0.8rem;
             }
 
+            /* incidentes (gol, tarjetas, penal): cubren toda la zona de turno */
+            #visualizer:has(.visualizer-incident) {
+                position: absolute;
+                z-index: 30;
+                inset: 0;
+                padding: 8px;
+                border-radius: 16px 16px 0 0;
+            }
+
+            #visualizer:has(.visualizer-incident) #visualizer-content {
+                height: 100%;
+            }
+
+            #visualizer-content .visualizer-incident-item {
+                gap: 6px;
+                padding: 14px;
+            }
+
+            #visualizer-content .visualizer-incident-title {
+                font-size: 2rem;
+            }
+
+            #visualizer-content .visualizer-incident-detail {
+                font-size: 1rem;
+            }
+
+            #visualizer-content .visualizer-incident-item::after {
+                content: "Tocá para continuar";
+                font-size: 0.78rem;
+            }
+
+            /* acciones y dados: ocupan el resto, un estado a la vez */
             #button-panel {
                 flex: 1 1 0;
                 min-height: 0;
@@ -2622,15 +2815,30 @@
                 padding: 0;
                 overflow-x: hidden;
                 overflow-y: auto;
+                border: 0;
+                background: transparent;
                 overscroll-behavior: contain;
-                scrollbar-width: thin;
+                scrollbar-width: none;
                 -webkit-overflow-scrolling: touch;
             }
 
+            #button-panel::-webkit-scrollbar {
+                display: none;
+            }
+
             .options-fieldset {
-                min-height: 0;
                 height: auto;
+                min-height: 0;
+                padding: 0;
+                gap: 6px;
                 overflow: visible;
+                border: 0;
+                background: transparent;
+            }
+
+            .options-fieldset legend,
+            .dice-fieldset legend {
+                display: none;
             }
 
             .choice-list {
@@ -2638,58 +2846,175 @@
                 min-height: 0;
                 overflow: visible;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 5px;
+                gap: 6px;
             }
 
             .choice-btn {
                 min-width: 0;
-                padding: 8px 9px;
-                font-size: 0.8rem;
+                min-height: var(--tap);
+                padding: 6px 10px;
+                font-size: 0.88rem;
+                line-height: 1.15;
             }
 
-            .options-reset-button {
-                padding: 8px 10px;
-                font-size: 0.8rem;
+            #cup-return-button {
+                min-height: var(--tap);
+            }
+
+            /* dados: toda la zona, dos botones grandes */
+            .dice-panel {
+                padding: 0;
+                border: 0;
+                background: transparent;
+            }
+
+            .dice-fieldset {
+                padding: 0;
+                border: 0;
+                background: transparent;
+            }
+
+            .dice-row {
+                gap: 10px;
+                margin: 0;
+            }
+
+            .die-button {
+                min-height: 96px;
+                font-size: 2.8rem;
+            }
+
+            .die-control-label {
+                font-size: 0.72rem;
+            }
+
+            #button-panel:has(#dice-panel:not(.hidden)) .options-fieldset {
+                min-height: 100%;
+                justify-content: center;
+            }
+
+            /* menú a pantalla completa: opciones, crónica, vestuarios y bias */
+            .action-shortcuts,
+            .bias-control {
+                position: fixed;
+                z-index: 40;
+                right: 0;
+                left: 0;
+                display: none;
+                background: var(--paper);
             }
 
             .action-shortcuts {
-                gap: 6px;
-            }
-
-            .bias-control input {
-                padding: 6px 0;
-            }
-
-            #mobile-chronicle {
-                flex: 1 1 0;
-                min-height: 0;
+                inset: 0;
+                flex-direction: column;
+                gap: 10px;
+                padding: calc(var(--safe-top) + 58px) 14px calc(var(--safe-bottom) + 110px);
                 overflow-y: auto;
-                overscroll-behavior: contain;
-                scrollbar-width: thin;
-                -webkit-overflow-scrolling: touch;
             }
 
-            #mobile-chronicle .chronicle-entry {
-                margin: 0 0 5px;
-                padding: 8px 10px;
-                border-left: 3px solid var(--accent);
-                background: var(--surface);
-                color: var(--ink);
-                font-size: 0.82rem;
-                line-height: 1.35;
+            .bias-control {
+                z-index: 41;
+                top: auto;
+                bottom: 0;
+                width: auto;
+                padding: 12px 14px calc(12px + var(--safe-bottom));
+                border-top: 1px solid var(--line);
             }
 
-            #ui-panel[data-tab="game"] #options-reset-button,
-            #ui-panel[data-tab="game"] #locker-home-button,
-            #ui-panel[data-tab="game"] #locker-away-button,
-            #ui-panel[data-tab="game"] #chronicle-button,
-            #ui-panel[data-tab="game"] .bias-control,
-            #ui-panel[data-tab="chronicle"] #button-panel {
+            body.menu-open .action-shortcuts,
+            body.menu-open .bias-control {
+                display: flex;
+            }
+
+            body.menu-open #mobile-menu-button {
                 display: none;
             }
 
-            #ui-panel[data-tab="chronicle"] #mobile-chronicle {
+            /* orden del menú: opciones, crónica, vestuario local, vestuario visitante */
+            #options-reset-button { order: 1; }
+            #chronicle-button { order: 2; }
+            #locker-home-button { order: 3; }
+            #locker-away-button { order: 4; }
+
+            .action-shortcuts .options-reset-button {
+                flex: 0 0 auto;
+                min-height: 56px;
+                font-size: 1.05rem;
+            }
+
+            .options-reset-button {
+                width: 100%;
+                min-height: var(--tap);
+                padding: 6px 10px;
+                font-size: 0.88rem;
+            }
+
+            body:has(#choice-list .substitution-group) #mobile-menu-button {
+                display: none;
+            }
+
+            /* botones del menú: mismo aspecto neutro que las jugadas (legibles en claro y oscuro) */
+            :root:root .action-shortcuts .options-reset-button {
+                border: 1px solid var(--line);
+                background: var(--paper);
+                color: var(--ink);
+            }
+
+            .bias-control input {
+                padding: 8px 10px;
+            }
+
+            /* vestuario y crónica: pantalla completa con botón de volver */
+            #choice-list:has(.substitution-group) {
+                position: fixed;
+                z-index: 50;
+                inset: 0;
                 display: block;
+                padding: calc(var(--safe-top) + 58px) 14px calc(var(--safe-bottom) + 14px);
+                overflow-y: auto;
+                background: var(--paper);
+                overscroll-behavior: contain;
+            }
+
+            #choice-list .substitution-status {
+                margin: 0 0 10px;
+                font-size: 0.9rem;
+            }
+
+            #choice-list .substitution-group {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+                margin: 0 0 14px;
+            }
+
+            #choice-list .substitution-group > h3,
+            #choice-list .substitution-group > .options-reset-button,
+            #choice-list .substitution-group > .substitution-status {
+                grid-column: 1 / -1;
+            }
+
+            #choice-list .substitution-player {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            body.menu-open #overlay-close,
+            body:has(#choice-list .substitution-group) #overlay-close {
+                position: fixed;
+                z-index: 60;
+                top: calc(var(--safe-top) + 8px);
+                left: 14px;
+                display: block;
+                height: 40px;
+                padding: 0 16px;
+                border: 1px solid var(--line);
+                border-radius: 20px;
+                background: var(--surface);
+                color: var(--ink);
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
             }
         }
 
@@ -2811,7 +3136,22 @@
         :root[data-theme="dark"] .wizard-footer {
             border-top-color: var(--line);
         }
-    </style>
+    
+        .controller-board { display: grid; grid-template-columns: auto repeat(3, minmax(64px, 1fr)); gap: 8px; align-items: center; max-width: 440px; margin: 16px auto 8px; }
+        .controller-head { text-align: center; font-weight: 700; letter-spacing: .05em; }
+        .controller-row-label { font-weight: 600; padding-right: 6px; }
+        .controller-cell { height: 56px; border-radius: 10px; border: 2px dashed rgba(255,255,255,.35); background: rgba(255,255,255,.06); color: inherit; font-size: 28px; cursor: pointer; }
+        .controller-cell:disabled { opacity: .35; cursor: not-allowed; font-size: 16px; }
+        .controller-cell.is-active { border-style: solid; border-color: #7bd64a; background: rgba(123,214,74,.25); }
+        .stats-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; max-width: 440px; margin: 8px auto; }
+        .stats-head { text-align: center; font-weight: 700; letter-spacing: .05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .stats-label { text-align: center; font-weight: 600; padding: 0 10px; color: var(--muted); }
+        .stats-value { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 10px; border: 2px solid var(--line); background: rgba(128,128,128,.08); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .stats-value.is-leading { border-color: #7bd64a; background: rgba(123,214,74,.2); }
+        .controller-summary { text-align: center; font-weight: 700; font-size: 1.2em; margin: 8px 0 2px; }
+        .controller-notice { text-align: center; min-height: 2.6em; margin: 0 0 8px; color: #ffd166; font-size: .9em; }
+        .controller-continue { display: block; margin: 0 auto; }
+</style>
 </head>
 <body>
     <section id="pre-match" aria-labelledby="pre-match-title">
@@ -2846,8 +3186,12 @@
             <div id="scoreboard" aria-label="Marcador de goles">
             </div>
             <div id="clock">0</div>
+            <button type="button" id="mobile-menu-button" aria-expanded="false">Menú</button>
+            <section id="shootout-board" class="hidden" aria-live="polite" aria-label="Tanda de penales"></section>
             <div id="field"></div>
         </main>
+
+        <button type="button" id="overlay-close">← Volver</button>
 
         <aside id="ui-panel">
 
@@ -2884,7 +3228,7 @@
                             <button type="button" id="options-reset-button" class="options-reset-button">Opciones</button>
                             <button type="button" id="locker-home-button" class="options-reset-button">V Local</button>
                             <button type="button" id="locker-away-button" class="options-reset-button">V Visitante</button>
-                            <button type="button" id="chronicle-button" class="options-reset-button">Crónica</button>
+                            <button type="button" id="chronicle-button" class="options-reset-button">Stats</button>
                         </div>
                         <div class="bias-control">
                             <label for="bias-input">Bias</label>
@@ -3056,6 +3400,40 @@
             handle.addEventListener("pointercancel", finishDrag);
             setExpanded(false);
             selectTab(0);
+        })();
+
+        // móvil: menú flotante (vestuarios, crónica, opciones, bias) y botón de volver
+        (function() {
+            var menuButton = document.getElementById("mobile-menu-button");
+            var closeButton = document.getElementById("overlay-close");
+            var shortcuts = document.querySelector(".action-shortcuts");
+
+            function setMenuOpen(isOpen) {
+                document.body.classList.toggle("menu-open", isOpen);
+                menuButton.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            }
+
+            menuButton.addEventListener("click", function(event) {
+                event.stopPropagation();
+                setMenuOpen(!document.body.classList.contains("menu-open"));
+            });
+            // elegir un acceso directo cierra el menú; tocar afuera también
+            shortcuts.addEventListener("click", function() {
+                setMenuOpen(false);
+            });
+            document.addEventListener("click", function(event) {
+                if (!event.target.closest(".action-shortcuts, .bias-control")) {
+                    setMenuOpen(false);
+                }
+            });
+            // "Opciones" reinicia la lista de jugadas y cierra vestuario o crónica
+            closeButton.addEventListener("click", function() {
+                if (document.body.classList.contains("menu-open")) {
+                    setMenuOpen(false);
+                    return;
+                }
+                document.getElementById("options-reset-button").click();
+            });
         })();
     </script>
 </body>
