@@ -64,6 +64,9 @@ var selectedKitTypes = {};
 var selectedSquads = {};
 var pendingLineupSwap = null;
 var lineupSelectionMessage = "";
+// mobile: pestaña de alineación abierta (0 = local, 1 = visitante) y jugadores recién intercambiados
+var lineupActiveSide = 0;
+var lastLineupChange = null;
 var teamGridPage = 0;
 var teamsPerPage = 16;
 var teamGridRegionOrder = [
@@ -1331,6 +1334,7 @@ function selectLineupPlayer(team, group, playerIndex) {
             squad[group][playerIndex] = sameGroupPlayer;
             team.lineup = squad.starters.slice();
             team.substitutes = squad.substitutes.slice();
+            lastLineupChange = { teamId: team.id, players: [sameGroupPlayer, clickedPlayer] };
             lineupSelectionMessage = sameGroupPlayer.name + " y " + clickedPlayer.name +
                 " intercambian " + (group === "starters" ? "posiciones" : "lugares en el banco") + ".";
             pendingLineupSwap = null;
@@ -1341,20 +1345,58 @@ function selectLineupPlayer(team, group, playerIndex) {
         squad[group][playerIndex] = selectedPlayer;
         team.lineup = squad.starters.slice();
         team.substitutes = squad.substitutes.slice();
+        lastLineupChange = { teamId: team.id, players: [selectedPlayer, clickedPlayer] };
         lineupSelectionMessage = group === "substitutes"
             ? clickedPlayer.name + " entra por " + selectedPlayer.name + "."
             : selectedPlayer.name + " entra por " + clickedPlayer.name + ".";
         pendingLineupSwap = null;
     }
 
+    renderLineupKeepingScroll();
+}
+
+// redibuja el paso de alineaciones sin que la página ni las listas vuelvan arriba
+function renderLineupKeepingScroll() {
+    var preMatch = document.getElementById("pre-match");
+    var pageScroll = preMatch ? preMatch.scrollTop : 0;
+    var cardScroll = {};
+    wizardContent.querySelectorAll(".wizard-lineup-team").forEach(function(card) {
+        cardScroll[card.dataset.teamId] = card.scrollTop;
+    });
+
     renderPreMatchWizard();
+
+    wizardContent.querySelectorAll(".wizard-lineup-team").forEach(function(card) {
+        card.scrollTop = cardScroll[card.dataset.teamId] || 0;
+    });
+    if (preMatch) {
+        preMatch.scrollTop = pageScroll;
+    }
+}
+
+var formationRoleLabels = { goalkeeper: "ARQ", defender: "DEF", midfielder: "MED", forward: "DEL" };
+
+function getLineupRoleLabel(team, index) {
+    return formationRoleLabels[getFormationRole(team, index)] || "";
 }
 
 function createLineupPlayerButton(team, group, player, index) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "wizard-lineup-player";
-    button.textContent = player.name + " · " + player.position + " " + player.energy;
+    var role = document.createElement("span");
+    role.className = "wizard-lineup-role";
+    role.setAttribute("aria-hidden", "true");
+    role.textContent = group === "starters" ? getLineupRoleLabel(team, index) : "SUP";
+    button.appendChild(role);
+    var label = document.createElement("span");
+    label.className = "wizard-lineup-name";
+    label.textContent = player.name + " · " + player.position + " " + player.energy;
+    button.appendChild(label);
+    if (lastLineupChange && lastLineupChange.teamId === team.id &&
+        lastLineupChange.players.indexOf(player) !== -1) {
+        button.classList.add("is-changed");
+    }
     button.disabled = matchController.isComputerTeam(team.id, selectedTeamIds[1]);
     if (button.disabled) {
         button.title = "La alineación de la Computadora no se puede modificar";
@@ -1427,6 +1469,10 @@ function updateFormationSelector(team) {
     band.style.left = (track.dataset.sideLabel === "Player 1"
         ? counts[0]
         : 10 - counts[0] - counts[1]) * 10 + "%";
+
+    card.querySelectorAll(".wizard-lineup-group-starters .wizard-lineup-role").forEach(function(role, index) {
+        role.textContent = getLineupRoleLabel(team, index);
+    });
 
     card.querySelectorAll(".wizard-formation-arrow").forEach(function(button) {
         var offset = Number(button.dataset.offset);
@@ -1533,7 +1579,7 @@ function renderLineupTeam(team, sideLabel) {
     card.appendChild(createFormationSelector(team, sideLabel));
 
     var startersGroup = document.createElement("section");
-    startersGroup.className = "wizard-lineup-group";
+    startersGroup.className = "wizard-lineup-group wizard-lineup-group-starters";
     var startersTitle = document.createElement("h4");
     startersTitle.textContent = "Titulares";
     startersGroup.appendChild(startersTitle);
@@ -2302,8 +2348,46 @@ function renderPreMatchWizard() {
                 return team.id === teamId;
             });
         });
-        list.appendChild(renderLineupTeam(selectedTeams[0], getWizardSideLabel(0)));
-        list.appendChild(renderLineupTeam(selectedTeams[1], getWizardSideLabel(1)));
+        // mobile: un equipo por vez, con pestañas Local | Visitante (en escritorio se ven los dos)
+        var lineupTabs = document.createElement("div");
+        lineupTabs.className = "wizard-lineup-tabs";
+        lineupTabs.setAttribute("role", "tablist");
+        lineupTabs.setAttribute("aria-label", "Equipo a alinear");
+        selectedTeams.forEach(function(team, sideIndex) {
+            var tab = document.createElement("button");
+            tab.type = "button";
+            tab.className = "wizard-lineup-tab";
+            tab.setAttribute("role", "tab");
+            var isActiveTab = lineupActiveSide === sideIndex;
+            tab.setAttribute("aria-selected", isActiveTab ? "true" : "false");
+            tab.classList.toggle("is-active", isActiveTab);
+            var tabSide = document.createElement("span");
+            tabSide.className = "wizard-lineup-tab-side";
+            tabSide.textContent = sideIndex === 0 ? "Local" : "Visitante";
+            var tabTeam = document.createElement("strong");
+            tabTeam.textContent = team.name +
+                (matchController.isComputerTeam(team.id, selectedTeamIds[1]) ? " · COM" : "");
+            tab.appendChild(tabSide);
+            tab.appendChild(tabTeam);
+            tab.addEventListener("click", function() {
+                if (lineupActiveSide === sideIndex) {
+                    return;
+                }
+                lineupActiveSide = sideIndex;
+                pendingLineupSwap = null;
+                lineupSelectionMessage = "";
+                renderPreMatchWizard();
+            });
+            lineupTabs.appendChild(tab);
+        });
+        wizardContent.appendChild(lineupTabs);
+
+        selectedTeams.forEach(function(team, sideIndex) {
+            var teamCard = renderLineupTeam(team, getWizardSideLabel(sideIndex));
+            teamCard.classList.toggle("is-active-tab", lineupActiveSide === sideIndex);
+            list.appendChild(teamCard);
+        });
+        lastLineupChange = null;
         wizardContent.appendChild(list);
         wizardNextButton.textContent = "Comenzar partido";
         wizardNextButton.disabled = false;
@@ -2362,6 +2446,7 @@ wizardNextButton.addEventListener("click", function() {
         }
         wizardStep = 4;
         pendingLineupSwap = null;
+        lineupActiveSide = 0;
         renderPreMatchWizard();
         return;
     }
