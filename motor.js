@@ -1144,6 +1144,7 @@ function startCupMatch(match) {
     extraTimeSecondHalfStarted = false;
     shootoutState = null;
     hideShootoutBoard();
+    restoreMakeshiftKeeperEnergy(tournamentTeams);
     chronicle.length = 0;
     resetMatchStats();
     activeAction = null;
@@ -1712,6 +1713,7 @@ function renderMatchSubstitution(team) {
                         substitutionNotice = pendingPlayer.name + " y " + clickedPlayer.name +
                             (group.key === "lineup" ? " intercambian posiciones." : " intercambian lugares en el banco.");
                         pendingMatchSubstitution = null;
+                        syncMakeshiftKeeperEnergy(team);
                         renderTeamColumns();
                         if (group.key === "lineup") {
                             refreshBallPosition();
@@ -1777,6 +1779,7 @@ function renderMatchSubstitution(team) {
                 }
 
                 pendingMatchSubstitution = null;
+                syncMakeshiftKeeperEnergy(team);
                 renderTeamColumns();
                 announceMatchSubstitution(team, incomingPlayer, outgoingPlayer, function() {
                     renderMatchSubstitution(team);
@@ -2476,6 +2479,7 @@ wizardNextButton.addEventListener("click", function() {
         homeTeam = selectedTeams[0];
         awayTeam = selectedTeams[1];
         // amistoso nuevo: crónica y estadísticas arrancan de cero (en copa lo hace startCupMatch)
+        restoreMakeshiftKeeperEnergy(selectedTeams);
         chronicle.length = 0;
         resetMatchStats();
     }
@@ -3094,11 +3098,12 @@ function getAllowedDribbleDefenders(player) {
     }
 
     var candidateIndexes = bypassedDribbleOwner === player && bypassedDribbleOpponent
-        ? [markerIndex - 1]
+        ? [getNextActiveDefenderIndex(opposingTeam, markerIndex - 1)]
         : [markerIndex - 1, markerIndex + 1];
     return candidateIndexes.filter(function(index) {
         return index >= 0 && index < opposingTeam.lineup.length &&
-            getFormationRole(opposingTeam, index) !== "goalkeeper";
+            getFormationRole(opposingTeam, index) !== "goalkeeper" &&
+            !isSentOff(opposingTeam.lineup[index]);
     }).map(function(index) {
         return opposingTeam.lineup[index];
     });
@@ -4287,6 +4292,26 @@ function resolvePassDefense(attacker, defender, decision) {
     scheduleComputerActionDice();
 }
 
+function receivePassUnmarked(passReceiver, sentOffMarker) {
+    recieverPlayer = passReceiver;
+    attackerWonDuel = true;
+    rememberBypassedDribbleOpponent(passReceiver, sentOffMarker);
+    resetFatigue();
+    resetBias();
+    setBallPossession(passReceiver, "pass", passReceiver);
+    highlightRecieverPlayer();
+    setActiveAttacker(passReceiver);
+    setActiveDefender(null);
+    matchController.clearTurn();
+    renderVisualizer([
+        { name: "Acción", value: "pass" },
+        { name: "Receptor", value: playerKey(passReceiver) },
+        { name: "Marca", value: playerKey(sentOffMarker) + " (expulsado)" },
+        { name: "Resultado", value: "Recibe libre, sin oposición" }
+    ]);
+    options(passReceiver);
+}
+
 function beginPassDefense(passReceiver) {
     visualizerActionId = "pass";
     visualizerResultText = null;
@@ -4296,6 +4321,13 @@ function beginPassDefense(passReceiver) {
             { name: "Acción", value: "pass" },
             { name: "Estado", value: "no se encontró un defensor para el receptor" }
         ]);
+        return;
+    }
+
+    // la marca del receptor está expulsada: la celda está libre, no hay intercepción ni disputa.
+    // El receptor queda como si hubiese superado a su marca, pero sin bias (no se desgastó).
+    if (isSentOff(pair.defender)) {
+        receivePassUnmarked(passReceiver, pair.defender);
         return;
     }
 
@@ -4428,7 +4460,7 @@ function options(player) {
                 if (option.id === "free_kick" || option.id === "penalty_kick") {
                     var setPieceTeam = optionAttacker ? getTeamForPlayer(optionAttacker) : null;
                     var kickerRole = option.id === "penalty_kick" ? "forward" : "midfielder";
-                    setPieceAttacker = getLastPlayerInFormationRole(setPieceTeam, kickerRole);
+                    setPieceAttacker = getSetPieceTaker(setPieceTeam, kickerRole);
                     if (!setPieceAttacker) {
                         renderVisualizer([
                             { name: "Acción", value: option.id },
@@ -5027,6 +5059,145 @@ function executeComputerHalftimeSubstitution(team) {
     retiredSubstituteIds[team.id] = retiredPlayers;
     renderTeamColumns();
     return selectedChange;
+}
+
+// la Computadora, cuando le expulsan a un defensor o al arquero: saca a un delantero y pone a un
+// defensor (o arquero) del banco en la celda del expulsado (el expulsado pasa a la celda del delantero,
+// que queda vacía). Si no tiene a quién poner o ya usó todos los cambios, no hace nada.
+function executeComputerRedCardSubstitution(team, sentOffPlayer) {
+    if (!team || !matchController.isComputerTeam(team.id, selectedTeamIds[1])) {
+        return null;
+    }
+
+    var sentOffIndex = team.lineup.indexOf(sentOffPlayer);
+    var sentOffRole = sentOffIndex === -1 ? null : getFormationRole(team, sentOffIndex);
+    var incomingPosition = sentOffRole === "goalkeeper" ? "Q" : sentOffRole === "defender" ? "D" : null;
+    if (!incomingPosition) {
+        return null;
+    }
+
+    var substitutionRules = matchController.getComputerRules().substitutions || {};
+    var maxSubstitutions = Number(substitutionRules.max) || 3;
+    var retiredPlayers = retiredSubstituteIds[team.id] || [];
+    if (retiredPlayers.length >= maxSubstitutions) {
+        return null;
+    }
+
+    var substitutes = Array.isArray(team.substitutes) ? team.substitutes : [];
+    var incomingPlayer = substitutes.filter(function(candidate) {
+        return candidate.position === incomingPosition &&
+            retiredPlayers.indexOf(candidate.key) === -1 &&
+            !isInjured(candidate);
+    }).sort(function(first, second) {
+        return (Number(second.energy) || 0) - (Number(first.energy) || 0);
+    })[0];
+
+    // sale el delantero de menor energía que siga en cancha
+    var outgoingIndex = -1;
+    team.lineup.forEach(function(candidate, index) {
+        if (getFormationRole(team, index) !== "forward" || isSentOff(candidate)) {
+            return;
+        }
+        if (outgoingIndex === -1 ||
+            (Number(candidate.energy) || 0) < (Number(team.lineup[outgoingIndex].energy) || 0)) {
+            outgoingIndex = index;
+        }
+    });
+
+    if (!incomingPlayer || outgoingIndex === -1) {
+        return null;
+    }
+
+    var outgoingPlayer = team.lineup[outgoingIndex];
+    team.lineup[sentOffIndex] = incomingPlayer;
+    team.lineup[outgoingIndex] = sentOffPlayer;
+    substitutes.splice(substitutes.indexOf(incomingPlayer), 1);
+    substitutes.push(outgoingPlayer);
+    team.substitutes = substitutes;
+    retiredPlayers.push(outgoingPlayer.key);
+    retiredSubstituteIds[team.id] = retiredPlayers;
+
+    if (recieverPlayer === outgoingPlayer) {
+        recieverPlayer = incomingPlayer;
+    }
+    if (kickoffReceiver === outgoingPlayer) {
+        kickoffReceiver = incomingPlayer;
+    }
+    if (ballState.holder === outgoingPlayer) {
+        setBallPossession(incomingPlayer, ballState.action);
+    }
+
+    chronicle.push({
+        minute: getMinute(),
+        type: "s",
+        team: team.name,
+        player: incomingPlayer.name + " por " + outgoingPlayer.name
+    });
+    renderTeamColumns();
+    refreshBallPosition();
+    return { team: team, incomingPlayer: incomingPlayer, outgoingPlayer: outgoingPlayer };
+}
+
+// energía de quien ataja sin ser arquero (está ocupando una posición que no es la suya)
+var MAKESHIFT_KEEPER_ENERGY = 4;
+
+// arquero expulsado sin cambio (equipo humano, o la Computadora sin arquero suplente / sin cambios):
+// el último delantero va al arco y el expulsado queda en la celda del delantero, que queda vacía.
+function moveLastForwardToGoal(team, sentOffKeeper) {
+    if (!team || team.lineup[0] !== sentOffKeeper) {
+        return null;
+    }
+
+    var forwardIndex = -1;
+    for (var index = team.lineup.length - 1; index > 0; index--) {
+        if (getFormationRole(team, index) === "forward" && !isSentOff(team.lineup[index])) {
+            forwardIndex = index;
+            break;
+        }
+    }
+    if (forwardIndex === -1) {
+        return null;
+    }
+
+    var newKeeper = team.lineup[forwardIndex];
+    team.lineup[0] = newKeeper;
+    team.lineup[forwardIndex] = sentOffKeeper;
+    syncMakeshiftKeeperEnergy(team);
+    renderTeamColumns();
+    refreshBallPosition();
+    return { team: team, player: newKeeper };
+}
+
+// quien ataja sin ser arquero juega con energía 4; cuando deja el arco recupera su energía normal
+function syncMakeshiftKeeperEnergy(team) {
+    if (!team || !team.lineup) {
+        return;
+    }
+    team.lineup.concat(team.substitutes || []).forEach(function(player, index) {
+        if (!player) {
+            return;
+        }
+        var isMakeshiftKeeper = index === 0 && player.position !== "Q" && !isSentOff(player);
+        if (isMakeshiftKeeper && player.normalEnergy === undefined) {
+            player.normalEnergy = player.energy;
+            player.energy = MAKESHIFT_KEEPER_ENERGY;
+        } else if (!isMakeshiftKeeper && player.normalEnergy !== undefined) {
+            player.energy = player.normalEnergy;
+            delete player.normalEnergy;
+        }
+    });
+}
+
+// al empezar un partido nuevo nadie arrastra la energía de arquero improvisado del partido anterior
+function restoreMakeshiftKeeperEnergy(teamList) {
+    (teamList || []).forEach(function(team) {
+        (team.lineup || []).concat(team.substitutes || []).forEach(function(player) {
+            if (player && player.normalEnergy !== undefined) {
+                player.energy = player.normalEnergy;
+                delete player.normalEnergy;
+            }
+        });
+    });
 }
 
 function announceMatchSubstitution(team, incomingPlayer, outgoingPlayer, onComplete) {
@@ -6150,6 +6321,22 @@ function showFunctionResult(name, value) {
     var incidentActions = ["dribble", "dribble_gk", "shot", "cabezazo", "cross", "corner_kick"];
     if (incidentActions.indexOf(name) !== -1 && !visualizerSnackbarVisible) {
         var notices = pendingCardIncidents.map(function(card) {
+            if (card.type === "k") {
+                return {
+                    label: "AL ARCO · " + card.team.name,
+                    detail: card.player,
+                    team: card.team,
+                    type: "substitution"
+                };
+            }
+            if (card.type === "s") {
+                return {
+                    label: "CAMBIO · " + card.team.name,
+                    detail: card.player,
+                    team: card.team,
+                    type: "substitution"
+                };
+            }
             return {
                 label: card.type === "r" ? "TARJETA ROJA" : "TARJETA AMARILLA",
                 detail: card.player + " · " + card.team.name,
@@ -6475,6 +6662,25 @@ function getBooked(player) {
             player: newCard.player,
             team: bookedTeam
         });
+        if (newCard.type === "r") {
+            var redCardChange = executeComputerRedCardSubstitution(bookedTeam, bookedPlayer);
+            if (redCardChange) {
+                pendingCardIncidents.push({
+                    type: "s",
+                    player: "Entra " + redCardChange.incomingPlayer.name + " · sale " + redCardChange.outgoingPlayer.name,
+                    team: bookedTeam
+                });
+            } else if (bookedTeam.lineup[0] === bookedPlayer) {
+                var makeshiftKeeper = moveLastForwardToGoal(bookedTeam, bookedPlayer);
+                if (makeshiftKeeper) {
+                    pendingCardIncidents.push({
+                        type: "k",
+                        player: makeshiftKeeper.player.name + " va al arco (energía " + MAKESHIFT_KEEPER_ENERGY + ")",
+                        team: bookedTeam
+                    });
+                }
+            }
+        }
     }
 
     showFunctionResult("getBooked", result);
@@ -6889,6 +7095,19 @@ function getFirstMidfielder(team) {
     return team.lineup[defenderCount + 1] || null;
 }
 
+// ejecutante de tiro libre (último mediocampista) o penal (último delantero). Si está expulsado,
+// patea el que le sigue para atrás en la lista, yendo hacia el propio arquero.
+function getSetPieceTaker(team, role) {
+    var designated = getLastPlayerInFormationRole(team, role);
+    var index = designated ? team.lineup.indexOf(designated) : -1;
+    for (; index >= 0; index--) {
+        if (!isSentOff(team.lineup[index])) {
+            return team.lineup[index];
+        }
+    }
+    return null;
+}
+
 function getLastPlayerInFormationRole(team, role) {
     if (!team || !team.lineup) {
         return null;
@@ -6944,7 +7163,31 @@ function getLastPlayerInFormationRole(team, role) {
 
         // difference = -10;
 
-        if (difference > 0) {
+        // celda con un expulsado: no hay cabezazo. Si el expulsado es el delantero, la agarra el defensor;
+        // si es el defensor, el delantero queda solo y es gol.
+        var attackerSentOff = isSentOff(actualAttacker);
+        var defenderSentOff = !attackerSentOff && isSentOff(resolvedDefender);
+
+        if (attackerSentOff) {
+            var crossDefendingTeam = getTeamForPlayer(resolvedDefender);
+            var crossKeeper = isSentOff(resolvedDefender) && crossDefendingTeam
+                ? crossDefendingTeam.lineup[0] || null
+                : resolvedDefender;
+            result.outcome = "Pérdida";
+            result.summary = playerKey(actualAttacker) + " está expulsado: nadie va a cabecear y la pelota queda para " +
+                playerKey(crossKeeper);
+            recieverPlayer = crossKeeper;
+            result.contested = null;
+            difference = -1;
+        } else if (defenderSentOff) {
+            result.outcome = "Gol";
+            result.summary = playerKey(resolvedDefender) + " está expulsado: " + playerKey(actualAttacker) +
+                " cabecea solo y convierte";
+            addMatchStat("shots", actualAttacker);
+            goal(actualAttacker);
+            recieverPlayer = kickoffReceiver;
+            difference = 1;
+        } else if (difference > 0) {
             result.outcome = "Gol";
             result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
             addMatchStat("shots", actualAttacker);
@@ -7033,14 +7276,26 @@ function getForwardTarget(player) {
         ? bypassedDribbleOpponent
         : getDribbleMarker(player);
     var markerIndex = opposingTeam.lineup.indexOf(marker);
-    var nextIndex = markerIndex - 1;
-
-    if (markerIndex === -1 || nextIndex < 0 ||
-        getFormationRole(opposingTeam, nextIndex) === "goalkeeper") {
+    if (markerIndex === -1) {
         return null;
     }
 
-    return opposingTeam.lineup[nextIndex];
+    var nextIndex = getNextActiveDefenderIndex(opposingTeam, markerIndex - 1);
+    return nextIndex === -1 ? null : opposingTeam.lineup[nextIndex];
+}
+
+// desde fromIndex hacia el arco, primer rival que no esté expulsado (los expulsados se saltean).
+// El arquero queda fuera: si no queda nadie antes que él, devuelve -1.
+function getNextActiveDefenderIndex(team, fromIndex) {
+    for (var index = fromIndex; index >= 0; index--) {
+        if (getFormationRole(team, index) === "goalkeeper") {
+            return -1;
+        }
+        if (!isSentOff(team.lineup[index])) {
+            return index;
+        }
+    }
+    return -1;
 }
 
 // Avanzar: igual que el dribble, pero elegido por el atacante para seguir avanzando con la pelota
@@ -7362,7 +7617,7 @@ function pass(attacker) {
             }
 
             var playerName = playerKey(player);
-            if (playerName !== attackerName) {
+            if (playerName !== attackerName && !isSentOff(player)) {
                 candidates.push(playerName);
             }
         }
@@ -7647,7 +7902,26 @@ function corner_kick(attacker, attackerDice, defenderDice) {
     var firstMidfielder = getFirstMidfielder(defendingTeam);
     recieverPlayer = null;
 
-    if (difference > 2) {
+    // celda con un expulsado, igual que en el centro: si el expulsado es el que cabecea, la agarra el
+    // defensor (o el arquero si los dos están expulsados); si es el defensor, es gol.
+    var cornerAttackerSentOff = isSentOff(actualAttacker);
+    var cornerDefenderSentOff = isSentOff(resolvedDefender);
+
+    if (cornerAttackerSentOff) {
+        var cornerKeeper = cornerDefenderSentOff ? defendingTeam.lineup[0] || null : resolvedDefender;
+        result.outcome = "Pérdida";
+        result.summary = playerKey(actualAttacker) + " está expulsado: nadie va a cabecear y la pelota queda para " +
+            playerKey(cornerKeeper);
+        recieverPlayer = cornerKeeper;
+        difference = -2;
+    } else if (cornerDefenderSentOff) {
+        result.outcome = "Gol";
+        result.summary = playerKey(resolvedDefender) + " está expulsado: " + playerKey(actualAttacker) +
+            " cabecea solo y convierte";
+        goal(actualAttacker);
+        recieverPlayer = kickoffReceiver;
+        difference = 3;
+    } else if (difference > 2) {
         result.outcome = "Gol";
         result.summary = playerKey(actualAttacker) + " gana el cabezazo y convierte";
         goal(actualAttacker);

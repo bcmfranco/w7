@@ -42,6 +42,7 @@
                     waste: 1
                 },
                 substitutions: {
+                    max: 3,
                     halftime: {
                         count: 1,
                         samePosition: true,
