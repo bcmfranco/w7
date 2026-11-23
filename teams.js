@@ -32,7 +32,7 @@ window.gameTeams = [
         },
         {
             id: "brasil",
-            name: "Brasil",
+            name: "Brazil",
             region: "america1",
             jersey: {
                 "home-kit": ["#d1d728", "#1c441e"],
@@ -62,7 +62,7 @@ window.gameTeams = [
         },
         {
         id: "inglaterra",
-        name: "Inglaterra",
+        name: "England",
         region: "europa1",
         jersey: {
             "home-kit": ["#f5f5f5", "#202d50"],
@@ -92,7 +92,7 @@ window.gameTeams = [
     },
     {
         id: "francia",
-        name: "Francia",
+        name: "France",
         region: "europa1",
         jersey: {
             "home-kit": ["#233c91", "#f5f5f5"],
@@ -122,7 +122,7 @@ window.gameTeams = [
     },
         {
         id: "italia",
-        name: "Italia",
+        name: "Italy",
         region: "europa2",
         jersey: {
             "home-kit": ["#294782", "#f5f5f5"],
@@ -152,7 +152,7 @@ window.gameTeams = [
     },
     {
         id: "alemania",
-        name: "Alemania",
+        name: "Germany",
         region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#202020"],
@@ -242,7 +242,7 @@ window.gameTeams = [
     },
         {
         id: "espana",
-        name: "Espana",
+        name: "Spain",
         region: "europa1",
         jersey: {
             "home-kit": ["#993232", "#a8a22c"],
@@ -332,7 +332,7 @@ window.gameTeams = [
     },
     {
         id: "japon",
-        name: "Japon",
+        name: "Japan",
         region: "asia",
         jersey: {
             "home-kit": ["#192541", "#f5f5f5"],
@@ -362,7 +362,7 @@ window.gameTeams = [
     },
     {
         id: "coreadelsur",
-        name: "Corea del S",
+        name: "South Korea",
         region: "asia",
         jersey: {
             "home-kit": ["#ba1c33", "#f5f5f5"],
@@ -392,7 +392,7 @@ window.gameTeams = [
     },
     {
         id: "estadosunidos",
-        name: "Estados U",
+        name: "USA",
         region: "america2",
         jersey: {
             "home-kit": ["#f5f5f5", "#611313"],
@@ -422,7 +422,7 @@ window.gameTeams = [
     },
     {
         id: "turquia",
-        name: "Turquia",
+        name: "Turkey",
         region: "europa2",
         jersey: {
             "home-kit": ["#6e202c", "#f5f5f5"],
@@ -482,7 +482,7 @@ window.gameTeams = [
     },
         {
         id: "holanda",
-        name: "Holanda",
+        name: "Netherlands",
         region: "europa2",
         jersey: {
             "home-kit": ["#974400", "#f5f5f5"],
@@ -572,7 +572,7 @@ window.gameTeams = [
     },
     {
         id: "croacia",
-        name: "Croacia",
+        name: "Croatia",
         region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#780d0d"],
@@ -602,7 +602,7 @@ window.gameTeams = [
     },
     {
         id: "dinamarca",
-        name: "Dinamarca",
+        name: "Denmark",
         region: "europa1",
         jersey: {
             "home-kit": ["#8e1b2c", "#f5f5f5"],
@@ -632,7 +632,7 @@ window.gameTeams = [
     },
     {
         id: "suecia",
-        name: "Suecia",
+        name: "Sweden",
         region: "europa1",
         jersey: {
             "home-kit": ["#f4d21f", "#18366c"],
@@ -662,7 +662,7 @@ window.gameTeams = [
     },
     {
         id: "camerun",
-        name: "Camerun",
+        name: "Cameroon",
         region: "africa",
         jersey: {
             "home-kit": ["#133422", "#f5f5f5"],
@@ -692,7 +692,7 @@ window.gameTeams = [
     },
     {
         id: "sudafrica",
-        name: "Sudafrica",
+        name: "South Africa",
         region: "africa",
         jersey: {
             "home-kit": ["#f5f5f5", "#133523"],
@@ -782,7 +782,7 @@ window.gameTeams = [
     },
     {
         id: "eslovenia",
-        name: "Eslovenia",
+        name: "Slovenia",
         region: "europa2",
         jersey: {
             "home-kit": ["#1e361e", "#f5f5f5"],
@@ -812,7 +812,7 @@ window.gameTeams = [
     },
     {
         id: "tunez",
-        name: "Tunez",
+        name: "Tunisia",
         region: "africa",
         jersey: {
             "home-kit": ["#d71935", "#f5f5f5"],
@@ -842,7 +842,7 @@ window.gameTeams = [
     },
     {
         id: "arabiasaudita",
-        name: "Arabia S",
+        name: "Saudi Arabia",
         region: "asia",
         jersey: {
             "home-kit": ["#168447", "#f5f5f5"],
@@ -872,7 +872,7 @@ window.gameTeams = [
     },
     {
         id: "belgica",
-        name: "Belgica",
+        name: "Belgium",
         region: "europa2",
         jersey: {
             "home-kit": ["#d71935", "#f5f5f5"],
@@ -902,7 +902,7 @@ window.gameTeams = [
     },
     {
         id: "rusia",
-        name: "Rusia",
+        name: "Russia",
         region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#1b1042"],
@@ -932,7 +932,7 @@ window.gameTeams = [
     },
     {
         id: "polonia",
-        name: "Polonia",
+        name: "Poland",
         region: "europa2",
         jersey: {
             "home-kit": ["#f5f5f5", "#d71935"],
@@ -962,7 +962,7 @@ window.gameTeams = [
     },
     {
     id: "irlanda",
-    name: "Irlanda",
+    name: "Ireland",
     region: "europa1",
     jersey: {
         "home-kit": ["#1c3b2a", "#e3e3e3"],
@@ -1023,7 +1023,7 @@ window.gameTeams = [
 },
 {
     id: "trinidadtobago",
-    name: "Trinidad y T",
+    name: "Trinidad & T",
     region: "america2",
     jersey: {
         "home-kit": ["#f6f6f6", "#111111"],
@@ -1083,7 +1083,7 @@ window.gameTeams = [
 },
 {
     id: "unitedarabemirates",
-    name: "Emitaros A U",
+    name: "UAE",
     region: "asia",
     jersey: {
         "home-kit": ["#e4e4e4", "#163424"],
@@ -1113,7 +1113,7 @@ window.gameTeams = [
 },
 {
     id: "newzealand",
-    name: "N Zealanda",
+    name: "New Zealand",
     region: "asia",
     jersey: {
         "home-kit": ["#e5e5e5", "#212121"],
@@ -1353,7 +1353,7 @@ window.gameTeams = [
 },
 {
     id: "egipto",
-    name: "Egipto",
+    name: "Egypt",
     region: "africa",
     jersey: {
         "home-kit": ["#862528", "#e5e5e5"],
@@ -1383,7 +1383,7 @@ window.gameTeams = [
 },
 {
     id: "marruecos",
-    name: "Marruecos",
+    name: "Morocco",
     region: "africa",
     jersey: {
         "home-kit": ["#d71920", "#ededed"],
@@ -1473,7 +1473,7 @@ window.gameTeams = [
     },
     {
         id: "boca",
-        name: "Boca J",
+        name: "Boca Jrs",
         region: "club",
         jersey: {
             "home-kit": ["#102451", "#f0f0f0"],
@@ -1503,7 +1503,7 @@ window.gameTeams = [
     },
     {
         id: "manutd",
-        name: "Manchester U",
+        name: "Man United",
         region: "club",
         jersey: {
             "home-kit": ["#710a0d", "#f0f0f0"],
@@ -1863,7 +1863,7 @@ window.gameTeams = [
     },
     {
         id: "bayern",
-        name: "B Munich",
+        name: "Bayern Munich",
         region: "club",
         jersey: {
             "home-kit": ["#6f2022", "#f4f4f4"],

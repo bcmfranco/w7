@@ -2,7 +2,7 @@
         window.matchController = (function() {
             var matchConfig = window.matchConfig;
             if (!matchConfig || typeof matchConfig.allowTie !== "boolean") {
-                throw new Error("match-config.js debe definir allowTie como un booleano.");
+                throw new Error("match-config.js must define allowTie as a boolean.");
             }
 
             var matchType = null;
@@ -212,7 +212,7 @@
                     }
 
                     var token = computerTurnToken;
-                    computerStatus = "COM está pensando";
+                    computerStatus = "COM is thinking";
                     showStatus(computerStatus);
                     computerTurnTimer = setTimeout(function() {
                         if (token !== computerTurnToken) {
@@ -242,7 +242,7 @@
                         return;
                     }
 
-                    computerStatus = "COM está eligiendo un pase";
+                    computerStatus = "COM is choosing a pass";
                     showStatus(computerStatus);
                     var token = computerTurnToken;
                     computerPassTimer = setTimeout(function() {
@@ -264,7 +264,7 @@
                         { value: "wait", weight: computerRules.passDefense.wait }
                     ]);
                     var token = computerTurnToken;
-                    computerStatus = "COM está pensando si interceptar";
+                    computerStatus = "COM is deciding whether to intercept";
                     showStatus(computerStatus);
                     computerPassTimer = setTimeout(function() {
                         if (token !== computerTurnToken) {
@@ -293,7 +293,7 @@
 
                 setAllowTie: function(allowTie) {
                     if (typeof allowTie !== "boolean") {
-                        throw new TypeError("allowTie debe ser un booleano.");
+                        throw new TypeError("allowTie must be a boolean.");
                     }
                     matchConfig.allowTie = allowTie;
                 },
@@ -383,6 +383,11 @@
                     return turnPlayer || fallbackPlayer || null;
                 },
 
+                // jugador al que le toca, en cualquier tipo de partido (para el indicador de turno)
+                getCurrentTurnPlayer: function(fallbackPlayer) {
+                    return turnPlayer || fallbackPlayer || null;
+                },
+
                 isTurnPlayer: function(player, fallbackPlayer) {
                     return this.getTurnPlayer(fallbackPlayer) === player;
                 },
@@ -392,10 +397,10 @@
                         return "";
                     }
                     if (playerTeamId === player1TeamId) {
-                        return "P1 juega · ";
+                        return "P1 plays · ";
                     }
                     if (playerTeamId === player2TeamId) {
-                        return "P2 juega · ";
+                        return "P2 plays · ";
                     }
                     return "";
                 }

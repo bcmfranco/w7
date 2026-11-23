@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Football match</title>
     <style>
         * {
             box-sizing: border-box;
@@ -244,7 +244,7 @@
         }
 
         .visualizer-incident-item::after {
-            content: "Hacé clic para continuar";
+            content: "Click to continue";
             margin-top: 6px;
             color: inherit;
             opacity: 0.8;
@@ -2935,7 +2935,7 @@
             }
 
             #visualizer-content .visualizer-incident-item::after {
-                content: "Tocá para continuar";
+                content: "Tap to continue";
                 font-size: 0.78rem;
             }
 
@@ -3386,7 +3386,10 @@
         /* el visor suma la franja de turno: un poco más de alto en desktop */
         @media (min-width: 601px) {
             #visualizer {
-                flex-basis: clamp(140px, 27vh, 220px);
+                flex: 0 0 auto;
+                height: auto;
+                min-height: clamp(140px, 27vh, 220px);
+                overflow: visible;
             }
         }
 
@@ -3401,6 +3404,69 @@
         :root:root .wizard-energy-fill,
         :root:root .wizard-energy-ghost {
             border-radius: 0;
+        }
+
+        /* ---- indicadores en la cancha ---- */
+        #field {
+            position: relative;
+        }
+
+        .field-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .field-arrow {
+            stroke-width: 4;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+            stroke-dasharray: var(--arrow-length) var(--arrow-length);
+            stroke-dashoffset: var(--arrow-length);
+            animation: field-arrow-draw 420ms ease-out forwards;
+        }
+
+        .field-arrow-shot {
+            stroke-width: 5;
+        }
+
+        @keyframes field-arrow-draw {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .player-slot.mark-duel {
+            position: relative;
+            z-index: 2;
+            box-shadow: inset 0 0 0 3px var(--mark-color, var(--accent));
+            transition: opacity 200ms ease, transform 200ms ease;
+        }
+
+        .player-slot.mark-winner {
+            transform: scale(1.06);
+            box-shadow: inset 0 0 0 3px var(--mark-color, var(--accent)), 0 0 0 2px var(--ink);
+        }
+
+        .player-slot.mark-loser {
+            opacity: 0.35;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .field-arrow {
+                animation: none;
+                stroke-dashoffset: 0;
+            }
+
+            .player-slot.mark-duel {
+                transition: none;
+            }
+
+            .player-slot.mark-winner {
+                transform: none;
+            }
         }
 
         /* ---- indicador de turno: el color del equipo solo como acento ---- */
@@ -3707,16 +3773,16 @@
 <body>
     <section id="pre-match" aria-labelledby="pre-match-title">
         <header class="pre-match-header">
-            <span class="pre-match-eyebrow">Antes del partido</span>
-            <h1 id="pre-match-title">Prepará el encuentro</h1>
-            <p id="pre-match-subtitle">Elegí la competencia.</p>
-            <button type="button" id="theme-toggle" aria-pressed="true">Modo día</button>
+            <span class="pre-match-eyebrow">Before the match</span>
+            <h1 id="pre-match-title">Set up the match</h1>
+            <p id="pre-match-subtitle">Choose the competition.</p>
+            <button type="button" id="theme-toggle" aria-pressed="true">Day mode</button>
         </header>
         <div
             class="pre-match-progress"
             id="pre-match-progress"
             role="progressbar"
-            aria-label="Progreso del encuentro"
+            aria-label="Match setup progress"
             aria-valuemin="1"
             aria-valuemax="5"
             aria-valuenow="1"
@@ -3726,21 +3792,21 @@
         </div>
         <div id="wizard-step-content"></div>
         <footer class="wizard-footer">
-            <button type="button" id="wizard-back" class="wizard-nav-button hidden">Volver</button>
-            <button type="button" id="wizard-start" class="wizard-nav-button hidden">Comenzar el partido</button>
-            <button type="button" id="wizard-next" class="wizard-nav-button primary" disabled>Continuar</button>
+            <button type="button" id="wizard-back" class="wizard-nav-button hidden">Back</button>
+            <button type="button" id="wizard-start" class="wizard-nav-button hidden">Start the match</button>
+            <button type="button" id="wizard-next" class="wizard-nav-button primary" disabled>Continue</button>
         </footer>
     </section>
     <div id="app" class="hidden">
         <main id="game-panel">
-            <div id="scoreboard" aria-label="Marcador de goles">
+            <div id="scoreboard" aria-label="Scoreboard">
             </div>
             <div id="clock">0</div>
-            <section id="shootout-board" class="hidden" aria-live="polite" aria-label="Tanda de penales"></section>
+            <section id="shootout-board" class="hidden" aria-live="polite" aria-label="Penalty shootout"></section>
             <div id="field"></div>
         </main>
 
-        <button type="button" id="overlay-close">← Volver</button>
+        <button type="button" id="overlay-close">← Back</button>
 
         <aside id="ui-panel">
 
@@ -3748,39 +3814,39 @@
                 <legend>Current</legend>
                 <div class="current-row">
                     <strong>Attacker</strong>
-                    <span id="current-attacker" class="current-value">sin selección</span>
+                    <span id="current-attacker" class="current-value">none selected</span>
                 </div>
             </fieldset>
 
-            <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Expandir panel de juego" aria-expanded="false" aria-controls="sheet-content">
+            <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Expand game panel" aria-expanded="false" aria-controls="sheet-content">
                 <span aria-hidden="true"></span>
             </button>
 
-            <div class="sheet-tabs" role="tablist" aria-label="Panel del partido">
-                <button type="button" class="sheet-tab" id="sheet-tab-game" role="tab" aria-selected="true" aria-controls="visualizer">JUEGO</button>
-                <button type="button" class="sheet-tab" id="sheet-tab-actions" role="tab" aria-selected="false" aria-controls="button-panel">ACCIONES</button>
-                <button type="button" class="sheet-tab" id="sheet-tab-chronicle" role="tab" aria-selected="false" aria-controls="mobile-chronicle">CRÓNICA</button>
+            <div class="sheet-tabs" role="tablist" aria-label="Match panel">
+                <button type="button" class="sheet-tab" id="sheet-tab-game" role="tab" aria-selected="true" aria-controls="visualizer">GAME</button>
+                <button type="button" class="sheet-tab" id="sheet-tab-actions" role="tab" aria-selected="false" aria-controls="button-panel">ACTIONS</button>
+                <button type="button" class="sheet-tab" id="sheet-tab-chronicle" role="tab" aria-selected="false" aria-controls="mobile-chronicle">LOG</button>
             </div>
 
             <div id="sheet-content" role="tabpanel" aria-labelledby="sheet-tab-game">
                 <div id="visualizer" class="panel-box">
                     <div id="visualizer-content">
-                        <strong>Visor</strong>
-                        <span>Acá se expondrá el resultado de la función, la opción elegida o el estado actual.</span>
+                        <strong>Viewer</strong>
+                        <span>The result of each play, the chosen option or the current state will show up here.</span>
                     </div>
                 </div>
 
                 <div id="button-panel" class="panel-box">
                     <fieldset class="options-fieldset">
-                        <legend>Acciones</legend>
+                        <legend>Actions</legend>
                         <div class="action-shortcuts">
-                            <button type="button" id="options-reset-button" class="options-reset-button">Opciones</button>
-                            <button type="button" id="locker-home-button" class="options-reset-button">Vestuario local</button>
-                            <button type="button" id="locker-away-button" class="options-reset-button">Vestuario visitante</button>
+                            <button type="button" id="options-reset-button" class="options-reset-button">Options</button>
+                            <button type="button" id="locker-home-button" class="options-reset-button">Home locker room</button>
+                            <button type="button" id="locker-away-button" class="options-reset-button">Away locker room</button>
                             <button type="button" id="chronicle-button" class="options-reset-button">Stats</button>
                         </div>
                         <div class="bias-control hidden" aria-hidden="true">
-                            <label for="bias-input">Cansancio</label><!-- oculto: el motor lo usa internamente para el cansancio -->
+                            <label for="bias-input">Fatigue</label><!-- oculto: el motor lo usa internamente para el cansancio -->
                             <input id="bias-input" type="number" min="0" step="1" value="0" />
                         </div>
                         <div class="choice-list" id="choice-list"></div>
@@ -3789,24 +3855,24 @@
                         </button>
                         <div id="dice-panel" class="dice-panel hidden">
                             <fieldset class="dice-fieldset">
-                                <legend>Dados</legend>
+                                <legend>Dice</legend>
                                 <div class="dice-row">
                                     <div class="die-control">
-                                        <span class="die-control-label">Atacante</span>
-                                        <button type="button" id="attacker-die" class="die-button" title="Tirar dado del atacante" disabled>🎲</button>
+                                        <span class="die-control-label">Attacker</span>
+                                        <button type="button" id="attacker-die" class="die-button" title="Roll the attacker's die" disabled>🎲</button>
                                     </div>
                                     <div class="die-control">
-                                        <span class="die-control-label">Defensor</span>
-                                        <button type="button" id="defender-die" class="die-button" title="Tirar dado del defensor" disabled>🎲</button>
+                                        <span class="die-control-label">Defender</span>
+                                        <button type="button" id="defender-die" class="die-button" title="Roll the defender's die" disabled>🎲</button>
                                     </div>
                                 </div>
                             </fieldset>
                         </div>
                     </fieldset>
                 </div>
-                <div id="mobile-chronicle" aria-label="Crónica del partido"></div>
+                <div id="mobile-chronicle" aria-label="Match log"></div>
             </div>
-            <button type="button" id="mobile-menu-button" aria-expanded="false" aria-label="Pausa: opciones, crónica y vestuarios">Pause</button>
+            <button type="button" id="mobile-menu-button" aria-expanded="false" aria-label="Pause: options, match log and locker rooms">Pause</button>
         </aside>
     </div>
 
@@ -3838,19 +3904,19 @@
             function setExpanded(isExpanded) {
                 sheet.dataset.state = isExpanded ? "expanded" : "collapsed";
                 handle.setAttribute("aria-expanded", isExpanded ? "true" : "false");
-                handle.setAttribute("aria-label", isExpanded ? "Contraer panel de juego" : "Expandir panel de juego");
+                handle.setAttribute("aria-label", isExpanded ? "Collapse game panel" : "Expand game panel");
                 sheet.style.height = "";
             }
 
             function renderChronicle() {
                 var entries = Array.isArray(window.chronicle) ? window.chronicle : [];
-                var labels = { g: "Gol", y: "Amarilla", i: "Falta recibida", r: "Roja", k: "Lesionado", s: "Cambio" };
+                var labels = { g: "Goal", y: "Yellow card", i: "Foul suffered", r: "Red card", k: "Injured", s: "Substitution" };
                 chroniclePanel.textContent = "";
 
                 if (!entries.length) {
                     var empty = document.createElement("p");
                     empty.className = "chronicle-entry";
-                    empty.textContent = "Todavía no hay eventos en la crónica.";
+                    empty.textContent = "No events in the log yet.";
                     chroniclePanel.appendChild(empty);
                     return;
                 }

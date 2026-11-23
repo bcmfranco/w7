@@ -38,46 +38,46 @@ window.tournamentConfig = Object.freeze({
     competitions: Object.freeze({
         friendly: Object.freeze({
             id: "friendly",
-            name: "Amistoso",
+            name: "Friendly",
             format: null
         }),
         konamiCup: Object.freeze({
             id: "konami-cup",
-            name: "Copa Konami",
+            name: "Konami Cup",
             format: tournamentFormats.roundRobin,
             teamCount: 8
         }),
         kirinCup: Object.freeze({
             id: "kirin-cup",
-            name: "Copa Kirin",
+            name: "Kirin Cup",
             format: tournamentFormats.elimination,
             teamCount: 8
         }),
         // copas continentales: eliminación directa, solo con selecciones de las regiones indicadas
         europeCup: Object.freeze({
             id: "europe-cup",
-            name: "Copa Europa",
+            name: "Europe Cup",
             format: tournamentFormats.elimination,
             teamCount: 16,
             regions: Object.freeze(["europa1", "europa2"])
         }),
         americaCup: Object.freeze({
             id: "america-cup",
-            name: "Copa América",
+            name: "America Cup",
             format: tournamentFormats.elimination,
             teamCount: 16,
             regions: Object.freeze(["america1", "america2"])
         }),
         africaCup: Object.freeze({
             id: "africa-cup",
-            name: "Copa África",
+            name: "Africa Cup",
             format: tournamentFormats.elimination,
             teamCount: 8,
             regions: Object.freeze(["africa"])
         }),
         asiaCup: Object.freeze({
             id: "asia-cup",
-            name: "Copa Asia",
+            name: "Asia Cup",
             format: tournamentFormats.elimination,
             teamCount: 8,
             regions: Object.freeze(["asia"])
