@@ -243,6 +243,10 @@ function advanceTeamSelection() {
 
     teamSelectionSide = teamSelectionSide === 0 ? 1 : 2;
     previewTeamId = null;
+    // confirmado el segundo equipo, se pasa directo a elegir camisetas
+    if (teamSelectionSide === 2 && selectedTeamIds[0] && selectedTeamIds[1]) {
+        wizardStep = 3;
+    }
     renderPreMatchWizard();
 }
 
@@ -2122,6 +2126,8 @@ function renderControllerBoard(container) {
 
 function renderPreMatchWizard() {
     wizardContent.innerHTML = "";
+    // en "Elegí la competencia" el modo día / noche es uno de los botones: el del encabezado se oculta
+    themeToggleButton.classList.toggle("hidden", !(cupStarted && !cupCurrentMatch) && wizardStep === 0);
     var title = document.getElementById("pre-match-title");
     var eyebrow = document.querySelector(".pre-match-eyebrow");
     var footer = document.querySelector(".wizard-footer");
@@ -2205,16 +2211,27 @@ function renderPreMatchWizard() {
             renderPreMatchWizard();
         });
         list.appendChild(friendlyButton);
+        list.classList.add("wizard-competition-list");
 
         var tournamentButton = document.createElement("button");
         tournamentButton.type = "button";
         tournamentButton.className = "wizard-choice wizard-match-type";
-        tournamentButton.textContent = "Torneo";
+        tournamentButton.textContent = "Copa";
         tournamentButton.addEventListener("click", function() {
             wizardStep = 6;
             renderPreMatchWizard();
         });
         list.appendChild(tournamentButton);
+
+        var themeButton = document.createElement("button");
+        themeButton.type = "button";
+        themeButton.className = "wizard-choice wizard-match-type";
+        themeButton.textContent = themeToggleButton.textContent;
+        themeButton.addEventListener("click", function() {
+            setDarkMode(themeToggleButton.getAttribute("aria-pressed") !== "true");
+            themeButton.textContent = themeToggleButton.textContent;
+        });
+        list.appendChild(themeButton);
         wizardContent.appendChild(list);
         wizardNextButton.disabled = true;
     } else if (isTournamentSelection) {
@@ -2452,12 +2469,11 @@ function renderPreMatchWizard() {
         var selection = document.createElement("div");
         selection.className = "wizard-team-selection";
         [
-            { label: getWizardSideLabel(0), sideIndex: 0 },
-            { label: getWizardSideLabel(1), sideIndex: 1 }
+            { label: getWizardControllerLabel(0), sideIndex: 0 },
+            { label: getWizardControllerLabel(1), sideIndex: 1 }
         ].forEach(function(side) {
             var slot = document.createElement("div");
             slot.className = "wizard-team-slot";
-            slot.textContent = side.label;
             var teamName = document.createElement("strong");
             var selectedTeam = teams.find(function(team) {
                 return team.id === selectedTeamIds[side.sideIndex];
@@ -2470,6 +2486,10 @@ function renderPreMatchWizard() {
             var displayedTeam = previewTeam || selectedTeam;
             teamName.textContent = displayedTeam ? displayedTeam.name : "Elegir equipo";
             slot.appendChild(teamName);
+            var controllerLabel = document.createElement("span");
+            controllerLabel.className = "wizard-team-slot-controller";
+            controllerLabel.textContent = side.label;
+            slot.appendChild(controllerLabel);
             if (displayedTeam) {
                 slot.appendChild(createTeamEnergy(displayedTeam));
             }
@@ -2505,8 +2525,12 @@ function renderPreMatchWizard() {
         );
         wizardContent.appendChild(selection);
         wizardNextButton.textContent = "Elegir camisetas";
-        wizardNextButton.disabled = !selectedTeamIds[0] || !selectedTeamIds[1] ||
-            teamSelectionSide !== 2;
+        // al confirmar el segundo equipo se avanza solo: el botón solo aparece si se volvió a esta
+        // pantalla con los dos equipos ya elegidos y no se está cambiando ninguno
+        var teamsAlreadyConfirmed = Boolean(selectedTeamIds[0] && selectedTeamIds[1]) &&
+            teamSelectionSide === 2 && !previewTeamId;
+        wizardNextButton.classList.toggle("hidden", !teamsAlreadyConfirmed);
+        wizardNextButton.disabled = !teamsAlreadyConfirmed;
     } else if (wizardStep === 3) {
         selectedTeamIds.forEach(function(teamId) {
             var team = teams.find(function(candidate) {
@@ -2665,6 +2689,15 @@ function renderPreMatchWizard() {
                     ? "Completá los " + selectedCupCompetition.teamCount +
                         " lugares de " + selectedCupCompetition.name + "."
                     : "Ajustá la formación y las alineaciones antes de comenzar.";
+}
+
+// etiqueta corta de quién maneja cada lado en la elección de equipos: 1P, 2P o COM
+function getWizardControllerLabel(sideIndex) {
+    var type = matchController.getType();
+    if (type === "com-com" || (type === "p1-com" && sideIndex === 1)) {
+        return "COM";
+    }
+    return sideIndex === 0 ? "1P" : "2P";
 }
 
 function getWizardSideLabel(sideIndex) {
