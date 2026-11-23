@@ -321,7 +321,7 @@ function createCupSchedule() {
     return matches;
 }
 
-// copas disponibles en el apartado Torneo, en el orden en que se muestran
+// copas disponibles en el apartado Copa, en el orden en que se muestran
 function getCupCompetitions() {
     var competitions = tournamentConfig.competitions;
     return [
@@ -761,7 +761,7 @@ function renderCupFixture(panel) {
     }
 }
 
-// ---- guardado del torneo (un solo slot en localStorage, formato compacto de texto) ----
+// ---- guardado de la copa (un solo slot en localStorage, formato compacto de texto) ----
 // formato: version|idCopa|idEquipoP1|id1,id2,...|r1,r2,...
 // cada resultado, en el orden del fixture (o de las rondas del cuadro), es "" si falta jugar o
 // "golesLocal.golesVisitante.ganador[p][s]": ganador = índice del lugar en base 36 ("-" si empate),
@@ -804,7 +804,26 @@ function encodeTournament() {
 // - control: 2 caracteres para detectar códigos incompletos o mal copiados.
 // Todos los números van en una base de 64 símbolos, un carácter por número.
 var SAVE_CODE_PREFIX = "W6";
-var SAVE_CODE_VERSION = "2";
+var SAVE_CODE_VERSION = "3";
+// versión 3: la copa y cada equipo viajan como una huella de 2 caracteres de su id, así el código
+// no depende del orden de teams.js (agregar o reordenar equipos no rompe códigos viejos).
+// La versión 2 (por posición en la lista) se sigue pudiendo cargar.
+
+function getSaveCodeIdToken(id) {
+    var hash = 0;
+    for (var index = 0; index < id.length; index++) {
+        hash = (hash * 31 + id.charCodeAt(index)) % 4096;
+    }
+    return encodeSaveCodeNumber(hash, 2);
+}
+
+// huella -> elemento; si dos ids comparten huella, esa huella no se puede usar (queda ambigua)
+function findByIdToken(items, token) {
+    var matches = items.filter(function(item) {
+        return getSaveCodeIdToken(item.id) === token;
+    });
+    return matches.length === 1 ? matches[0] : null;
+}
 var SAVE_CODE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
 
 function getSaveCodeTeamWidth() {
@@ -859,13 +878,16 @@ function createTournamentCode() {
     var teamWidth = getSaveCodeTeamWidth();
 
     try {
-        var body = encodeSaveCodeNumber(cupIndex) +
+        var ambiguous = [parts[1]].concat(slots).some(function(id, index) {
+            var pool = index === 0 ? cups : tournamentTeams;
+            return !findByIdToken(pool, getSaveCodeIdToken(id));
+        });
+        if (cupIndex === -1 || ambiguous) {
+            return null;
+        }
+        var body = getSaveCodeIdToken(parts[1]) +
             encodeSaveCodeNumber(slots.indexOf(parts[2])) +
-            slots.map(function(teamId) {
-                return encodeSaveCodeNumber(tournamentTeams.findIndex(function(team) {
-                    return team.id === teamId;
-                }), teamWidth);
-            }).join("");
+            slots.map(getSaveCodeIdToken).join("");
 
         var results = parts[4].split(",").map(function(token) {
             if (token === "") {
@@ -888,10 +910,13 @@ function createTournamentCode() {
 // del código compacto vuelve al guardado de texto (formato versión 1); null si el código no sirve
 function decodeTournamentCode(input) {
     var code = String(input || "").replace(/\s+/g, "");
-    var header = SAVE_CODE_PREFIX + SAVE_CODE_VERSION;
-    if (code.length < header.length + 4 || code.indexOf(header) !== 0) {
+    var version = code.charAt(SAVE_CODE_PREFIX.length);
+    var header = SAVE_CODE_PREFIX + version;
+    if (code.length < header.length + 4 || code.indexOf(SAVE_CODE_PREFIX) !== 0 ||
+        (version !== "2" && version !== "3")) {
         return null;
     }
+    var byId = version === "3";
     var content = code.slice(0, -2);
     if (getSaveCodeChecksum(content) !== code.slice(-2)) {
         return null;
@@ -904,7 +929,15 @@ function decodeTournamentCode(input) {
         return value;
     }
 
-    var cup = getCupCompetitions()[read(1)];
+    function readToken() {
+        var token = content.substr(cursor, 2);
+        cursor += 2;
+        return token;
+    }
+
+    var cup = byId
+        ? findByIdToken(getCupCompetitions(), readToken())
+        : getCupCompetitions()[read(1)];
     if (!cup) {
         return null;
     }
@@ -912,7 +945,9 @@ function decodeTournamentCode(input) {
     var teamWidth = getSaveCodeTeamWidth();
     var slots = [];
     for (var slotIndex = 0; slotIndex < cup.teamCount; slotIndex++) {
-        var team = tournamentTeams[read(teamWidth)];
+        var team = byId
+            ? findByIdToken(tournamentTeams, readToken())
+            : tournamentTeams[read(teamWidth)];
         if (!team) {
             return null;
         }
@@ -953,7 +988,7 @@ function decodeTournamentCode(input) {
     return [TOURNAMENT_SAVE_VERSION, cup.id, slots[playerSlot], slots.join(","), results.join(",")].join("|");
 }
 
-// cantidad de partidos del torneo, armando el fixture sin tocar el estado actual
+// cantidad de partidos de la copa, armando el fixture sin tocar el estado actual
 function getTournamentMatchCount(cup, slots) {
     var previous = {
         competitionId: selectedCompetitionId, slots: cupTeamSlots,
@@ -1108,7 +1143,7 @@ function loadTournament(rawSave) {
     return { ok: true, message: cup.name };
 }
 
-// botón "Guardar torneo" con barra de progreso simulada; al llegar al 100% escribe y confirma
+// botón "Guardar copa" con barra de progreso simulada; al llegar al 100% escribe y confirma
 function appendSaveTournamentControl(panel) {
     var wrapper = document.createElement("div");
     wrapper.className = "wizard-save";
@@ -2845,32 +2880,6 @@ wizardNextButton.addEventListener("click", function() {
     updateScoreboard();
     document.getElementById("app").classList.remove("hidden");
     document.getElementById("pre-match").classList.add("hidden");
-});
-
-// debug: arranca Argentina vs Brasil con camisetas y alineaciones por defecto
-document.getElementById("wizard-debug").addEventListener("click", function() {
-    var debugIds = ["argentina", "brasil"];
-    var missingTeam = debugIds.some(function(teamId) {
-        return !teams.some(function(team) {
-            return team.id === teamId;
-        });
-    });
-    if (missingTeam) {
-        return;
-    }
-
-    selectedTeamIds = debugIds.slice();
-    matchController.setType("p1-p2");
-    debugIds.forEach(function(teamId) {
-        selectedKitTypes[teamId] = "home-kit";
-    });
-    teamSelectionSide = 2;
-    previewTeamId = null;
-    pendingLineupSwap = null;
-    wizardStep = 4;
-    renderPreMatchWizard();
-    wizardNextButton.disabled = false;
-    wizardNextButton.click();
 });
 
 document.getElementById("wizard-start").addEventListener("click", function() {
@@ -6683,7 +6692,15 @@ if (biasInputControl) {
     });
 }
 
+// si el panel de Stats está abierto, se vuelve a dibujar con los números al día
+function refreshStatsPanelIfOpen() {
+    if (document.querySelector("#choice-list .stats-board")) {
+        renderChronicle();
+    }
+}
+
 function showFunctionResult(name, value) {
+    setTimeout(refreshStatsPanelIfOpen, 0);
     var incidentActions = ["dribble", "dribble_gk", "shot", "cabezazo", "cross", "corner_kick"];
     if (incidentActions.indexOf(name) !== -1 && !visualizerSnackbarVisible) {
         var notices = pendingCardIncidents.map(function(card) {
