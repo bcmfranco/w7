@@ -317,12 +317,12 @@
 
                 getSideLabel: function(sideIndex) {
                     if (matchType === "com-com") {
-                        return sideIndex === 0 ? "Computadora local" : "Computadora visitante";
+                        return "COM";
                     }
                     if (sideIndex === 0) {
-                        return "Player 1";
+                        return "1P";
                     }
-                    return matchType === "p1-com" ? "Computadora" : "Player 2";
+                    return matchType === "p1-com" ? "COM" : "2P";
                 },
 
                 beginAction: function(optionId, attacker, defender) {

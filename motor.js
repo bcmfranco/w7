@@ -160,6 +160,13 @@ themeToggleButton.addEventListener("click", function() {
 });
 setDarkMode(true);
 
+// posición del jugador para mostrar (los datos siguen usando Q, D, M y A)
+var positionLabels = { Q: "ARQ", D: "DEF", M: "MED", A: "DEL" };
+
+function getPositionLabel(position) {
+    return positionLabels[position] || position || "—";
+}
+
 function getSelectedKit(team) {
     return team.jersey[selectedKitTypes[team.id] || "home-kit"];
 }
@@ -1007,7 +1014,7 @@ function getSavedTournamentName() {
 function loadTournament(rawSave) {
     var raw = rawSave !== undefined ? rawSave : readSavedTournament();
     if (!raw) {
-        return { ok: false, message: "No hay ningún torneo guardado." };
+        return { ok: false, message: "No hay ninguna copa guardada." };
     }
 
     var parts = raw.split("|");
@@ -1017,7 +1024,7 @@ function loadTournament(rawSave) {
         })
         : null;
     var slots = parts.length === 5 ? parts[3].split(",") : [];
-    var corrupt = { ok: false, message: "El torneo guardado no es válido." };
+    var corrupt = { ok: false, message: "La copa guardada no es válida." };
     if (!cup || slots.length !== cup.teamCount || slots.indexOf(parts[2]) === -1 ||
         slots.some(function(teamId, index) {
             var team = tournamentTeams.find(function(candidate) {
@@ -1109,12 +1116,12 @@ function appendSaveTournamentControl(panel) {
     var saveButton = document.createElement("button");
     saveButton.type = "button";
     saveButton.className = "wizard-nav-button primary wizard-save-button";
-    saveButton.textContent = "Guardar torneo";
+    saveButton.textContent = "Guardar copa";
 
     var progress = document.createElement("div");
     progress.className = "wizard-save-progress hidden";
     progress.setAttribute("role", "progressbar");
-    progress.setAttribute("aria-label", "Guardando torneo");
+    progress.setAttribute("aria-label", "Guardando copa");
     progress.setAttribute("aria-valuemin", "0");
     progress.setAttribute("aria-valuemax", "100");
     progress.setAttribute("aria-valuenow", "0");
@@ -1127,8 +1134,8 @@ function appendSaveTournamentControl(panel) {
     status.setAttribute("aria-live", "polite");
     var savedName = getSavedTournamentName();
     status.textContent = savedName
-        ? "Reemplaza el torneo guardado: " + savedName + "."
-        : "No hay ningún torneo guardado.";
+        ? "Reemplaza la copa guardada: " + savedName + "."
+        : "No hay ninguna copa guardada.";
 
     saveButton.addEventListener("click", function() {
         saveButton.disabled = true;
@@ -1148,9 +1155,9 @@ function appendSaveTournamentControl(panel) {
                 return match.result;
             }).length;
             status.textContent = saved
-                ? "✓ Torneo guardado: " + getSelectedCup().name + " · " + playedCount + " de " +
+                ? "✓ Copa guardada: " + getSelectedCup().name + " · " + playedCount + " de " +
                     getCupFlatMatches().length + " partidos jugados."
-                : "No se pudo guardar el torneo.";
+                : "No se pudo guardar la copa.";
             saveButton.disabled = false;
         }, 50);
     });
@@ -1174,7 +1181,7 @@ function appendSaveTournamentControl(panel) {
         codeBox.classList.remove("hidden");
         copyTextToClipboard(code, function(copied) {
             status.textContent = copied
-                ? "✓ Código copiado. Pegalo en \"Cargar código\" para seguir este torneo en otra sesión."
+                ? "✓ Código copiado. Pegalo en \"Cargar código\" para seguir esta copa en otra sesión."
                 : "No se pudo copiar: seleccioná el código y copialo a mano.";
             if (!copied) {
                 codeBox.focus();
@@ -1254,7 +1261,7 @@ function renderCupNextMatch(panel) {
         matchup.appendChild(teamName);
 
         var teamLabel = document.createElement("span");
-        teamLabel.textContent = team && team.id === cupPlayerTeamId ? "Player 1" : "COM";
+        teamLabel.textContent = team && team.id === cupPlayerTeamId ? "1P" : "COM";
         labels.appendChild(teamLabel);
     });
     panel.appendChild(matchup);
@@ -1626,7 +1633,7 @@ function createLineupPlayerButton(team, group, player, index) {
     button.appendChild(role);
     var label = document.createElement("span");
     label.className = "wizard-lineup-name";
-    label.textContent = player.name + " · " + player.position + " " + player.energy;
+    label.textContent = player.name + " · " + getPositionLabel(player.position) + " " + player.energy;
     button.appendChild(label);
     if (lastLineupChange && lastLineupChange.teamId === team.id &&
         lastLineupChange.players.indexOf(player) !== -1) {
@@ -1701,7 +1708,7 @@ function updateFormationSelector(team) {
         " jugadores, formación " + formation + ", " + track.dataset.sideLabel);
     var band = card.querySelector(".wizard-midfield-band");
     band.style.width = (counts[1] * 10) + "%";
-    band.style.left = (track.dataset.sideLabel === "Player 1"
+    band.style.left = (track.dataset.sideIndex === "0"
         ? counts[0]
         : 10 - counts[0] - counts[1]) * 10 + "%";
 
@@ -1775,12 +1782,13 @@ function createFormationSelector(team, sideLabel) {
     midfieldTrack.className = "wizard-midfield-track";
     midfieldTrack.setAttribute("role", "img");
     midfieldTrack.dataset.sideLabel = sideLabel;
+    midfieldTrack.dataset.sideIndex = team.id === selectedTeamIds[0] ? "0" : "1";
     midfieldTrack.setAttribute("aria-label", "Franja de mediocampo: " + counts[1] +
         " jugadores, formación " + formation + ", " + sideLabel);
     var midfieldBand = document.createElement("div");
     midfieldBand.className = "wizard-midfield-band";
     midfieldBand.style.width = (counts[1] * 10) + "%";
-    midfieldBand.style.left = (sideLabel === "Player 1"
+    midfieldBand.style.left = (team.id === selectedTeamIds[0]
         ? counts[0]
         : 10 - counts[0] - counts[1]) * 10 + "%";
     midfieldTrack.appendChild(midfieldBand);
@@ -1902,7 +1910,7 @@ function renderMatchSubstitution(team) {
             button.className = "choice-btn substitution-player";
             var sentOff = isSentOff(player);
             var injured = group.key === "lineup" && !sentOff && isInjured(player);
-            button.textContent = player.name + " · " + player.position + " . " + player.energy;
+            button.textContent = player.name + " · " + getPositionLabel(player.position) + " " + player.energy;
             if (sentOff) {
                 button.textContent += " · expulsado";
             } else if (injured) {
@@ -2089,7 +2097,7 @@ function renderControllerBoard(container) {
                 (isActive ? " (joystick acá)" : ""));
             cell.disabled = !isAllowed;
             cell.classList.toggle("is-active", isActive);
-            cell.textContent = isActive ? "🎮" : (isAllowed ? "" : "—");
+            cell.textContent = isActive ? column.label : "";
             if (!isAllowed) {
                 cell.title = column.id === "p1"
                     ? "1P siempre es el equipo local"
@@ -2152,7 +2160,7 @@ function renderPreMatchWizard() {
     if (cupStarted && !cupCurrentMatch) {
         var activeCup = getSelectedCup();
         title.textContent = activeCup.name;
-        eyebrow.textContent = "Torneo";
+        eyebrow.textContent = "Copa";
         wizardSubtitle.textContent = isEliminationCupSelected()
             ? "Playoff · eliminación directa · un partido por llave."
             : "Todos contra todos · 8 equipos.";
@@ -2184,7 +2192,7 @@ function renderPreMatchWizard() {
     heading.textContent = isCupSelection
         ? "Elegí los equipos de " + selectedCupCompetition.name
         : isTournamentSelection
-            ? "Elegí el torneo"
+            ? "Elegí la copa"
         : wizardStep === 0
             ? "Elegí la competencia"
         : wizardStep === 1
@@ -2199,11 +2207,11 @@ function renderPreMatchWizard() {
     description.textContent = isCupSelection
         ? "Elegí tu equipo y confirmalo para ubicarlo al azar. Podés completar los lugares restantes con Selección aleatoria."
         : isTournamentSelection
-            ? "Seleccioná el torneo que querés jugar."
+            ? "Elegí la copa que querés jugar."
         : wizardStep === 0
             ? "Elegí cómo querés jugar."
         : wizardStep === 1
-            ? "Tocá una columna para ubicar el joystick de cada equipo: 1P juega con el local y 2P con el visitante."
+            ? "Tocá una casilla para elegir quién maneja cada equipo: 1P juega con el local y 2P con el visitante."
         : wizardStep === 2
             ? "Seleccioná los dos equipos que van a jugar."
             : wizardStep === 3
@@ -2269,8 +2277,8 @@ function renderPreMatchWizard() {
         loadTournamentButton.type = "button";
         loadTournamentButton.className = "wizard-choice wizard-match-type";
         loadTournamentButton.textContent = savedTournamentName
-            ? "Cargar torneo · " + savedTournamentName
-            : "Cargar torneo";
+            ? "Cargar copa · " + savedTournamentName
+            : "Cargar copa";
         loadTournamentButton.disabled = !savedTournamentName;
         var loadStatus = document.createElement("p");
         loadStatus.className = "wizard-step-description";
@@ -2718,7 +2726,7 @@ function renderPreMatchWizard() {
         wizardContent.appendChild(list);
     }
     wizardSubtitle.textContent = isTournamentSelection
-        ? "Elegí un torneo."
+        ? "Elegí una copa."
         : wizardStep === 0
         ? "Elegí la competencia."
         : wizardStep === 1
@@ -2816,7 +2824,7 @@ wizardNextButton.addEventListener("click", function() {
         var homeIsComputer = matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1]);
         lockerHomeButton.disabled = homeIsComputer;
         lockerHomeButton.title = homeIsComputer ? "El equipo de la Computadora no se puede modificar" : "";
-        lockerHomeButton.textContent = homeIsComputer ? "V COM" : "V Local";
+        lockerHomeButton.textContent = "Vestuario " + homeTeam.name + (homeIsComputer ? " · COM" : "");
     }
     if (lockerAwayButton) {
         lockerAwayButton.disabled = matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1]);
@@ -2824,8 +2832,8 @@ wizardNextButton.addEventListener("click", function() {
             ? "El equipo de la Computadora no se puede modificar"
             : "";
         lockerAwayButton.textContent = matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1])
-            ? "V COM"
-            : "V Visitante";
+            ? "Vestuario " + awayTeam.name + " · COM"
+            : "Vestuario " + awayTeam.name;
     }
     allPlayers = teams.reduce(function(players, team) {
         return players.concat(team.lineup, team.substitutes || []);
@@ -3629,7 +3637,7 @@ function updateDisputeDice(actionType, completedRole) {
             { name: "Energía atacante", value: attackerBaseEnergy + " + " + activeAction.attackerDice + " = " + attackerFinalEnergy },
             { name: "Defensor", value: playerKey(activeAction.defender) },
             { name: "Energía defensor", value: defenderBaseEnergy + " + " + activeAction.defenderDice + " = " + defenderFinalEnergy },
-            { name: "Bias", value: Number(activeAction.bias || 0) },
+            { name: "Cansancio", value: Number(activeAction.bias || 0) },
             { name: "Resultado", value: result }
         ];
     } else if (actionType === "shot") {
@@ -3652,7 +3660,7 @@ function updateDisputeDice(actionType, completedRole) {
             { name: "Energía atacante", value: shotAttackerBaseEnergy + " + " + activeAction.attackerDice + " = " + shotAttackerFinalEnergy },
             { name: "Defensor", value: playerKey(activeAction.defender) },
             { name: "Energía defensor", value: shotDefenderBaseEnergy + " + " + activeAction.defenderDice + " = " + shotDefenderFinalEnergy },
-            { name: "Bias", value: Number(activeAction.bias || 0) + Number(activeAction.distanceBias || 0) },
+            { name: "Cansancio", value: Number(activeAction.bias || 0) + Number(activeAction.distanceBias || 0) },
             { name: "Resultado", value: result }
         ];
     } else if (actionType === "dribble_gk") {
@@ -3673,7 +3681,7 @@ function updateDisputeDice(actionType, completedRole) {
             { name: "Energía atacante", value: gkAttackerBaseEnergy + " + " + activeAction.attackerDice + " = " + (gkAttackerBaseEnergy + activeAction.attackerDice) },
             { name: "Defensor", value: playerKey(activeAction.defender) },
             { name: "Energía defensor", value: gkDefenderBaseEnergy + " + " + activeAction.defenderDice + " = " + (gkDefenderBaseEnergy + activeAction.defenderDice) },
-            { name: "Bias", value: Number(activeAction.bias || 0) },
+            { name: "Cansancio", value: Number(activeAction.bias || 0) },
             { name: "Resultado", value: result }
         ];
     } else if (actionType === "cabezazo") {
@@ -4770,7 +4778,7 @@ function options(player) {
             var optionPlayer = currentSelection.attacker || player;
             var shotDistanceBias = option.id === "shot" ? getShotDistanceBias(optionPlayer) : 0;
             button.textContent = shotDistanceBias
-                ? option.label + " (bias +" + shotDistanceBias + ")"
+                ? option.label + " (cansancio +" + shotDistanceBias + ")"
                 : option.label;
             button.dataset.optionId = option.id;
             button.disabled = Boolean(activeAction);
@@ -5061,7 +5069,7 @@ function options(player) {
                         { name: "Acción", value: option.id },
                         { name: "Atacante", value: playerKey(attacker) },
                         { name: "Defensor", value: playerKey(defender) },
-                        { name: "Bias", value: biasValue },
+                        { name: "Cansancio", value: biasValue },
                         { name: "Paso", value: "tirá el dado del atacante o del defensor" }
                     ]);
                     scheduleComputerActionDice();
@@ -5120,7 +5128,7 @@ function options(player) {
                         { name: "Acción", value: "dribble_gk" },
                         { name: "Atacante", value: playerKey(gkAttacker) },
                         { name: "Defensor", value: playerKey(gkDefender) },
-                        { name: "Bias", value: gkBiasValue },
+                        { name: "Cansancio", value: gkBiasValue },
                         { name: "Paso", value: "tirá el dado del atacante o del defensor" }
                     ]);
                     scheduleComputerActionDice();
@@ -5180,7 +5188,7 @@ function options(player) {
                         { name: "Acción", value: "shot" },
                         { name: "Atacante", value: playerKey(shotAttacker) },
                         { name: "Defensor", value: playerKey(shotDefender) },
-                        { name: "Bias", value: shotBiasValue + shotDistanceBias },
+                        { name: "Cansancio", value: shotBiasValue + shotDistanceBias },
                         { name: "Paso", value: "tirá el dado del atacante o del defensor" }
                     ]);
                     scheduleComputerActionDice();
@@ -6298,6 +6306,7 @@ function showMatchIncident(notices, onComplete) {
         if (notice.type === "y" || notice.type === "r") {
             item.dataset.cardType = notice.type;
         }
+        item.dataset.incidentType = notice.type || "";
 
         var title = document.createElement("span");
         title.className = "visualizer-incident-title";
@@ -6331,6 +6340,13 @@ function showMatchIncident(notices, onComplete) {
 }
 
 function showGoalSnackbar(team, scorer) {
+    // el número del marcador late una vez
+    var goalElement = teamGoalElements[team.id];
+    if (goalElement) {
+        goalElement.classList.remove("goal-pulse");
+        void goalElement.offsetWidth;
+        goalElement.classList.add("goal-pulse");
+    }
     showMatchIncident([{
         label: "¡GOL! · " + team.name,
         detail: scorer ? (scorer.name || playerKey(scorer)) : "Autor no especificado",
@@ -6535,6 +6551,19 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
         selectedTeamIds[0],
         selectedTeamIds[1]
     );
+    // indicador de turno: franja con el color del equipo que juega, y su columna destacada en la cancha
+    turnLabel = "";
+    if (turnTeam) {
+        var turnBanner = document.createElement("div");
+        turnBanner.className = "visualizer-turn";
+        turnBanner.style.setProperty("--turn-color", getSelectedKit(turnTeam)[0]);
+        var turnSide = matchController.getSideLabel(teams.indexOf(turnTeam));
+        var isHumanTurn = !matchController.isComputerTeam(turnTeam.id, selectedTeamIds[1]);
+        turnBanner.textContent = "Juega " + turnTeam.name + " · " + turnSide +
+            (isHumanTurn ? " · Tu turno" : "");
+        layout.appendChild(turnBanner);
+    }
+    highlightTurnColumn(turnTeam);
     if (selectedAttacker) {
         players.push({ player: selectedAttacker, role: "Atacante" });
     }
@@ -6572,7 +6601,7 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
             } else if (activeAction && !activeAction.resultResolved && activeAction.defender === item.player && activeAction.defenderBaseEnergy !== undefined) {
                 shownAbility = Number(activeAction.defenderBaseEnergy);
             }
-            position.textContent = (item.player && item.player.position ? item.player.position : "—") + " " +
+            position.textContent = getPositionLabel(item.player && item.player.position) + " " +
                 (shownAbility === null ? "—" : shownAbility);
             playerCard.appendChild(roleLabel);
             playerCard.appendChild(playerName);
@@ -6624,6 +6653,16 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
 
     layout.appendChild(actionRow);
     visualizer.appendChild(layout);
+}
+
+function highlightTurnColumn(turnTeam) {
+    if (!field) {
+        return;
+    }
+    field.classList.toggle("has-turn", Boolean(turnTeam));
+    field.querySelectorAll(".team-column").forEach(function(column) {
+        column.classList.toggle("is-turn", Boolean(turnTeam) && column.dataset.teamId === turnTeam.id);
+    });
 }
 
 function createDiceValue(text) {

@@ -600,12 +600,14 @@
 
         :root {
             color-scheme: light;
-            --ink: #18231f;
-            --muted: #66726c;
-            --paper: #f2f3ed;
-            --surface: #fbfcf8;
-            --line: #dfe4dc;
-            --pitch: #526f5c;
+            --ink: #141414;
+            --muted: #6b6b6b;
+            --paper: #f2f2f2;
+            --surface: #fafafa;
+            --line: #dedede;
+            --pitch: #555555;
+            --raised: #e8e8e8;
+            --raised-hover: #dcdcdc;
             --accent: #b3d334;
         }
 
@@ -688,18 +690,18 @@
             align-items: stretch;
             gap: clamp(16px, 4vw, 56px) !important;
             padding: 28px clamp(12px, 3vw, 36px);
-            background-color: #edf1e9;
+            background-color: var(--raised);
             background-image:
-                linear-gradient(rgba(82, 111, 92, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(82, 111, 92, 0.1) 1px, transparent 1px);
+                linear-gradient(rgba(128, 128, 128, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(128, 128, 128, 0.1) 1px, transparent 1px);
             background-size: 50% 100%;
-            box-shadow: inset 0 0 0 1px rgba(82, 111, 92, 0.12);
+            box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.12);
         }
 
         #field::before {
             position: absolute;
             inset: 12px 50%;
-            border-left: 1px solid rgba(82, 111, 92, 0.2);
+            border-left: 1px solid rgba(128, 128, 128, 0.2);
             content: "";
             pointer-events: none;
         }
@@ -808,7 +810,7 @@
         }
 
         .team-cell-unpaired {
-            border: 1px dashed rgba(82, 111, 92, 0.35);
+            border: 1px dashed rgba(128, 128, 128, 0.35);
             background: rgba(251, 252, 248, 0.35);
             color: var(--muted);
         }
@@ -1225,7 +1227,7 @@
             min-height: 0;
             overscroll-behavior: contain;
             scrollbar-width: thin;
-            scrollbar-color: rgba(82, 111, 92, 0.35) transparent;
+            scrollbar-color: rgba(128, 128, 128, 0.35) transparent;
         }
 
         #dice-panel {
@@ -1423,7 +1425,7 @@
             gap: 12px;
             padding: 14px;
             border: 1px solid transparent;
-            background: #f0f2ec;
+            background: var(--raised);
             cursor: pointer;
             transition: background 0.15s ease, border-color 0.15s ease;
         }
@@ -1502,7 +1504,7 @@
             max-height: 58vh;
             overflow: auto;
             padding: 14px;
-            background: #f0f2ec;
+            background: var(--raised);
         }
 
         .wizard-lineup-team h3 {
@@ -1548,7 +1550,7 @@
             font-size: 1.25rem;
             cursor: pointer;
             border: 0;
-            background: #f0f2ec;
+            background: var(--raised);
             color: var(--ink);
         }
 
@@ -1569,13 +1571,13 @@
             position: relative;
             height: 18px;
             overflow: hidden;
-            border: 1px solid rgba(82, 111, 92, 0.3);
+            border: 1px solid rgba(128, 128, 128, 0.3);
             background: repeating-linear-gradient(
                 90deg,
-                #edf1e9 0,
-                #edf1e9 calc(10% - 1px),
-                rgba(82, 111, 92, 0.2) calc(10% - 1px),
-                rgba(82, 111, 92, 0.2) 10%
+                var(--raised) 0,
+                var(--raised) calc(10% - 1px),
+                rgba(128, 128, 128, 0.2) calc(10% - 1px),
+                rgba(128, 128, 128, 0.2) 10%
             );
         }
 
@@ -1666,7 +1668,7 @@
             min-height: 120px;
             flex-direction: column;
             padding: 10px 12px;
-            background: #f0f2ec;
+            background: var(--raised);
         }
 
         .wizard-cup-slot-header {
@@ -2019,7 +2021,7 @@
             min-width: 0;
             min-height: 190px;
             padding: 10px 12px;
-            background: #f0f2ec;
+            background: var(--raised);
             color: var(--muted);
             display: flex;
             flex-direction: column;
@@ -2137,7 +2139,7 @@
             height: 8px;
             overflow: hidden;
             border-radius: 999px;
-            background: #dfe4dc;
+            background: var(--line);
         }
 
         .wizard-energy-fill {
@@ -2169,7 +2171,7 @@
         .wizard-team-card,
         .wizard-kit-team {
             padding: clamp(14px, 2.5vw, 24px);
-            background: #f0f2ec;
+            background: var(--raised);
         }
 
         .wizard-team-card.wizard-choice {
@@ -2390,12 +2392,14 @@
 
         :root[data-theme="dark"] {
             color-scheme: dark;
-            --ink: #e4e9e5;
-            --muted: #a6b0aa;
-            --paper: #151a18;
-            --surface: #1c2420;
-            --line: #39443d;
-            --pitch: #94ad9a;
+            --ink: #ececec;
+            --muted: #a0a0a0;
+            --paper: #121212;
+            --surface: #1a1a1a;
+            --line: #383838;
+            --pitch: #9a9a9a;
+            --raised: #262626;
+            --raised-hover: #303030;
         }
 
         :root[data-theme="dark"] body,
@@ -2411,15 +2415,15 @@
         }
 
         :root[data-theme="dark"] #field {
-            background-color: #202b25;
+            background-color: var(--surface);
             background-image:
-                linear-gradient(rgba(148, 173, 154, 0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148, 173, 154, 0.08) 1px, transparent 1px);
-            box-shadow: inset 0 0 0 1px rgba(148, 173, 154, 0.12);
+                linear-gradient(rgba(160, 160, 160, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(160, 160, 160, 0.08) 1px, transparent 1px);
+            box-shadow: inset 0 0 0 1px rgba(160, 160, 160, 0.12);
         }
 
         :root[data-theme="dark"] #field::before {
-            border-left-color: rgba(148, 173, 154, 0.2);
+            border-left-color: rgba(160, 160, 160, 0.2);
         }
 
         :root[data-theme="dark"] .team-cell,
@@ -2428,8 +2432,8 @@
         :root[data-theme="dark"] .team-cell-goalkeeper,
         :root[data-theme="dark"] .team-cell-defender,
         :root[data-theme="dark"] .team-cell-forward {
-            border-color: #39443d;
-            background: #29332d;
+            border-color: var(--line);
+            background: var(--raised);
             color: var(--ink);
         }
 
@@ -2467,17 +2471,17 @@
         }
 
         :root[data-theme="dark"] .visualizer-action {
-            --action-bg: #29332d;
+            --action-bg: var(--raised);
             --action-ink: var(--ink);
         }
 
         :root[data-theme="dark"] .choice-btn {
-            background: #29332d;
+            background: var(--raised);
             color: var(--ink);
         }
 
         :root[data-theme="dark"] .choice-btn:hover {
-            background: #354139;
+            background: var(--raised-hover);
         }
 
         .sheet-handle,
@@ -3149,7 +3153,7 @@
         :root[data-theme="dark"] .choice-btn:disabled,
         :root[data-theme="dark"] .choice-btn:disabled:hover {
             border-color: #66716a;
-            background: #3b4540;
+            background: var(--raised-hover);
             color: #b6c0b9;
             cursor: not-allowed;
             opacity: 0.8;
@@ -3158,13 +3162,13 @@
 
         :root[data-theme="dark"] .die-button,
         :root[data-theme="dark"] .wizard-formation-arrow {
-            background: #29332d;
+            background: var(--raised);
             color: var(--ink);
         }
 
         :root[data-theme="dark"] .die-button:hover:not(:disabled),
         :root[data-theme="dark"] .wizard-choice:hover {
-            background: #354139;
+            background: var(--raised-hover);
         }
 
         :root[data-theme="dark"] .wizard-lineup-team,
@@ -3174,29 +3178,29 @@
         :root[data-theme="dark"] .wizard-team-card,
         :root[data-theme="dark"] .wizard-kit-team,
         :root[data-theme="dark"] .wizard-match-rule {
-            background: #232c27;
+            background: var(--raised);
             color: var(--ink);
         }
 
         :root[data-theme="dark"] .wizard-match-rule {
-            border-color: #39443d;
+            border-color: var(--line);
         }
 
         :root[data-theme="dark"] .wizard-match-rule:hover {
-            background: #29332d;
-            border-color: #526056;
+            background: var(--raised);
+            border-color: var(--muted);
         }
 
         :root[data-theme="dark"] .wizard-match-rule-copy strong {
-            color: #e4e9e5;
+            color: var(--ink);
         }
 
         :root[data-theme="dark"] .wizard-match-rule-copy span {
-            color: #a6b0aa;
+            color: var(--muted);
         }
 
         :root[data-theme="dark"] .wizard-match-rule-control {
-            background: #58645c;
+            background: var(--muted);
         }
 
         :root[data-theme="dark"] .wizard-match-rule input:checked + .wizard-match-rule-control {
@@ -3212,7 +3216,7 @@
         :root[data-theme="dark"] .wizard-cup-tab,
         :root[data-theme="dark"] .wizard-choice,
         :root[data-theme="dark"] .wizard-nav-button {
-            background: #29332d;
+            background: var(--raised);
             color: var(--ink);
         }
 
@@ -3227,7 +3231,7 @@
         }
 
         :root[data-theme="dark"] .wizard-formation-control .wizard-formation-arrow {
-            background: #354139;
+            background: var(--raised-hover);
         }
 
         :root[data-theme="dark"] .wizard-match-type[aria-pressed="true"]:not(:hover) {
@@ -3246,37 +3250,183 @@
         }
 
         :root[data-theme="dark"] .wizard-midfield-track {
-            border-color: rgba(148, 173, 154, 0.3);
+            border-color: rgba(160, 160, 160, 0.3);
             background: repeating-linear-gradient(
                 90deg,
-                #202b25 0,
-                #202b25 calc(10% - 1px),
-                rgba(148, 173, 154, 0.2) calc(10% - 1px),
-                rgba(148, 173, 154, 0.2) 10%
+                var(--surface) 0,
+                var(--surface) calc(10% - 1px),
+                rgba(160, 160, 160, 0.2) calc(10% - 1px),
+                rgba(160, 160, 160, 0.2) 10%
             );
         }
 
         :root[data-theme="dark"] .wizard-energy-track,
         :root[data-theme="dark"] .pre-match-progress {
-            background: #39443d;
+            background: var(--line);
         }
 
         :root[data-theme="dark"] .wizard-footer {
             border-top-color: var(--line);
         }
     
-        .controller-board { display: grid; grid-template-columns: auto repeat(3, minmax(64px, 1fr)); gap: 8px; align-items: center; max-width: 440px; margin: 16px 0 8px; }
-        .controller-head { text-align: center; font-weight: 700; letter-spacing: .05em; }
-        .controller-row-label { font-weight: 600; padding-right: 6px; }
-        .controller-cell { height: 56px; border-radius: 10px; border: 2px dashed rgba(255,255,255,.35); background: rgba(255,255,255,.06); color: inherit; font-size: 28px; cursor: pointer; }
-        .controller-cell:disabled { opacity: .35; cursor: not-allowed; font-size: 16px; }
-        .controller-cell.is-active { border-style: solid; border-color: #7bd64a; background: rgba(123,214,74,.25); }
+        .controller-board { display: grid; grid-template-columns: auto repeat(3, minmax(72px, 1fr)); gap: 4px; align-items: center; max-width: 440px; margin: 16px 0 8px; }
+        .controller-head { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; }
+        .controller-row-label { padding-right: 12px; color: var(--ink); font-size: 0.9rem; }
+        .controller-cell { height: 56px; border: 0; border-radius: 0; background: var(--raised); color: #111; font: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0.08em; cursor: pointer; transition: background 0.15s ease; }
+        .controller-cell:hover:not(:disabled):not(.is-active) { background: var(--raised-hover); }
+        .controller-cell:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--line); cursor: not-allowed; }
+        .controller-cell.is-active { background: var(--accent); color: #111; }
         .stats-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; max-width: 440px; margin: 8px auto; }
         .stats-head { text-align: center; font-weight: 700; letter-spacing: .05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .stats-label { text-align: center; font-weight: 600; padding: 0 10px; color: var(--muted); }
         .stats-value { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 10px; border: 2px solid var(--line); background: rgba(128,128,128,.08); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .stats-value.is-leading { border-color: #7bd64a; background: rgba(123,214,74,.2); }
-        /* panel de la copa: Ir al partido, Guardar torneo y Copiar código, mismo tamaño y a todo el ancho */
+        .stats-value.is-leading { border-color: var(--accent); background: rgba(179,211,52,.2); }
+
+        /* ---- avisos (gol, tarjeta, cambio): fondo neutro, el color del equipo como franja ---- */
+        :root:root .visualizer-incident-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 0;
+            border-left: 6px solid var(--incident-background, var(--accent));
+            background: var(--raised);
+            color: var(--ink);
+            animation: incident-in 260ms ease-out;
+        }
+
+        @keyframes incident-in {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* gol: el título entra con un pequeño golpe */
+        .visualizer-incident-item[data-incident-type="goal"] .visualizer-incident-title {
+            font-weight: 600;
+            animation: goal-pop 520ms cubic-bezier(.2, 1.6, .4, 1);
+        }
+
+        @keyframes goal-pop {
+            0% { transform: scale(0.6); opacity: 0; }
+            60% { transform: scale(1.12); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        .goal-pulse {
+            animation: goal-pulse 700ms ease-out;
+            display: inline-block;
+        }
+
+        @keyframes goal-pulse {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.35); color: var(--accent); }
+            100% { transform: scale(1); }
+        }
+
+        /* tarjetas: la tarjeta (amarilla o roja) aparece como acento, no como fondo */
+        .visualizer-incident-item[data-card-type]::before {
+            content: "";
+            width: 26px;
+            height: 36px;
+            flex: 0 0 auto;
+            border-radius: 3px;
+            background: #eab308;
+            animation: card-in 420ms cubic-bezier(.2, 1.4, .4, 1);
+        }
+
+        .visualizer-incident-item[data-card-type="r"]::before {
+            background: #dc2626;
+        }
+
+        @keyframes card-in {
+            from { opacity: 0; transform: translateY(-14px) rotate(-18deg); }
+            to { opacity: 1; transform: rotate(-6deg); }
+        }
+
+        /* cambio: la franja del equipo se dibuja de arriba hacia abajo */
+        .visualizer-incident-item[data-incident-type="substitution"] {
+            border-left-color: transparent;
+        }
+
+        .visualizer-incident-item[data-incident-type="substitution"]::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 6px;
+            background: var(--incident-background, var(--accent));
+            transform-origin: top;
+            animation: stripe-in 420ms ease-out;
+        }
+
+        @keyframes stripe-in {
+            from { transform: scaleY(0); }
+            to { transform: scaleY(1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            :root:root .visualizer-incident-item,
+            .visualizer-incident-item *,
+            .visualizer-incident-item::before,
+            .goal-pulse {
+                animation: none !important;
+            }
+        }
+
+        /* jugadores en el visor: la única parte con más color, el del equipo como fondo; sin rótulo de rol */
+        .visualizer-player-role {
+            display: none;
+        }
+
+        :root:root .visualizer-player-position {
+            color: inherit;
+            opacity: 0.8;
+        }
+
+        /* con jugadas, el visor se alinea arriba: si no entra, scrollea en vez de cortarse por arriba */
+        #visualizer-content:has(.visualizer-layout) {
+            justify-content: flex-start;
+        }
+
+        /* el visor suma la franja de turno: un poco más de alto en desktop */
+        @media (min-width: 601px) {
+            #visualizer {
+                flex-basis: clamp(140px, 27vh, 220px);
+            }
+        }
+
+        /* ---- asistente en estilo metro: sin bordes redondeados ---- */
+        :root:root .pre-match-progress,
+        :root:root .pre-match-progress-fill,
+        :root:root .wizard-match-rule-control,
+        :root:root .wizard-match-rule-control::after,
+        :root:root .wizard-cup-slot-remove,
+        :root:root .wizard-save-progress,
+        :root:root .wizard-energy-track,
+        :root:root .wizard-energy-fill,
+        :root:root .wizard-energy-ghost {
+            border-radius: 0;
+        }
+
+        /* ---- indicador de turno: el color del equipo solo como acento ---- */
+        .visualizer-turn {
+            padding: 4px 8px;
+            border-left: 4px solid var(--turn-color, var(--accent));
+            background: var(--raised);
+            color: var(--ink);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        #field.has-turn .team-column {
+            transition: opacity 180ms ease;
+        }
+
+        #field.has-turn .team-column:not(.is-turn) {
+            opacity: 0.6;
+        }
+        /* panel de la copa: Ir al partido, Guardar copa y Copiar código, mismo tamaño y a todo el ancho */
         .wizard-cup-play-match,
         .wizard-save .wizard-save-button {
             display: block;
@@ -3556,8 +3706,8 @@
                 display: none;
             }
         }
-        .controller-summary { text-align: left; font-weight: 700; font-size: 1.2em; margin: 8px 0 2px; }
-        .controller-notice { text-align: left; min-height: 2.6em; margin: 0 0 8px; color: #ffd166; font-size: .9em; }
+        .controller-summary { text-align: left; font-size: 1.5rem; font-weight: 300; margin: 12px 0 2px; }
+        .controller-notice { text-align: left; min-height: 2.6em; margin: 0 0 8px; color: var(--ink); font-size: .9em; }
         .controller-continue { display: block; margin: 0; }
 </style>
 </head>
@@ -3633,12 +3783,12 @@
                         <legend>Acciones</legend>
                         <div class="action-shortcuts">
                             <button type="button" id="options-reset-button" class="options-reset-button">Opciones</button>
-                            <button type="button" id="locker-home-button" class="options-reset-button">V Local</button>
-                            <button type="button" id="locker-away-button" class="options-reset-button">V Visitante</button>
+                            <button type="button" id="locker-home-button" class="options-reset-button">Vestuario local</button>
+                            <button type="button" id="locker-away-button" class="options-reset-button">Vestuario visitante</button>
                             <button type="button" id="chronicle-button" class="options-reset-button">Stats</button>
                         </div>
                         <div class="bias-control">
-                            <label for="bias-input">Bias</label>
+                            <label for="bias-input">Cansancio</label>
                             <input id="bias-input" type="number" min="0" step="1" value="0" />
                         </div>
                         <div class="choice-list" id="choice-list"></div>
