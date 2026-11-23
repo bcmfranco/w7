@@ -1746,6 +1746,21 @@
             margin-top: 12px;
         }
 
+        /* vista previa siempre armada: el nombre en una línea y el botón reservado si no hay equipo */
+        .wizard-cup-preview strong {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .wizard-cup-preview.is-empty strong {
+            color: var(--muted);
+        }
+
+        .wizard-cup-preview .wizard-nav-button.is-reserved {
+            visibility: hidden;
+        }
+
         .wizard-save {
             display: grid;
             gap: 10px;
@@ -3261,6 +3276,19 @@
         .stats-label { text-align: center; font-weight: 600; padding: 0 10px; color: var(--muted); }
         .stats-value { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 10px; border: 2px solid var(--line); background: rgba(128,128,128,.08); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .stats-value.is-leading { border-color: #7bd64a; background: rgba(123,214,74,.2); }
+        /* panel de la copa: Ir al partido, Guardar torneo y Copiar código, mismo tamaño y a todo el ancho */
+        .wizard-cup-play-match,
+        .wizard-save .wizard-save-button {
+            display: block;
+            width: 100%;
+            min-height: 48px;
+            align-self: stretch;
+        }
+
+        .wizard-save {
+            max-width: none;
+        }
+
 
         /* ---- Pause: abajo de todo del panel (desktop) y de la zona de turno (mobile) ---- */
         #mobile-menu-button {

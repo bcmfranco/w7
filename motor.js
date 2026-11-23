@@ -2398,19 +2398,25 @@ function renderPreMatchWizard() {
         var previewTeam = tournamentTeams.find(function(team) {
             return team.id === previewTeamId;
         });
-        if (previewTeam) {
+        // la vista previa queda siempre armada (aunque no haya equipo elegido) para que no pestañee:
+        // sin equipo, barras vacías y el botón con su lugar reservado
+        {
             var preview = document.createElement("section");
-            preview.className = "wizard-team-slot wizard-cup-preview";
+            preview.className = "wizard-team-slot wizard-cup-preview" + (previewTeam ? "" : " is-empty");
             var previewName = document.createElement("strong");
-            previewName.textContent = previewTeam.name;
+            previewName.textContent = previewTeam ? previewTeam.name : "Elegí un equipo";
             preview.appendChild(previewName);
-            preview.appendChild(createTeamEnergy(previewTeam));
+            preview.appendChild(createTeamEnergy(previewTeam || null));
             var confirmTeamButton = document.createElement("button");
             confirmTeamButton.type = "button";
             confirmTeamButton.className = "wizard-nav-button primary";
             confirmTeamButton.textContent = cupPlayerTeamId ? "Agregar equipo COM" : "Confirmar equipo P1";
+            confirmTeamButton.disabled = !previewTeam;
+            confirmTeamButton.classList.toggle("is-reserved", !previewTeam);
+            confirmTeamButton.setAttribute("aria-hidden", previewTeam ? "false" : "true");
+            confirmTeamButton.tabIndex = previewTeam ? 0 : -1;
             confirmTeamButton.addEventListener("click", function() {
-                if (addCupTeam(previewTeam.id)) {
+                if (previewTeam && addCupTeam(previewTeam.id)) {
                     if (!cupPlayerTeamId) {
                         cupPlayerTeamId = previewTeam.id;
                     }
