@@ -1888,8 +1888,6 @@
         .wizard-team-slot .wizard-next-team {
             align-self: flex-start;
             margin-top: auto;
-            padding: 8px 10px;
-            font-size: 0.85rem;
         }
 
         .wizard-team-energy {
@@ -2245,15 +2243,6 @@
         :root[data-theme="dark"] .visualizer-action {
             --action-bg: var(--raised);
             --action-ink: var(--ink);
-        }
-
-        :root[data-theme="dark"] .choice-btn {
-            background: var(--raised);
-            color: var(--ink);
-        }
-
-        :root[data-theme="dark"] .choice-btn:hover {
-            background: var(--raised-hover);
         }
 
         .sheet-handle,
@@ -2918,44 +2907,14 @@
                 top: calc(var(--safe-top) + 8px);
                 left: 14px;
                 display: block;
-                height: 40px;
-                padding: 0 16px;
-                border: 1px solid var(--line);
-                border-radius: 20px;
-                background: var(--surface);
-                color: var(--ink);
-                font: inherit;
-                font-weight: 600;
                 cursor: pointer;
             }
-        }
-
-        :root[data-theme="dark"] .choice-btn:disabled,
-        :root[data-theme="dark"] .choice-btn:disabled:hover {
-            border-color: #66716a;
-            background: var(--raised-hover);
-            color: #b6c0b9;
-            cursor: not-allowed;
-            opacity: 0.8;
-            transform: none;
-        }
-
-        :root[data-theme="dark"] .die-button,
-        :root[data-theme="dark"] .wizard-formation-arrow {
-            background: var(--raised);
-            color: var(--ink);
-        }
-
-        :root[data-theme="dark"] .die-button:hover:not(:disabled),
-        :root[data-theme="dark"] .wizard-choice:hover {
-            background: var(--raised-hover);
         }
 
         :root[data-theme="dark"] .wizard-lineup-team,
         :root[data-theme="dark"] .wizard-team-slot,
         :root[data-theme="dark"] .wizard-cup-slot,
         :root[data-theme="dark"] .wizard-cup-next-match,
-        :root[data-theme="dark"] .wizard-team-card,
         :root[data-theme="dark"] .wizard-kit-team,
         :root[data-theme="dark"] .wizard-match-rule {
             background: var(--raised);
@@ -2992,10 +2951,7 @@
         }
 
         :root[data-theme="dark"] .wizard-formation-selector,
-        :root[data-theme="dark"] .wizard-lineup-player,
-        :root[data-theme="dark"] .wizard-cup-tab,
-        :root[data-theme="dark"] .wizard-choice,
-        :root[data-theme="dark"] .wizard-nav-button {
+        :root[data-theme="dark"] .wizard-cup-tab {
             background: var(--raised);
             color: var(--ink);
         }
@@ -3008,25 +2964,6 @@
         :root[data-theme="dark"] .wizard-cup-tab[aria-selected="true"] {
             border-bottom-color: var(--accent);
             color: var(--ink);
-        }
-
-        :root[data-theme="dark"] .wizard-formation-control .wizard-formation-arrow {
-            background: var(--raised-hover);
-        }
-
-        :root[data-theme="dark"] .wizard-match-type[aria-pressed="true"]:not(:hover) {
-            background: var(--accent);
-            color: #18231f;
-        }
-
-        :root[data-theme="dark"] .wizard-choice[aria-pressed="true"] {
-            background: var(--accent);
-            color: #18231f;
-        }
-
-        :root[data-theme="dark"] .wizard-lineup-player.is-selected {
-            background: var(--accent);
-            color: #18231f;
         }
 
         :root[data-theme="dark"] .wizard-midfield-track {
@@ -3460,14 +3397,6 @@
                 z-index: 60;
                 top: 12px;
                 display: block;
-                height: 40px;
-                padding: 0 16px;
-                border: 1px solid var(--line);
-                border-radius: 20px;
-                background: var(--surface);
-                color: var(--ink);
-                font: inherit;
-                font-weight: 600;
                 cursor: pointer;
             }
 
@@ -3656,6 +3585,164 @@
         .controller-continue {
             display: block;
             margin: 0;
+        }
+
+        /* ---- sistema de botones: 4 tipos (principal, secundario, opción, ícono) ---- */
+        :root {
+            --btn-height: 48px;
+            --btn-height-choice: 64px;
+            --btn-height-list: 44px;
+            --btn-icon: 44px;
+            --btn-font: 1rem;
+            --btn-pad-x: 20px;
+            --btn-on-accent: #111111;
+            --accent-hover: #c5e34c;
+        }
+
+        /* base común: planos, sin bordes ni redondeo */
+        .wizard-nav-button,
+        .wizard-next-team,
+        .wizard-cup-play-match,
+        .wizard-save-button,
+        #theme-toggle,
+        #mobile-menu-button,
+        #overlay-close,
+        .options-reset-button,
+        .action-shortcuts .options-reset-button,
+        .wizard-choice,
+        .controller-cell,
+        .wizard-kit-option,
+        .choice-btn,
+        .wizard-lineup-player,
+        .wizard-formation-arrow,
+        .wizard-cup-slot-remove,
+        .die-button {
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            font-family: inherit;
+            letter-spacing: normal;
+            text-transform: none;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+        }
+
+        /* 2. secundario: acciones de apoyo */
+        .wizard-nav-button,
+        .wizard-save-button,
+        #theme-toggle,
+        #mobile-menu-button,
+        #overlay-close,
+        .options-reset-button,
+        .action-shortcuts .options-reset-button {
+            height: auto;
+            min-height: var(--btn-height);
+            padding: 0 var(--btn-pad-x);
+            background: var(--raised);
+            color: var(--ink);
+            font-size: var(--btn-font);
+            font-weight: 400;
+            text-align: center;
+        }
+
+        .wizard-nav-button:hover:not(:disabled),
+        .wizard-save-button:hover:not(:disabled),
+        #theme-toggle:hover,
+        #mobile-menu-button:hover,
+        #overlay-close:hover,
+        .action-shortcuts .options-reset-button:hover:not(:disabled) {
+            background: var(--raised-hover);
+        }
+
+        /* 1. principal: la acción que avanza */
+        .wizard-nav-button.primary,
+        .wizard-next-team,
+        .wizard-cup-play-match,
+        .wizard-save-button.primary {
+            background: var(--accent);
+            color: var(--btn-on-accent);
+            font-weight: 600;
+        }
+
+        .wizard-nav-button.primary:hover:not(:disabled),
+        .wizard-next-team:hover:not(:disabled),
+        .wizard-cup-play-match:hover:not(:disabled),
+        .wizard-save-button.primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .wizard-nav-button:disabled,
+        .wizard-save-button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* 3. opción para elegir: grande (64px) o de lista (44px); elegida = verde */
+        .wizard-choice,
+        .controller-cell,
+        .wizard-kit-option {
+            min-height: var(--btn-height-choice);
+            background: var(--raised);
+            color: var(--ink);
+        }
+
+        .wizard-match-type {
+            min-height: var(--btn-height-choice);
+        }
+
+        .choice-btn,
+        .wizard-lineup-player {
+            min-height: var(--btn-height-list);
+            padding: 0 14px;
+            background: var(--raised);
+            color: var(--ink);
+            font-size: var(--btn-font);
+            text-align: left;
+        }
+
+        .wizard-choice:hover:not(:disabled):not([aria-pressed="true"]),
+        .controller-cell:hover:not(:disabled):not(.is-active),
+        .choice-btn:hover:not(:disabled),
+        .wizard-lineup-player:hover:not(:disabled):not(.is-selected) {
+            background: var(--raised-hover);
+        }
+
+        .wizard-choice[aria-pressed="true"],
+        .controller-cell.is-active,
+        .wizard-lineup-player.is-selected {
+            background: var(--accent);
+            color: var(--btn-on-accent);
+        }
+
+        .wizard-choice:disabled,
+        .choice-btn:disabled,
+        .wizard-lineup-player:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* 4. ícono: cuadrado */
+        .wizard-formation-arrow,
+        .wizard-cup-slot-remove {
+            width: var(--btn-icon);
+            height: var(--btn-icon);
+            min-height: 0;
+            padding: 0;
+            background: var(--raised);
+            color: var(--ink);
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+
+        .wizard-formation-arrow:hover:not(:disabled),
+        .wizard-cup-slot-remove:hover:not(:disabled),
+        .die-button:hover:not(:disabled) {
+            background: var(--raised-hover);
+        }
+
+        .die-button {
+            background: var(--raised);
+            color: var(--ink);
         }
     </style>
 </head>
