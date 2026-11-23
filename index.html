@@ -398,7 +398,7 @@
 
         .choice-list {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: minmax(0, 1fr);
             align-content: start;
             gap: 8px;
             overflow: auto;
@@ -1308,7 +1308,7 @@
             }
 
             .choice-list {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: minmax(0, 1fr);
                 gap: 4px;
             }
 
@@ -1647,7 +1647,7 @@
 
         .wizard-team-selection {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: minmax(0, 1fr);
             align-items: stretch;
             gap: 12px;
             margin-top: 16px;
@@ -2019,6 +2019,70 @@
             overflow-wrap: anywhere;
         }
 
+        /* "Alemania 1P vs Rusia COM": cada equipo con su etiqueta debajo */
+        .wizard-team-matchup {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: flex-start;
+            gap: 4px 14px;
+        }
+
+        .wizard-matchup-team {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .wizard-matchup-team strong {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Confirmar reserva su lugar aunque todavía no se pueda confirmar: el box no cambia de alto */
+        .wizard-team-slot .wizard-next-team.is-reserved {
+            visibility: hidden;
+        }
+
+        .wizard-energy-track {
+            position: relative;
+        }
+
+        .wizard-energy-fill {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* sombra del equipo 1: apenas más clara que la pista */
+        .wizard-energy-ghost {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            border-radius: inherit;
+            background: rgba(24, 35, 31, 0.14);
+            transition: width 180ms ease;
+        }
+
+        :root[data-theme="dark"] .wizard-energy-ghost {
+            background: rgba(228, 233, 229, 0.16);
+        }
+
+        .wizard-matchup-vs {
+            align-self: center;
+            color: var(--muted);
+            font-size: 1rem;
+            text-transform: lowercase;
+        }
+
+        .wizard-team-slot {
+            min-height: 0;
+        }
+
+        .wizard-team-slot .wizard-team-energy {
+            max-width: 520px;
+        }
+
         .wizard-team-slot-controller {
             margin-top: 2px;
             color: var(--muted);
@@ -2233,7 +2297,6 @@
             }
 
             .wizard-team-selection {
-                grid-template-columns: minmax(0, 1fr);
                 gap: 8px;
             }
 
@@ -2895,7 +2958,7 @@
                 flex: 0 0 auto;
                 min-height: 0;
                 overflow: visible;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: minmax(0, 1fr);
                 gap: 6px;
             }
 
@@ -3033,7 +3096,7 @@
 
             #choice-list .substitution-group {
                 display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: minmax(0, 1fr);
                 gap: 6px;
                 margin: 0 0 14px;
             }
@@ -3198,6 +3261,113 @@
         .stats-label { text-align: center; font-weight: 600; padding: 0 10px; color: var(--muted); }
         .stats-value { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 10px; border: 2px solid var(--line); background: rgba(128,128,128,.08); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .stats-value.is-leading { border-color: #7bd64a; background: rgba(123,214,74,.2); }
+
+        /* ---- Pause: abajo de todo del panel (desktop) y de la zona de turno (mobile) ---- */
+        #mobile-menu-button {
+            position: static;
+            display: block;
+            flex: 0 0 auto;
+            width: 100%;
+            height: 44px;
+            margin: 0;
+            padding: 0 12px;
+            border: 1px solid var(--line);
+            border-radius: 0;
+            background: var(--surface);
+            color: var(--ink);
+            font: inherit;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        #mobile-menu-button:hover {
+            background: rgba(179, 211, 52, 0.12);
+        }
+
+        body.menu-open #mobile-menu-button,
+        body:has(#choice-list .substitution-group) #mobile-menu-button {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            #mobile-menu-button {
+                height: 40px;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* desktop: los atajos dejan el panel y se abren desde Pause, igual que en mobile */
+        @media (min-width: 601px) {
+            .action-shortcuts {
+                position: fixed;
+                z-index: 40;
+                inset: 0;
+                display: none;
+                flex-direction: column;
+                flex-wrap: nowrap;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                padding: 64px 24px 24px;
+                overflow-y: auto;
+                background: var(--paper);
+            }
+
+            body.menu-open .action-shortcuts {
+                display: flex;
+            }
+
+            #options-reset-button { order: 1; }
+            #chronicle-button { order: 2; }
+            #locker-home-button { order: 3; }
+            #locker-away-button { order: 4; }
+
+            :root:root .action-shortcuts .options-reset-button {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: 420px;
+                min-height: 56px;
+                margin: 0;
+                align-self: center;
+                border: 1px solid var(--line);
+                background: var(--paper);
+                color: var(--ink);
+                font-size: 1.05rem;
+            }
+
+            :root:root .action-shortcuts .options-reset-button:hover:not(:disabled) {
+                background: rgba(179, 211, 52, 0.12);
+            }
+
+            body.menu-open #overlay-close,
+            body:has(#choice-list .substitution-group) #overlay-close {
+                position: fixed;
+                z-index: 60;
+                top: 12px;
+                display: block;
+                height: 40px;
+                padding: 0 16px;
+                border: 1px solid var(--line);
+                border-radius: 20px;
+                background: var(--surface);
+                color: var(--ink);
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            body.menu-open #overlay-close {
+                left: 24px;
+            }
+
+            /* stats y vestuarios se ven en el panel: el volver queda arriba del panel */
+            body:has(#choice-list .substitution-group):not(.menu-open) #overlay-close {
+                right: 24px;
+                left: auto;
+            }
+        }
 
         /* ---- alineaciones: pestañas y etiqueta de línea (solo mobile), resaltado del cambio ---- */
         .wizard-lineup-tabs,
@@ -3396,7 +3566,6 @@
             <div id="scoreboard" aria-label="Marcador de goles">
             </div>
             <div id="clock">0</div>
-            <button type="button" id="mobile-menu-button" aria-expanded="false">Menú</button>
             <section id="shootout-board" class="hidden" aria-live="polite" aria-label="Tanda de penales"></section>
             <div id="field"></div>
         </main>
@@ -3467,6 +3636,7 @@
                 </div>
                 <div id="mobile-chronicle" aria-label="Crónica del partido"></div>
             </div>
+            <button type="button" id="mobile-menu-button" aria-expanded="false" aria-label="Pausa: opciones, crónica y vestuarios">Pause</button>
         </aside>
     </div>
 
@@ -3612,7 +3782,7 @@
             selectTab(0);
         })();
 
-        // móvil: menú flotante (vestuarios, crónica, opciones, bias) y botón de volver
+        // botón Pause (desktop y móvil): menú con opciones, crónica y vestuarios, y botón de volver
         (function() {
             var menuButton = document.getElementById("mobile-menu-button");
             var closeButton = document.getElementById("overlay-close");

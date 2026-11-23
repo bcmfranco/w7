@@ -190,12 +190,22 @@ function getTeamEnergy(team) {
     });
 }
 
-function createTeamEnergy(team) {
+// barras de energía de un equipo. Sin equipo, quedan las pistas vacías (para reservar el lugar);
+// ghostTeam dibuja detrás, en un tono apenas más claro que la pista, la energía de otro equipo
+function createTeamEnergy(team, ghostTeam) {
     var energy = document.createElement("div");
     energy.className = "wizard-team-energy";
-    energy.setAttribute("aria-label", "Energía de " + team.name);
+    energy.setAttribute("aria-label", team ? "Energía de " + team.name : "Energía");
+    var toWidth = function(groupValue) {
+        var value = Math.max(40, Math.min(groupValue, 100));
+        return ((value - 40) / 60 * 100) + "%";
+    };
+    var ghostGroups = ghostTeam ? getTeamEnergy(ghostTeam) : null;
+    var groups = team ? getTeamEnergy(team) : getTeamEnergy({ lineup: [] }).map(function(group) {
+        return { label: group.label, value: null };
+    });
 
-    getTeamEnergy(team).forEach(function(group) {
+    groups.forEach(function(group, groupIndex) {
         var row = document.createElement("div");
         row.className = "wizard-energy-row";
         var label = document.createElement("span");
@@ -204,14 +214,22 @@ function createTeamEnergy(team) {
         track.className = "wizard-energy-track";
         track.setAttribute("role", "meter");
         track.setAttribute("aria-label", group.label);
-        var value = Math.max(40, Math.min(group.value, 100));
-        track.setAttribute("aria-valuemin", "40");
-        track.setAttribute("aria-valuemax", "100");
-        track.setAttribute("aria-valuenow", String(value));
-        var fill = document.createElement("div");
-        fill.className = "wizard-energy-fill";
-        fill.style.width = ((value - 40) / 60 * 100) + "%";
-        track.appendChild(fill);
+        if (ghostGroups) {
+            var ghost = document.createElement("div");
+            ghost.className = "wizard-energy-ghost";
+            ghost.style.width = toWidth(ghostGroups[groupIndex].value);
+            track.appendChild(ghost);
+        }
+        if (group.value !== null) {
+            var value = Math.max(40, Math.min(group.value, 100));
+            track.setAttribute("aria-valuemin", "40");
+            track.setAttribute("aria-valuemax", "100");
+            track.setAttribute("aria-valuenow", String(value));
+            var fill = document.createElement("div");
+            fill.className = "wizard-energy-fill";
+            fill.style.width = toWidth(group.value);
+            track.appendChild(fill);
+        }
         row.appendChild(label);
         row.appendChild(track);
         energy.appendChild(row);
@@ -2466,44 +2484,62 @@ function renderPreMatchWizard() {
         renderControllerBoard(wizardContent);
         wizardNextButton.disabled = true;
     } else if (wizardStep === 2) {
+        // un solo box: primero el equipo de 1P; confirmado ese, "Equipo 1P vs Equipo" donde el
+        // segundo nombre cambia según el país que se vaya tocando
         var selection = document.createElement("div");
         selection.className = "wizard-team-selection";
-        [
-            { label: getWizardControllerLabel(0), sideIndex: 0 },
-            { label: getWizardControllerLabel(1), sideIndex: 1 }
-        ].forEach(function(side) {
-            var slot = document.createElement("div");
-            slot.className = "wizard-team-slot";
+        var slot = document.createElement("div");
+        slot.className = "wizard-team-slot";
+        var findTeam = function(teamId) {
+            return teamId ? teams.find(function(team) {
+                return team.id === teamId;
+            }) || null : null;
+        };
+        var activeSide = teamSelectionSide === 2 ? null : teamSelectionSide;
+        var previewTeam = activeSide === null ? null : findTeam(previewTeamId);
+        var sideTeams = [0, 1].map(function(sideIndex) {
+            return (activeSide === sideIndex && previewTeam) || findTeam(selectedTeamIds[sideIndex]);
+        });
+        var matchup = document.createElement("div");
+        matchup.className = "wizard-team-matchup";
+        var appendSideLabel = function(sideIndex) {
+            var sideTeam = document.createElement("span");
+            sideTeam.className = "wizard-matchup-team" + (activeSide === sideIndex ? " is-choosing" : "");
             var teamName = document.createElement("strong");
-            var selectedTeam = teams.find(function(team) {
-                return team.id === selectedTeamIds[side.sideIndex];
-            });
-            var previewTeam = teamSelectionSide === side.sideIndex
-                ? teams.find(function(team) {
-                    return team.id === previewTeamId;
-                })
-                : null;
-            var displayedTeam = previewTeam || selectedTeam;
-            teamName.textContent = displayedTeam ? displayedTeam.name : "Elegir equipo";
-            slot.appendChild(teamName);
+            teamName.textContent = sideTeams[sideIndex] ? sideTeams[sideIndex].name : "Elegir equipo";
+            sideTeam.appendChild(teamName);
             var controllerLabel = document.createElement("span");
             controllerLabel.className = "wizard-team-slot-controller";
-            controllerLabel.textContent = side.label;
-            slot.appendChild(controllerLabel);
-            if (displayedTeam) {
-                slot.appendChild(createTeamEnergy(displayedTeam));
-            }
-            if (teamSelectionSide === side.sideIndex && previewTeam &&
-                !(side.sideIndex === 1 && selectedTeamIds[0] === previewTeam.id)) {
-                var nextTeamButton = document.createElement("button");
-                nextTeamButton.type = "button";
-                nextTeamButton.className = "wizard-nav-button wizard-next-team";
-                nextTeamButton.textContent = "Confirmar";
-                nextTeamButton.addEventListener("click", advanceTeamSelection);
-                slot.appendChild(nextTeamButton);
-            }
-            selection.appendChild(slot);
-        });
+            controllerLabel.textContent = getWizardControllerLabel(sideIndex);
+            sideTeam.appendChild(controllerLabel);
+            matchup.appendChild(sideTeam);
+        };
+        appendSideLabel(0);
+        if (selectedTeamIds[0] && teamSelectionSide !== 0) {
+            var versus = document.createElement("span");
+            versus.className = "wizard-matchup-vs";
+            versus.textContent = "vs";
+            matchup.appendChild(versus);
+            appendSideLabel(1);
+        }
+        slot.appendChild(matchup);
+        // el box tiene siempre el mismo alto: barras (vacías si no hay equipo) y Confirmar reservado.
+        // Elegido el equipo 1, su energía queda de fondo como sombra para comparar con el rival.
+        var energyTeam = previewTeam || (teamSelectionSide === 2 ? findTeam(selectedTeamIds[1]) : null);
+        var ghostTeam = teamSelectionSide === 0 ? null : findTeam(selectedTeamIds[0]);
+        slot.appendChild(createTeamEnergy(energyTeam, ghostTeam));
+        var canConfirm = Boolean(previewTeam) && !(activeSide === 1 && selectedTeamIds[0] === previewTeam.id);
+        var nextTeamButton = document.createElement("button");
+        nextTeamButton.type = "button";
+        nextTeamButton.className = "wizard-nav-button wizard-next-team";
+        nextTeamButton.textContent = "Confirmar";
+        nextTeamButton.disabled = !canConfirm;
+        nextTeamButton.classList.toggle("is-reserved", !canConfirm);
+        nextTeamButton.setAttribute("aria-hidden", canConfirm ? "false" : "true");
+        nextTeamButton.tabIndex = canConfirm ? 0 : -1;
+        nextTeamButton.addEventListener("click", advanceTeamSelection);
+        slot.appendChild(nextTeamButton);
+        selection.appendChild(slot);
 
         wizardContent.appendChild(list);
         renderWizardTeamGrid(
