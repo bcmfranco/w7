@@ -66,6 +66,9 @@ var pendingLineupSwap = null;
 var lineupSelectionMessage = "";
 // mobile: pestaña de alineación abierta (0 = local, 1 = visitante) y jugadores recién intercambiados
 var lineupActiveSide = 0;
+// pantalla previa al partido (paso 3): null = la pantalla en sí; "kits" u "options" = panel abierto.
+// Las alineaciones siguen siendo el paso 4 y vuelven acá.
+var preMatchPanel = null;
 var lastLineupChange = null;
 var teamGridPage = 0;
 var teamsPerPage = 16;
@@ -271,6 +274,7 @@ function advanceTeamSelection() {
     // confirmado el segundo equipo, se pasa directo a elegir camisetas
     if (teamSelectionSide === 2 && selectedTeamIds[0] && selectedTeamIds[1]) {
         wizardStep = 3;
+        preMatchPanel = null;
     }
     renderPreMatchWizard();
 }
@@ -1456,6 +1460,7 @@ function startCupMatch(match) {
     }
     resetDiceButtons();
     wizardStep = 3;
+    preMatchPanel = null;
     pendingLineupSwap = null;
     renderPreMatchWizard();
 }
@@ -2212,15 +2217,18 @@ function renderPreMatchWizard() {
     var isCupSelection = wizardStep === 5 && selectedCupCompetition !== null;
     wizardProgress.classList.toggle("hidden", isTournamentSelection);
     footer.classList.remove("hidden");
-    var progressStep = isCupSelection ? 2 : isTournamentSelection ? 1 : wizardStep + 1;
-    var progressMax = isCupSelection ? 2 : 5;
+    var progressStep = isCupSelection ? 2 : isTournamentSelection ? 1 : Math.min(wizardStep + 1, 4);
+    var progressMax = isCupSelection ? 2 : 4;
+    var isPreMatchHub = wizardStep === 3 && !preMatchPanel;
+    var isPreMatchPanel = (wizardStep === 3 && Boolean(preMatchPanel)) || wizardStep === 4;
     wizardProgress.setAttribute("aria-valuenow", String(progressStep));
     wizardProgress.setAttribute("aria-valuemax", String(progressMax));
     wizardProgress.setAttribute("aria-valuetext", "Step " + progressStep + " of " + progressMax);
     wizardProgressFill.style.width = (progressStep / progressMax * 100) + "%";
-    wizardBackButton.classList.toggle("hidden", wizardStep === 0);
-    document.getElementById("wizard-start").classList.toggle("hidden", wizardStep !== 3);
-    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection);
+    // en los paneles de la pantalla previa solo está "Done", que vuelve a la pantalla previa
+    wizardBackButton.classList.toggle("hidden", wizardStep === 0 || isPreMatchPanel);
+    document.getElementById("wizard-start").classList.add("hidden");
+    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection || isPreMatchHub);
 
     var heading = document.createElement("h2");
     heading.className = "wizard-step-heading";
@@ -2234,7 +2242,10 @@ function renderPreMatchWizard() {
             ? "Choose the match type"
         : wizardStep === 2
             ? "Choose the teams"
-            : wizardStep === 3 ? "Choose the kits" : "Check the lineups";
+            : isPreMatchHub ? "Pre-match"
+            : preMatchPanel === "kits" ? "Kits"
+            : preMatchPanel === "options" ? "Match options"
+            : "Lineups & formation";
     wizardContent.appendChild(heading);
 
     var description = document.createElement("p");
@@ -2249,8 +2260,12 @@ function renderPreMatchWizard() {
             ? "Tap a cell to choose who controls each team: 1P plays the home team and 2P the away team."
         : wizardStep === 2
             ? "Pick the two teams that will play."
-            : wizardStep === 3
+            : isPreMatchHub
+                ? "Kick off now, or adjust lineups, kits and match options first."
+            : preMatchPanel === "kits"
                 ? "Pick the kit each team will wear in this match."
+            : preMatchPanel === "options"
+                ? "Rules for this match."
                 : "Pick a starter and a substitute, in any order, to swap them.";
     wizardContent.appendChild(description);
 
@@ -2609,13 +2624,22 @@ function renderPreMatchWizard() {
             }
         );
         wizardContent.appendChild(selection);
-        wizardNextButton.textContent = "Choose kits";
+        wizardNextButton.textContent = "Continue";
         // al confirmar el segundo equipo se avanza solo: el botón solo aparece si se volvió a esta
         // pantalla con los dos equipos ya elegidos y no se está cambiando ninguno
         var teamsAlreadyConfirmed = Boolean(selectedTeamIds[0] && selectedTeamIds[1]) &&
             teamSelectionSide === 2 && !previewTeamId;
         wizardNextButton.classList.toggle("hidden", !teamsAlreadyConfirmed);
         wizardNextButton.disabled = !teamsAlreadyConfirmed;
+    } else if (isPreMatchHub) {
+        ensureDefaultKits();
+        renderPreMatchHub(list);
+        list.className = "prematch-hub";
+    } else if (preMatchPanel === "options") {
+        list.className = "wizard-kit-list";
+        appendTieRule(list);
+        wizardNextButton.textContent = "Done";
+        wizardNextButton.disabled = false;
     } else if (wizardStep === 3) {
         selectedTeamIds.forEach(function(teamId) {
             var team = teams.find(function(candidate) {
@@ -2669,6 +2693,128 @@ function renderPreMatchWizard() {
             list.appendChild(card);
         });
 
+        wizardNextButton.textContent = "Done";
+        wizardNextButton.disabled = false;
+    } else {
+        renderLineupStep(list);
+    }
+
+    if (wizardStep === 3) {
+        wizardContent.appendChild(list);
+    }
+    wizardSubtitle.textContent = isTournamentSelection
+        ? "Choose a cup."
+        : wizardStep === 0
+        ? "Choose the competition."
+        : wizardStep === 1
+            ? "Set up the match."
+        : wizardStep === 2
+            ? "Choose the teams for each side."
+            : wizardStep === 3
+                ? "Ready to play."
+                : isCupSelection
+                    ? "Fill the " + selectedCupCompetition.teamCount +
+                        " slots of " + selectedCupCompetition.name + "."
+                    : "Set the formation and lineups before kick-off.";
+}
+
+// camisetas por defecto: el local con la titular y el visitante con la alternativa
+function ensureDefaultKits() {
+    selectedTeamIds.forEach(function(teamId, sideIndex) {
+        if (teamId && !selectedKitTypes[teamId]) {
+            selectedKitTypes[teamId] = sideIndex === 0 ? "home-kit" : "away-kit";
+        }
+    });
+}
+
+function findWizardTeam(teamId) {
+    return teams.find(function(team) {
+        return team.id === teamId;
+    }) || null;
+}
+
+// pantalla previa: el enfrentamiento, el botón para empezar y los ajustes opcionales
+function renderPreMatchHub(list) {
+    var sideTeams = selectedTeamIds.map(findWizardTeam);
+
+    var matchup = document.createElement("div");
+    matchup.className = "prematch-matchup";
+    sideTeams.forEach(function(team, sideIndex) {
+        if (sideIndex === 1) {
+            var versus = document.createElement("span");
+            versus.className = "prematch-vs";
+            versus.textContent = "vs";
+            matchup.appendChild(versus);
+        }
+        var side = document.createElement("div");
+        side.className = "prematch-team";
+        var kit = team ? team.jersey[selectedKitTypes[team.id] || "home-kit"] : ["var(--line)", "var(--ink)"];
+        side.style.setProperty("--team-kit", kit[0]);
+        var name = document.createElement("strong");
+        name.textContent = team ? team.name : "—";
+        var controller = document.createElement("span");
+        controller.className = "prematch-controller";
+        controller.textContent = getWizardControllerLabel(sideIndex);
+        side.appendChild(name);
+        side.appendChild(controller);
+        matchup.appendChild(side);
+    });
+    list.appendChild(matchup);
+
+    var kickOffButton = document.createElement("button");
+    kickOffButton.type = "button";
+    kickOffButton.className = "wizard-nav-button primary prematch-kickoff";
+    kickOffButton.textContent = "Kick off";
+    kickOffButton.addEventListener("click", kickOff);
+    list.appendChild(kickOffButton);
+
+    var formationSummary = sideTeams.map(function(team) {
+        return team ? getTeamFormation(team) : "—";
+    }).join(" · ");
+    var kitSummary = sideTeams.map(function(team) {
+        return team && selectedKitTypes[team.id] === "away-kit" ? "Away" : "Home";
+    }).join(" · ");
+    var cards = [
+        { id: "lineups", title: "Lineups & formation", summary: formationSummary },
+        { id: "kits", title: "Kits", summary: kitSummary }
+    ];
+    // en copa la regla del empate la define la copa
+    if (!cupCurrentMatch) {
+        cards.push({
+            id: "options",
+            title: "Match options",
+            summary: matchController.getAllowTie() ? "Draws allowed" : "No draws · penalties"
+        });
+    }
+    var settings = document.createElement("div");
+    settings.className = "prematch-settings";
+    cards.forEach(function(cardInfo) {
+        var card = document.createElement("button");
+        card.type = "button";
+        card.className = "wizard-choice prematch-card";
+        var cardTitle = document.createElement("strong");
+        cardTitle.textContent = cardInfo.title;
+        var cardSummary = document.createElement("span");
+        cardSummary.textContent = cardInfo.summary;
+        card.appendChild(cardTitle);
+        card.appendChild(cardSummary);
+        card.addEventListener("click", function() {
+            if (cardInfo.id === "lineups") {
+                preMatchPanel = null;
+                wizardStep = 4;
+                pendingLineupSwap = null;
+                lineupActiveSide = 0;
+            } else {
+                preMatchPanel = cardInfo.id;
+            }
+            renderPreMatchWizard();
+        });
+        settings.appendChild(card);
+    });
+    list.appendChild(settings);
+}
+
+function appendTieRule(list) {
         var tieRule = document.createElement("label");
         tieRule.className = "wizard-match-rule";
         var tieSwitch = document.createElement("input");
@@ -2687,19 +2833,16 @@ function renderPreMatchWizard() {
         var tieTitle = document.createElement("strong");
         tieTitle.textContent = "Allow a draw?";
         var tieDescription = document.createElement("span");
-        tieDescription.textContent = "Match result setting.";
+        tieDescription.textContent = "Off: a tied match goes to extra time and penalties.";
         tieCopy.appendChild(tieTitle);
         tieCopy.appendChild(tieDescription);
         tieRule.appendChild(tieSwitch);
         tieRule.appendChild(tieControl);
         tieRule.appendChild(tieCopy);
         list.appendChild(tieRule);
+}
 
-        wizardNextButton.textContent = "Choose lineups";
-        wizardNextButton.disabled = selectedTeamIds.some(function(teamId) {
-            return !selectedKitTypes[teamId];
-        });
-    } else {
+function renderLineupStep(list) {
         var lineupStatus = document.createElement("p");
         lineupStatus.className = "wizard-lineup-status";
         lineupStatus.setAttribute("aria-live", "polite");
@@ -2753,27 +2896,8 @@ function renderPreMatchWizard() {
         });
         lastLineupChange = null;
         wizardContent.appendChild(list);
-        wizardNextButton.textContent = "Start match";
+        wizardNextButton.textContent = "Done";
         wizardNextButton.disabled = false;
-    }
-
-    if (wizardStep === 3) {
-        wizardContent.appendChild(list);
-    }
-    wizardSubtitle.textContent = isTournamentSelection
-        ? "Choose a cup."
-        : wizardStep === 0
-        ? "Choose the competition."
-        : wizardStep === 1
-            ? "Set up the match."
-        : wizardStep === 2
-            ? "Choose the teams for each side."
-            : wizardStep === 3
-                ? "The match will be played in these kits."
-                : isCupSelection
-                    ? "Fill the " + selectedCupCompetition.teamCount +
-                        " slots of " + selectedCupCompetition.name + "."
-                    : "Set the formation and lineups before kick-off.";
 }
 
 // etiqueta corta de quién maneja cada lado en la elección de equipos: 1P, 2P o COM
@@ -2790,6 +2914,11 @@ function getWizardSideLabel(sideIndex) {
 }
 
 wizardBackButton.addEventListener("click", function() {
+    if (wizardStep === 3 && preMatchPanel) {
+        preMatchPanel = null;
+        renderPreMatchWizard();
+        return;
+    }
     if (cupCurrentMatch && wizardStep === 3) {
         cupCurrentMatch = null;
         cupActiveTab = "next-match";
@@ -2811,19 +2940,20 @@ wizardNextButton.addEventListener("click", function() {
         return;
     }
 
-    if (wizardStep === 3) {
-        if (selectedTeamIds.some(function(teamId) {
-            return !selectedKitTypes[teamId];
-        })) {
-            return;
-        }
-        wizardStep = 4;
+    if (wizardStep === 3 || wizardStep === 4) {
+        // "Done" en un panel: vuelve a la pantalla previa
+        wizardStep = 3;
+        preMatchPanel = null;
         pendingLineupSwap = null;
-        lineupActiveSide = 0;
         renderPreMatchWizard();
         return;
     }
+});
 
+// empieza el partido con las alineaciones, formaciones y camisetas elegidas
+function kickOff() {
+    ensureDefaultKits();
+    preMatchPanel = null;
     var selectedTeams = selectedTeamIds.map(function(teamId) {
         return teams.find(function(team) {
             return team.id === teamId;
@@ -2880,21 +3010,7 @@ wizardNextButton.addEventListener("click", function() {
     updateScoreboard();
     document.getElementById("app").classList.remove("hidden");
     document.getElementById("pre-match").classList.add("hidden");
-});
-
-document.getElementById("wizard-start").addEventListener("click", function() {
-    if (wizardStep !== 3 || selectedTeamIds.some(function(teamId) {
-        return !selectedKitTypes[teamId];
-    })) {
-        return;
-    }
-
-    wizardStep = 4;
-    pendingLineupSwap = null;
-    renderPreMatchWizard();
-    wizardNextButton.disabled = false;
-    wizardNextButton.click();
-});
+}
 
 function getDefaultAttacker(team) {
     return team.lineup.slice().reverse().find(function(player) {

@@ -1,5 +1,5 @@
 window.matchConfig = {
-    allowTie: true
+    allowTie: false
 };
 
 var tournamentFormats = Object.freeze({
