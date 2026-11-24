@@ -184,7 +184,7 @@ function getTeamEnergy(team) {
 
     team.lineup.forEach(function(player) {
         var group = groups[positionGroups[player.position]];
-        var energy = Number(player.energy);
+        var energy = Number(getNaturalEnergy(player));
         if (group && Number.isFinite(energy)) {
             group.total += energy;
             group.count += 1;
@@ -1673,7 +1673,13 @@ function createLineupPlayerButton(team, group, player, index) {
     button.appendChild(role);
     var label = document.createElement("span");
     label.className = "wizard-lineup-name";
-    label.textContent = player.name + " · " + getPositionLabel(player.position) + " " + player.energy;
+    var naturalEnergy = getNaturalEnergy(player);
+    label.textContent = player.name + " · " + getPositionLabel(player.position) + " " +
+        (Number(player.energy) < Number(naturalEnergy) ? naturalEnergy + "→" + player.energy : player.energy);
+    if (Number(player.energy) < Number(naturalEnergy)) {
+        button.classList.add("is-reduced");
+        button.title = "Out of his natural position: plays with energy " + player.energy;
+    }
     button.appendChild(label);
     if (lastLineupChange && lastLineupChange.teamId === team.id &&
         lastLineupChange.players.indexOf(player) !== -1) {
@@ -1695,7 +1701,7 @@ function createLineupPlayerButton(team, group, player, index) {
     return button;
 }
 
-var availableFormations = ["6-3-1", "5-4-1", "5-3-2", "4-4-2", "4-3-3", "3-4-3", "3-5-2"];
+var availableFormations = ["6-3-1", "5-4-1", "5-3-2", "4-5-1", "4-4-2", "4-3-3", "3-4-3", "3-5-2"];
 var selectedFormations = {};
 
 function getTeamFormation(team) {
@@ -1800,7 +1806,8 @@ function createFormationSelector(team, sideLabel) {
                 return;
             }
             selectedFormations[team.id] = nextFormation;
-            updateFormationSelector(team);
+            // la formación cambia qué lugar es de cada posición: se recalcula la energía de todos
+            renderLineupKeepingScroll();
         });
         if (direction.offset === -1) {
             control.appendChild(button);
@@ -1838,6 +1845,7 @@ function createFormationSelector(team, sideLabel) {
 
 function renderLineupTeam(team, sideLabel) {
     var squad = getSelectedSquad(team);
+    syncPositionEnergy(team, { starters: squad.starters, substitutes: squad.substitutes, ignoreInjuries: true });
     var computerTeam = matchController.isComputerTeam(team.id, selectedTeamIds[1]);
     var card = document.createElement("section");
     card.className = "wizard-lineup-team";
@@ -2984,6 +2992,8 @@ function kickOff() {
         resetMatchStats();
     }
     teams = [homeTeam, awayTeam];
+    syncPositionEnergy(homeTeam);
+    syncPositionEnergy(awayTeam);
     calculatePenaltyAreas();
     if (lockerHomeButton) {
         var homeIsComputer = matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1]);
@@ -5689,6 +5699,7 @@ function executeComputerHalftimeSubstitution(team) {
     team.substitutes = substitutes;
     retiredPlayers.push(selectedChange.outgoingPlayer.key);
     retiredSubstituteIds[team.id] = retiredPlayers;
+    syncPositionEnergy(team);
     renderTeamColumns();
     return selectedChange;
 }
@@ -5765,13 +5776,14 @@ function executeComputerRedCardSubstitution(team, sentOffPlayer) {
         team: team.name,
         player: incomingPlayer.name + " for " + outgoingPlayer.name
     });
+    syncPositionEnergy(team);
     renderTeamColumns();
     refreshBallPosition();
     return { team: team, incomingPlayer: incomingPlayer, outgoingPlayer: outgoingPlayer };
 }
 
 // energía de quien ataja sin ser arquero (está ocupando una posición que no es la suya)
-var MAKESHIFT_KEEPER_ENERGY = 4;
+var MAKESHIFT_KEEPER_ENERGY = 4; // igual que REDUCED_ENERGY
 
 // arquero expulsado sin cambio (equipo humano, o la Computadora sin arquero suplente / sin cambios):
 // el último delantero va al arco y el expulsado queda en la celda del delantero, que queda vacía.
@@ -5800,36 +5812,122 @@ function moveLastForwardToGoal(team, sentOffKeeper) {
     return { team: team, player: newKeeper };
 }
 
-// quien ataja sin ser arquero juega con energía 4; cuando deja el arco recupera su energía normal
-function syncMakeshiftKeeperEnergy(team) {
+// ---- energía reducida: un titular juega con 4 si está lesionado o fuera de su posición natural ----
+// (un mediocampista de delantero, un delantero al arco, etc.). Su energía natural se guarda en
+// naturalEnergy y vuelve apenas deja de estar en esa situación (o al empezar otro partido).
+var REDUCED_ENERGY = 4;
+var INJURED_ENERGY = REDUCED_ENERGY;
+var POSITION_ROLES = { Q: "goalkeeper", D: "defender", M: "midfielder", A: "forward" };
+
+function getNaturalEnergy(player) {
+    return player && player.naturalEnergy !== undefined ? player.naturalEnergy : player && player.energy;
+}
+
+function isOutOfPosition(team, player, lineupIndex) {
+    var naturalRole = player ? POSITION_ROLES[player.position] : null;
+    return Boolean(naturalRole) && lineupIndex >= 0 && naturalRole !== getFormationRole(team, lineupIndex);
+}
+
+// recalcula la energía de los titulares (según su lugar en la formación) y de los suplentes.
+// options: starters / substitutes (para la alineación antes del partido) e ignoreInjuries.
+function syncPositionEnergy(team, options) {
     if (!team || !team.lineup) {
         return;
     }
-    team.lineup.concat(team.substitutes || []).forEach(function(player, index) {
+    options = options || {};
+    var starters = options.starters || team.lineup;
+    var substitutes = options.substitutes || team.substitutes || [];
+    starters.forEach(function(player, index) {
         if (!player) {
             return;
         }
-        var isMakeshiftKeeper = index === 0 && player.position !== "Q" && !isSentOff(player);
-        if (isMakeshiftKeeper && player.normalEnergy === undefined) {
-            player.normalEnergy = player.energy;
-            player.energy = MAKESHIFT_KEEPER_ENERGY;
-        } else if (!isMakeshiftKeeper && player.normalEnergy !== undefined) {
-            player.energy = player.normalEnergy;
-            delete player.normalEnergy;
+        if (player.naturalEnergy === undefined) {
+            player.naturalEnergy = player.energy;
+        }
+        var reduced = !isSentOff(player) &&
+            ((!options.ignoreInjuries && isInjured(player)) || isOutOfPosition(team, player, index));
+        player.energy = reduced ? REDUCED_ENERGY : player.naturalEnergy;
+    });
+    substitutes.forEach(function(player) {
+        if (player && player.naturalEnergy !== undefined) {
+            player.energy = player.naturalEnergy;
         }
     });
 }
 
-// al empezar un partido nuevo nadie arrastra la energía de arquero improvisado del partido anterior
+// el arquero improvisado es un caso de jugador fuera de posición
+function syncMakeshiftKeeperEnergy(team) {
+    syncPositionEnergy(team);
+}
+
+// al empezar un partido nuevo todos vuelven a su energía natural
 function restoreMakeshiftKeeperEnergy(teamList) {
     (teamList || []).forEach(function(team) {
         (team.lineup || []).concat(team.substitutes || []).forEach(function(player) {
-            if (player && player.normalEnergy !== undefined) {
-                player.energy = player.normalEnergy;
-                delete player.normalEnergy;
+            if (player && player.naturalEnergy !== undefined) {
+                player.energy = player.naturalEnergy;
+                delete player.naturalEnergy;
             }
         });
     });
+}
+
+// la Computadora saca a su lesionado: entra el suplente de la misma posición con más energía.
+// Si no tiene suplente de esa posición o ya usó todos los cambios, el lesionado sigue jugando con 4.
+function executeComputerInjurySubstitution(team, injuredPlayer) {
+    if (!team || !matchController.isComputerTeam(team.id, selectedTeamIds[1])) {
+        return null;
+    }
+    var lineupIndex = team.lineup.indexOf(injuredPlayer);
+    if (lineupIndex === -1 || isSentOff(injuredPlayer)) {
+        return null;
+    }
+    var substitutionRules = matchController.getComputerRules().substitutions || {};
+    var maxSubstitutions = Number(substitutionRules.max) || 3;
+    var retiredPlayers = retiredSubstituteIds[team.id] || [];
+    if (retiredPlayers.length >= maxSubstitutions) {
+        return null;
+    }
+    var substitutes = Array.isArray(team.substitutes) ? team.substitutes : [];
+    var incomingPlayer = substitutes.filter(function(candidate) {
+        return candidate.position === injuredPlayer.position &&
+            retiredPlayers.indexOf(candidate.key) === -1 &&
+            !isInjured(candidate);
+    }).sort(function(first, second) {
+        return (Number(second.energy) || 0) - (Number(first.energy) || 0);
+    })[0];
+    if (!incomingPlayer) {
+        return null;
+    }
+
+    team.lineup[lineupIndex] = incomingPlayer;
+    substitutes.splice(substitutes.indexOf(incomingPlayer), 1);
+    substitutes.push(injuredPlayer);
+    team.substitutes = substitutes;
+    retiredPlayers.push(injuredPlayer.key);
+    retiredSubstituteIds[team.id] = retiredPlayers;
+
+    if (recieverPlayer === injuredPlayer) {
+        recieverPlayer = incomingPlayer;
+    }
+    if (kickoffReceiver === injuredPlayer) {
+        kickoffReceiver = incomingPlayer;
+    }
+    if (ballState.holder === injuredPlayer) {
+        setBallPossession(incomingPlayer, ballState.action);
+    }
+    if (currentSelection.attacker === injuredPlayer) {
+        setActiveAttacker(incomingPlayer);
+    }
+
+    chronicle.push({
+        minute: getMinute(),
+        type: "s",
+        team: team.name,
+        player: incomingPlayer.name + " for " + injuredPlayer.name
+    });
+    syncPositionEnergy(team);
+    return { team: team, incomingPlayer: incomingPlayer, outgoingPlayer: injuredPlayer };
 }
 
 function announceMatchSubstitution(team, incomingPlayer, outgoingPlayer, onComplete) {
@@ -6901,7 +6999,10 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
                 shownAbility = Number(activeAction.defenderBaseEnergy);
             }
             position.textContent = getPositionLabel(item.player && item.player.position) + " " +
-                (shownAbility === null ? "—" : shownAbility);
+                (shownAbility === null ? "—" : shownAbility) +
+                (item.player && isInjured(item.player) ? " · injured"
+                    : item.player && playerTeam && isOutOfPosition(playerTeam, item.player, playerTeam.lineup.indexOf(item.player))
+                        ? " · out of position" : "");
             playerCard.appendChild(roleLabel);
             playerCard.appendChild(playerName);
             playerCard.appendChild(position);
@@ -6994,6 +7095,14 @@ function showFunctionResult(name, value) {
     var incidentActions = ["dribble", "dribble_gk", "shot", "cabezazo", "cross", "corner_kick"];
     if (incidentActions.indexOf(name) !== -1 && !visualizerSnackbarVisible) {
         var notices = pendingCardIncidents.map(function(card) {
+            if (card.type === "j") {
+                return {
+                    label: "INJURY · " + card.team.name,
+                    detail: card.player,
+                    team: card.team,
+                    type: "injury"
+                };
+            }
             if (card.type === "k") {
                 return {
                     label: "IN GOAL · " + card.team.name,
@@ -7407,10 +7516,10 @@ function getInjured(player) {
         });
 
         if (alreadyInjured) {
-            result = injuredKey + " (" + injuredTeam.name + ") ya estaba lesionado";
+            result = injuredKey + " (" + injuredTeam.name + ") was already injured";
         } else if (alreadyFouled) {
-            // segunda falta recibida: queda lesionado
-            result = "Second foul: " + injuredKey + " (" + injuredTeam.name + ") queda lesionado";
+            // segunda falta recibida: queda lesionado y juega con energía 4
+            result = "Second foul: " + injuredKey + " (" + injuredTeam.name + ") is injured";
 
             // chronicle: minuto, "k" (lesionado), equipo, jugador lesionado
             chronicle.push({
@@ -7419,6 +7528,22 @@ function getInjured(player) {
                 team: injuredTeam.name,
                 player: injuredKey
             });
+            syncPositionEnergy(injuredTeam);
+            pendingCardIncidents.push({
+                type: "j",
+                player: (injuredPlayer.name || injuredKey) + " plays on with energy " + INJURED_ENERGY,
+                team: injuredTeam
+            });
+            var injuryChange = executeComputerInjurySubstitution(injuredTeam, injuredPlayer);
+            if (injuryChange) {
+                // sale del campo: el aviso de lesión ya no dice que sigue jugando
+                pendingCardIncidents[pendingCardIncidents.length - 1].player = (injuredPlayer.name || injuredKey) + " is injured";
+                pendingCardIncidents.push({
+                    type: "s",
+                    player: "On: " + injuryChange.incomingPlayer.name + " · off: " + injuryChange.outgoingPlayer.name,
+                    team: injuredTeam
+                });
+            }
             renderTeamColumns();
         } else {
             result = injuredKey + " (" + injuredTeam.name + ") was fouled";

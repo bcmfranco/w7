@@ -38,7 +38,7 @@ window.gameTeams = [
                 "home-kit": ["#d1d728", "#1c441e"],
                 "away-kit": ["#1c2e5f", "#f8f8f8"]
             },
-            strategy: "4-4-2",
+            strategy: "4-3-3",
             lineup: [
                 { key: "marcos", name: "Marcos", position: "Q", energy: 7 },
                 { key: "cafu", name: "Cafu", position: "D", energy: 8 },
@@ -128,7 +128,7 @@ window.gameTeams = [
             "home-kit": ["#294782", "#f5f5f5"],
             "away-kit": ["#f5f5f5", "#294782"]
         },
-        strategy: "3-4-1-2",
+        strategy: "3-5-2",
         lineup: [
             { key: "buffon", name: "Buffon", position: "Q", energy: 9 },
             { key: "cannavaro", name: "Cannavaro", position: "D", energy: 9 },
@@ -1449,7 +1449,7 @@ window.gameTeams = [
             "home-kit": ["#ededed", "#8a272f"],
             "away-kit": ["#1f1f1f", "#ededed"]
         },
-        strategy: "4-3-1-2",
+        strategy: "4-4-2",
         lineup: [
             { key: "costanzo", name: "Costanzo", position: "Q", energy: 6 },
             { key: "garce", name: "Garce", position: "D", energy: 6 },
@@ -1459,8 +1459,8 @@ window.gameTeams = [
             { key: "coudet", name: "Coudet", position: "M", energy: 7 },
             { key: "astrada", name: "Astrada", position: "M", energy: 7 },
             { key: "zapata", name: "Zapata", position: "M", energy: 6 },
-            { key: "ortega", name: "Ortega", position: "A", energy: 9 },
             { key: "dalessandro", name: "DAlessandro", position: "M", energy: 8 },
+            { key: "ortega", name: "Ortega", position: "A", energy: 9 },
             { key: "cavenaghi", name: "Cavenaghi", position: "A", energy: 7 },
         ],
         substitutes: [
@@ -1479,7 +1479,7 @@ window.gameTeams = [
             "home-kit": ["#102451", "#f0f0f0"],
             "away-kit": ["#f0f0f0", "#102451"]
         },
-        strategy: "4-3-1-2",
+        strategy: "4-4-2",
         lineup: [
             { key: "abbondanzieri", name: "Abbondanzieri", position: "Q", energy: 7 },
             { key: "schiavi", name: "Schiavi", position: "D", energy: 6 },
