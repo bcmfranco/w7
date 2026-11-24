@@ -3302,10 +3302,8 @@ function drawFieldArrow(fromPlayer, toPlayer, kind) {
         pathData = "M" + x1 + "," + y1 + " L" + (x2 - (x2 - x1) / length * cut) + "," +
             (y2 - (y2 - y1) / length * cut);
     }
-    // pases en el verde de los botones (siempre se ve sobre la cancha); el resto, en el color del equipo
-    var color = kind.indexOf("pass") === 0
-        ? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#b3d334"
-        : getTeamMarkColor(fromPlayer);
+    // pases y tiros en el verde de los botones: siempre se ven sobre la cancha
+    var color = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#b3d334";
     var markerId = "field-arrow-head-" + kind;
     var ns = "http://www.w3.org/2000/svg";
     var defs = document.createElementNS(ns, "defs");
@@ -3331,6 +3329,18 @@ function drawFieldArrow(fromPlayer, toPlayer, kind) {
     line.setAttribute("marker-end", "url(#" + markerId + ")");
     overlay.appendChild(line);
     line.style.setProperty("--arrow-length", String(Math.ceil(line.getTotalLength())));
+}
+
+// recorrido de la pelota de un jugador a otro (pase, pelotazo, saque de meta, centro).
+// Desaparece cuando arranca la jugada siguiente o, si no pasa nada, a los 4 segundos.
+function showBallPath(fromPlayer, toPlayer) {
+    clearFieldMarks();
+    if (!fromPlayer || !toPlayer || fromPlayer === toPlayer) {
+        return;
+    }
+    drawFieldArrow(fromPlayer, toPlayer, "pass");
+    clearTimeout(fieldMarks.timer);
+    fieldMarks.timer = setTimeout(clearFieldMarks, 4000);
 }
 
 // las dos celdas que disputan quedan marcadas con el color de su equipo
@@ -3749,7 +3759,10 @@ function updateDribbleTargetHighlights(player) {
         return;
     }
 
-    var hasPassedMarker = bypassedDribbleOwner === player && bypassedDribbleOpponent;
+    // el siguiente rival solo se enciende cuando se eligió avanzar (o hay un dribble en curso),
+    // no apenas el jugador gana la pelota: puede pasar, centrar o patear en vez de avanzar
+    var advancing = Boolean(activeAction) && (activeAction.type === "dribble" || activeAction.type === "forward");
+    var hasPassedMarker = advancing && bypassedDribbleOwner === player && bypassedDribbleOpponent;
     var allowedTargets = hasPassedMarker ? getAllowedDribbleDefenders(player) : [];
     field.querySelectorAll(".player-slot").forEach(function(slot) {
         slot.classList.toggle("dribble-target-available", allowedTargets.indexOf(slot.playerRef) !== -1);
@@ -4991,13 +5004,7 @@ function receivePassUnmarked(passReceiver, sentOffMarker) {
 function beginPassDefense(passReceiver) {
     visualizerActionId = "pass";
     visualizerResultText = null;
-    var passer = ballState.holder || ballState.locationPlayer;
-    clearFieldMarks();
-    if (passer && passer !== passReceiver) {
-        drawFieldArrow(passer, passReceiver, "pass");
-        clearTimeout(fieldMarks.timer);
-        fieldMarks.timer = setTimeout(clearFieldMarks, 4000);
-    }
+    showBallPath(ballState.holder || ballState.locationPlayer, passReceiver);
     var pair = duel(passReceiver);
     if (!pair) {
         renderVisualizer([
@@ -8001,6 +8008,10 @@ function getLastPlayerInFormationRole(team, role) {
         selectedAttacker = selectedAttacker || currentSelection.attacker || attacker;
         // quien tiró el centro (no el delantero que cabecea): su pareja recibe la pelota si pierde el atacante
         var crosser = crossOrigin || selectedAttacker;
+        var crossTarget = getCrossPair(selectedAttacker);
+        if (crossTarget) {
+            showBallPath(getPlayerFromRef(crosser), crossTarget.attacker);
+        }
         crossOrigin = null;
 
         // 2) último delantero del equipo atacante vs primer defensor del rival
@@ -8368,6 +8379,8 @@ function kickup(attacker, diceRoll) {
         setBallContested(advancedPlayer, rivalPlayer, "kickup", advancedPlayer);
     }
 
+    showBallPath(selectedAttacker, possessionLost ? rivalPlayer : advancedPlayer);
+
     // todo pelotazo que cae dentro de la cancha deja la pelota en disputa aérea
     if (!possessionLost) {
         setActiveAttacker(advancedPlayer);
@@ -8443,6 +8456,7 @@ function goal_kick(attacker, diceRoll) {
         result.summary = "Goal kick (die " + dice + ") goes past the midfield: " +
             playerKey(rivalPlayer) + " controls the ball";
         highlightPlayerSlots([rivalPlayer]);
+        showBallPath(keeper, rivalPlayer);
     } else {
         // cae en un mediocampista propio: disputa aérea con su marca
         recieverPlayer = landingPlayer;
@@ -8454,6 +8468,7 @@ function goal_kick(attacker, diceRoll) {
         result.summary = "Goal kick (die " + dice + ") lands on " + playerKey(landingPlayer) +
             ": header against " + playerKey(rivalPlayer);
         highlightPlayerSlots([landingPlayer, rivalPlayer]);
+        showBallPath(keeper, landingPlayer);
     }
 
     highlightRecieverPlayer();
