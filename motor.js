@@ -3302,7 +3302,10 @@ function drawFieldArrow(fromPlayer, toPlayer, kind) {
         pathData = "M" + x1 + "," + y1 + " L" + (x2 - (x2 - x1) / length * cut) + "," +
             (y2 - (y2 - y1) / length * cut);
     }
-    var color = getTeamMarkColor(fromPlayer);
+    // pases en el verde de los botones (siempre se ve sobre la cancha); el resto, en el color del equipo
+    var color = kind.indexOf("pass") === 0
+        ? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#b3d334"
+        : getTeamMarkColor(fromPlayer);
     var markerId = "field-arrow-head-" + kind;
     var ns = "http://www.w3.org/2000/svg";
     var defs = document.createElementNS(ns, "defs");
