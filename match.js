@@ -21,7 +21,7 @@
                     wait: 50
                 },
                 goalkeeperLine: {
-                    kickup: 95,
+                    goalKick: 95,
                     pass: 5
                 },
                 defensiveLine: {
@@ -107,6 +107,7 @@
 
                 var actionIds = {
                     forward: "forward",
+                    goalKick: "goal_kick",
                     kickup: "kickup",
                     pass: "pass",
                     shot: "shot",

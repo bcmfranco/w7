@@ -4262,6 +4262,39 @@ attackerDieButton.addEventListener("click", function() {
         return;
     }
 
+    if (activeAction && activeAction.type === "goal_kick") {
+        var goalKickRoll = Math.floor(Math.random() * 6) + 1;
+        activeAction.attackerDice = goalKickRoll;
+        animateDie(attackerDieButton, goalKickRoll).then(function() {
+            if (!activeAction || activeAction.type !== "goal_kick") {
+                return;
+            }
+
+            var goalKickKeeper = activeAction.attacker;
+            var goalKickResult = goal_kick(goalKickKeeper, goalKickRoll);
+            if (!goalKickResult) {
+                resetDiceButtons();
+                options(currentSelection.attacker || goalKickKeeper);
+                return;
+            }
+
+            // cae en un mediocampista propio: disputa de cabeza. Si pasa el mediocampo, la controla el rival.
+            headerAvailable = !goalKickResult.possessionLost;
+            renderVisualizer([
+                { name: "Action", value: "goal_kick" },
+                { name: "Attacker die", value: goalKickResult.dice },
+                { name: "Landing cell", value: playerKey(goalKickResult.possessionLost ? goalKickResult.defender : goalKickResult.attacker) },
+                { name: "Result", value: goalKickResult.summary }
+            ]);
+
+            pendingActionTimeout = setTimeout(function() {
+                resetDiceButtons();
+                options(goalKickResult.recieverPlayer || currentSelection.attacker || goalKickKeeper);
+            }, 200);
+        });
+        return;
+    }
+
     if (activeAction && activeAction.type === "kickup") {
         var kickupRoll = Math.floor(Math.random() * 6) + 1;
         activeAction.attackerDice = kickupRoll;
@@ -4540,6 +4573,11 @@ var optionCatalog = {
         label: "Free kick",
         description: "Takes a free kick"
     },
+    goal_kick: {
+        id: "goal_kick",
+        label: "Goal kick",
+        description: "The goalkeeper kicks the ball into the midfield"
+    },
     kickup: {
         id: "kickup",
         label: "Long ball",
@@ -4554,7 +4592,7 @@ var optionCatalog = {
 
 // jugadas permitidas según el puesto que ocupa el jugador en la cancha (lineup), no su posición natural
 var formationRoleOptions = {
-    goalkeeper: ["kickup", "pass"],
+    goalkeeper: ["goal_kick", "pass"],
     // "dribble" ya no está en la lista: solo lo dispara el defensor que espera un pase (resolvePassDefense)
     defender: ["kickup", "pass", "forward"],
     midfielder: ["kickup", "pass", "forward", "shot", "cross"],
@@ -5263,7 +5301,7 @@ function options(player) {
                     return;
                 }
 
-                if (option.id === "kickup") {
+                if (option.id === "kickup" || option.id === "goal_kick") {
                     var kickupAttacker = currentSelection.attacker || player || null;
                     if (!kickupAttacker) {
                         renderVisualizer([
@@ -5277,7 +5315,7 @@ function options(player) {
                     resetDiceButtons();
                     setDicePanelVisible(true);
                     setActiveAction({
-                        type: "kickup",
+                        type: option.id,
                         attacker: kickupAttacker,
                         attackerDice: null
                     });
@@ -6792,7 +6830,7 @@ function renderVisualizer(entries) {
     });
     var selectedAttacker = kickoffReceiver || (activeAction && activeAction.attacker) || currentSelection.attacker ||
         (attackerEntry ? resolveVisualizerPlayer(attackerEntry.value) : null);
-    var singlePlayerAction = ["kickup", "penalty_kick", "free_kick", "shootout_penalty"].indexOf(actionId) !== -1;
+    var singlePlayerAction = ["kickup", "goal_kick", "penalty_kick", "free_kick", "shootout_penalty"].indexOf(actionId) !== -1;
     var selectedDefender = kickoffReceiver || singlePlayerAction
         ? null
         : (activeAction && activeAction.defender || currentSelection.defender ||
@@ -8075,7 +8113,7 @@ function checkPenalty(attacker, defender) {
     } else if (attackerRole === "goalkeeper") {
         snackbarMessage = "DEFENSIVE FOUL!!!";
         setAvailableSetPiece(null);
-        foulActionRestriction = ["pass", "kickup"];
+        foulActionRestriction = ["pass", "goal_kick"];
     } else if (attackerRole === "defender") {
         snackbarMessage = "FREE KICK!!!";
         setAvailableSetPiece("free_kick");
@@ -8284,13 +8322,11 @@ function kickup(attacker, diceRoll) {
 
     var parts = (team.strategy || "1").split("-");
     var defenderCount = Number(parts[0]) || 0;
-    var midfielderCount = Number(parts[1]) || 0;
     var midfieldStartIndex = defenderCount + 1;
-    var isGoalkeeper = playerIndex === 0;
     var otherTeam = getOpposingTeam(team);
     var otherLineup = otherTeam.lineup || [];
 
-    var targetIndex = midfieldStartIndex + diceRoll - (isGoalkeeper ? 1 : 2);
+    var targetIndex = midfieldStartIndex + diceRoll - 2;
     if (targetIndex >= teamLineup.length) {
         targetIndex = teamLineup.length - 1;
     }
@@ -8310,9 +8346,8 @@ function kickup(attacker, diceRoll) {
         return null;
     }
 
-    // Pelotazo del arquero: si el dado supera la cantidad de mediocampistas,
-    // la pelota queda en poder del rival
-    var possessionLost = isGoalkeeper && diceRoll > midfielderCount;
+    // el pelotazo de un jugador de campo siempre cae en disputa; el arquero usa goal_kick
+    var possessionLost = false;
 
     var result = {
         dice: diceRoll,
@@ -8342,6 +8377,85 @@ function kickup(attacker, diceRoll) {
 
     passingTime(3);
     showFunctionResult("kickup", result.summary);
+    return result;
+}
+
+// Saque de meta: el arquero tira un dado y la pelota cae en la celda del mediocampo que marca
+// (1 = primer mediocampista). Si el dado no supera la cantidad de mediocampistas, ese compañero
+// la disputa de cabeza con su marca. Si la supera, se siguen contando celdas hacia adelante y la
+// pelota queda controlada por el rival de la celda donde cae, con las opciones de su posición.
+// diceRoll es opcional: sin él, se tira un dado al azar.
+function goal_kick(attacker, diceRoll) {
+    var keeper = typeof attacker === "string" ? getPlayerFromRef(attacker) : attacker;
+    var team = keeper ? getTeamForPlayer(keeper) : null;
+    var teamLineup = team ? team.lineup : null;
+    var opposingTeam = team ? getOpposingTeam(team) : null;
+    var opposingLineup = opposingTeam ? opposingTeam.lineup || [] : [];
+
+    if (!team || !teamLineup || teamLineup.indexOf(keeper) === -1 || !opposingTeam) {
+        showFunctionResult("goal_kick", "Couldn't find the goalkeeper's team");
+        return null;
+    }
+
+    var dice = diceRoll === undefined ? Math.floor(Math.random() * 6) + 1 : Number(diceRoll);
+    if (!Number.isInteger(dice) || dice < 1 || dice > 6) {
+        showFunctionResult("goal_kick", "Invalid roll: enter a die from 1 to 6");
+        return null;
+    }
+
+    var formation = getTeamFormation(team).split("-").map(function(count) {
+        return Number(count) || 0;
+    });
+    var midfieldStartIndex = formation[0] + 1;
+    var midfielderCount = formation[1];
+
+    // celda donde cae: se cuenta desde el primer mediocampista y, si hace falta, se sigue hacia adelante
+    var targetIndex = Math.min(midfieldStartIndex + dice - 1, teamLineup.length - 1);
+    var landingPlayer = teamLineup[targetIndex];
+    var rivalPlayer = opposingLineup[opposingLineup.length - targetIndex] || null;
+    var possessionLost = dice > midfielderCount;
+
+    if (!rivalPlayer || (!possessionLost && !landingPlayer)) {
+        showFunctionResult("goal_kick", "No progress");
+        return null;
+    }
+
+    var result = {
+        dice: dice,
+        attacker: landingPlayer,
+        defender: rivalPlayer,
+        possessionLost: possessionLost,
+        recieverPlayer: null,
+        summary: ""
+    };
+
+    if (possessionLost) {
+        // la pelota pasa la línea de mediocampistas y la controla el rival de esa celda
+        recieverPlayer = rivalPlayer;
+        result.recieverPlayer = rivalPlayer;
+        forcedOption = null;
+        setBallPossession(rivalPlayer, "goal_kick");
+        setActiveAttacker(rivalPlayer);
+        setActiveDefender(null);
+        result.summary = "Goal kick (die " + dice + ") goes past the midfield: " +
+            playerKey(rivalPlayer) + " controls the ball";
+        highlightPlayerSlots([rivalPlayer]);
+    } else {
+        // cae en un mediocampista propio: disputa aérea con su marca
+        recieverPlayer = landingPlayer;
+        result.recieverPlayer = landingPlayer;
+        setBallContested(landingPlayer, rivalPlayer, "goal_kick", landingPlayer);
+        setActiveAttacker(landingPlayer);
+        setActiveDefender(rivalPlayer);
+        forcedOption = "cabezazo";
+        result.summary = "Goal kick (die " + dice + ") lands on " + playerKey(landingPlayer) +
+            ": header against " + playerKey(rivalPlayer);
+        highlightPlayerSlots([landingPlayer, rivalPlayer]);
+    }
+
+    highlightRecieverPlayer();
+    passingTime(3);
+    showFunctionResult("goal_kick", result.summary);
     return result;
 }
 
@@ -8664,7 +8778,7 @@ function penalty_kick(attacker, attackerDice) {
     if (dice > 2) {
         winner = "Goal";
         recieverPlayer = attacker;
-    } else if (dice === 1) {
+    } else if (dice === 2) {
         winner = "Corner";
         setAvailableSetPiece("corner_kick");
         addMatchStat("corners", attacker);
