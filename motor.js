@@ -4194,9 +4194,11 @@ function swapRolesToReceiver(playedAttacker, playedDefender) {
     var attackerBaseValue = activeAction.attackerBaseEnergy;
     activeAction.attackerBaseEnergy = activeAction.defenderBaseEnergy;
     activeAction.defenderBaseEnergy = attackerBaseValue;
-    // el bias lo usó el atacante original: se queda con él aunque pase a ser defensor
-    activeAction.defenderBias = Number(activeAction.bias) || 0;
+    // el cansancio (y, en el tiro, el recargo por distancia) los usó el atacante original:
+    // se van con él aunque pase a ser defensor, y el nuevo atacante no carga con ninguno
+    activeAction.defenderBias = (Number(activeAction.bias) || 0) + (Number(activeAction.distanceBias) || 0);
     activeAction.bias = 0;
+    activeAction.distanceBias = 0;
 
     currentSelection.attacker = playedDefender;
     currentSelection.defender = playedAttacker;
@@ -4629,7 +4631,8 @@ defenderDieButton.addEventListener("click", function() {
                 { name: "Action", value: "intercept" },
                 { name: "Attacker", value: playerKey(activeAction.attacker) },
                 { name: "Defender", value: playerKey(activeAction.defender) },
-                { name: "Defender die", value: interceptionDice },
+                // el dado lo tiró el defensor; si robó la pelota, ahora figura como atacante
+                { name: recieverPlayer === activeAction.attacker && recieverPlayer !== activeAction.defender && activeAction.defenderDice == null ? "Attacker die" : "Defender die", value: interceptionDice },
                 { name: "Result", value: result }
             ]);
 
@@ -7213,7 +7216,10 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
     // un jugador (penal, tiro libre, saque de meta, pelotazo): un box a todo el ancho con su dado
     if (players.length) {
         var DICE_ACTIONS = DUEL_ACTIONS.concat(["kickup", "goal_kick", "penalty_kick", "free_kick", "shootout_penalty"]);
-        var showsRoll = Boolean(actionId) && DICE_ACTIONS.indexOf(actionId) !== -1 && !kickoffReceiver;
+        // la barra del dado solo aparece con una tirada en curso o recién resuelta, no mientras se espera
+        // la próxima decisión (por ejemplo, elegir el cabezazo después de un pelotazo)
+        var showsRoll = Boolean(actionId) && DICE_ACTIONS.indexOf(actionId) !== -1 && !kickoffReceiver &&
+            (Boolean(activeAction) || attackerDice !== null || defenderDice !== null);
         var isDuel = players.length === 2;
         var rolls = players.map(function(item, index) {
             var role = index === 0 ? "attacker" : "defender";

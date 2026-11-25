@@ -3474,8 +3474,14 @@
             transition: opacity 200ms ease;
         }
 
+        /* box del visitante en espejo: todo alineado a la derecha (el nombre, la posición y la barra) */
         .visualizer-player.is-mirrored {
+            align-items: flex-end;
             text-align: right;
+        }
+
+        .visualizer-player.is-mirrored .visualizer-roll {
+            align-self: stretch;
         }
 
         .visualizer-player.is-loser {
