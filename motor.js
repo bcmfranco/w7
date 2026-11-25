@@ -3257,8 +3257,8 @@ function clearFieldMarks() {
     clearTimeout(fieldMarks.timer);
     fieldMarks.attacker = null;
     fieldMarks.defender = null;
-    field.querySelectorAll(".mark-duel, .mark-winner, .mark-loser").forEach(function(slot) {
-        slot.classList.remove("mark-duel", "mark-winner", "mark-loser");
+    field.querySelectorAll(".mark-duel, .mark-winner, .mark-loser, .mark-beaten, .mark-aerial").forEach(function(slot) {
+        slot.classList.remove("mark-duel", "mark-winner", "mark-loser", "mark-beaten", "mark-aerial", "mark-aerial-second");
         slot.style.removeProperty("--mark-color");
     });
     var overlay = field.querySelector(".field-overlay");
@@ -3348,13 +3348,23 @@ function markDuel(attackerPlayer, defenderPlayer) {
     clearFieldMarks();
     fieldMarks.attacker = attackerPlayer || null;
     fieldMarks.defender = defenderPlayer || null;
+    var duelSlots = [];
     [attackerPlayer, defenderPlayer].forEach(function(player) {
         var slot = getPlayerSlot(player);
         if (slot) {
             slot.style.setProperty("--mark-color", getTeamMarkColor(player));
             slot.classList.add("mark-duel");
+            duelSlots.push(slot);
         }
     });
+    // los dos que disputan quedan encendidos y el resto de la cancha se atenúa
+    if (duelSlots.length) {
+        field.querySelectorAll(".player-slot").forEach(function(slot) {
+            var inDuel = duelSlots.indexOf(slot) !== -1;
+            slot.classList.toggle("pass-eligible", inDuel);
+            slot.classList.toggle("pass-blocked", !inDuel);
+        });
+    }
 }
 
 // resultado del duelo: el ganador se destaca un instante y el perdedor se atenúa
@@ -3368,8 +3378,14 @@ function markDuelResult(winners) {
             return;
         }
         var won = winners.indexOf(player) !== -1;
+        slot.classList.remove("mark-aerial", "mark-aerial-second");
         slot.classList.toggle("mark-winner", won);
         slot.classList.toggle("mark-loser", !won && winners.length === 1);
+        // dribble o avance ganado: el rival superado queda tachado
+        var beaten = !won && winners.length === 1 && player === fieldMarks.defender &&
+            winners[0] === fieldMarks.attacker && activeAction &&
+            (activeAction.type === "dribble" || activeAction.type === "forward");
+        slot.classList.toggle("mark-beaten", Boolean(beaten));
     });
     clearTimeout(fieldMarks.timer);
     fieldMarks.timer = setTimeout(clearFieldMarks, 1800);
@@ -3384,6 +3400,17 @@ function markActionStart(action) {
     var isShot = action.type === "shot" || action.type === "dribble_gk";
     var target = isShot ? (rivalTeam && rivalTeam.lineup[0]) : action.defender;
     markDuel(action.attacker, target);
+    // disputa en el aire: las dos celdas rebotan hasta que se resuelve
+    if (["cabezazo", "cross", "corner_kick"].indexOf(action.type) !== -1) {
+        var aerialAttacker = getPlayerSlot(action.attacker);
+        var aerialDefender = getPlayerSlot(target);
+        if (aerialAttacker) {
+            aerialAttacker.classList.add("mark-aerial");
+        }
+        if (aerialDefender) {
+            aerialDefender.classList.add("mark-aerial", "mark-aerial-second");
+        }
+    }
     if (isShot) {
         drawFieldArrow(action.attacker, target, "shot");
     }
@@ -3394,6 +3421,9 @@ function setActiveAction(action) {
     // la flecha del pase desaparece apenas el receptor o su pareja accionan (dribble, intercepción, etc.)
     if (action) {
         clearFieldMarks();
+        if (typeof rollPops !== "undefined" && rollPops.action !== action) {
+            clearRollPops();
+        }
     }
     markActionStart(action);
     updateActionControls();
@@ -3604,7 +3634,66 @@ function refreshBallPosition() {
     setBallPosition(locationPlayer);
 }
 
+// punto de la cancha donde está la pelota (borde del poseedor o marcador de la disputa)
+function getBallAnchor() {
+    if (!field) {
+        return null;
+    }
+    var box = field.getBoundingClientRect();
+    if (ballState.status === "controlled") {
+        var holderSlot = getPlayerSlot(ballState.holder);
+        if (!holderSlot) {
+            return null;
+        }
+        var rect = holderSlot.getBoundingClientRect();
+        var isHome = getTeamForPlayer(ballState.holder) === homeTeam;
+        return { x: (isHome ? rect.right : rect.left) - box.left, y: rect.top + rect.height / 2 - box.top };
+    }
+    var marker = field.querySelector(".ball-position-marker");
+    if (ballState.status === "contested" && marker) {
+        var markerRect = marker.getBoundingClientRect();
+        return { x: markerRect.left + markerRect.width / 2 - box.left, y: markerRect.top + markerRect.height / 2 - box.top };
+    }
+    return null;
+}
+
+var lastBallAnchor = null;
+
+// cuando la pelota cambia de lugar, un punto blanco recorre el camino desde donde estaba
+function animateBallFlight() {
+    var anchor = getBallAnchor();
+    var previous = lastBallAnchor;
+    lastBallAnchor = anchor;
+    if (!anchor || !previous || Math.hypot(anchor.x - previous.x, anchor.y - previous.y) < 8 ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+        return;
+    }
+    var ball = document.createElement("span");
+    ball.className = "ball-flight";
+    ball.setAttribute("aria-hidden", "true");
+    ball.style.left = previous.x + "px";
+    ball.style.top = previous.y + "px";
+    field.appendChild(ball);
+    // en el siguiente cuadro se mueve al destino (la transición la hace el CSS)
+    requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+            ball.style.left = anchor.x + "px";
+            ball.style.top = anchor.y + "px";
+        });
+    });
+    setTimeout(function() {
+        if (ball.parentNode) {
+            ball.parentNode.removeChild(ball);
+        }
+    }, 650);
+}
+
 function updateBallMarkers() {
+    updateBallMarkersOnPitch();
+    animateBallFlight();
+}
+
+function updateBallMarkersOnPitch() {
     if (!field) {
         return;
     }
@@ -4114,8 +4203,125 @@ function swapRolesToReceiver(playedAttacker, playedDefender) {
 }
 
 
+// número del dado grande sobre la celda del jugador que lo tiró; se desvanece solo
+// ---- tirada sobre la celda: energía + dado que se fusionan en el total (números verdes) ----
+// En dribble, avance, tiro y dribble al arquero se suma la energía (ya descontado el cansancio);
+// en el resto de las jugadas el juego solo usa el dado, y se muestra solo el dado.
+var ENERGY_ROLL_ACTIONS = ["dribble", "forward", "shot", "dribble_gk"];
+var rollPops = { action: null, attacker: null, defender: null, timer: null };
+
+function getRollBreakdown(role) {
+    if (!activeAction) {
+        return null;
+    }
+    var player = role === "defender" ? activeAction.defender : activeAction.attacker;
+    if (!player) {
+        return null;
+    }
+    if (ENERGY_ROLL_ACTIONS.indexOf(activeAction.type) === -1) {
+        return { player: player, base: null, discount: 0 };
+    }
+    var savedBase = activeAction[role === "defender" ? "defenderBaseEnergy" : "attackerBaseEnergy"];
+    var energy = savedBase !== undefined && savedBase !== null ? Number(savedBase) : Number(playerAbility(player)) || 0;
+    var discount = role === "defender"
+        ? Number(activeAction.defenderBias) || 0
+        : (Number(activeAction.bias) || 0) +
+            (activeAction.type === "shot" ? Number(activeAction.distanceBias) || 0 : 0);
+    return { player: player, base: energy - discount, discount: discount };
+}
+
+function clearRollPops() {
+    clearTimeout(rollPops.timer);
+    [rollPops.attacker, rollPops.defender].forEach(function(entry) {
+        if (entry && entry.el && entry.el.parentNode) {
+            entry.el.parentNode.removeChild(entry.el);
+        }
+    });
+    rollPops = { action: null, attacker: null, defender: null, timer: null };
+}
+
+function scheduleRollPopsClear(delay) {
+    clearTimeout(rollPops.timer);
+    rollPops.timer = setTimeout(clearRollPops, delay);
+}
+
+// cuando tiraron los dos, el total más alto se destaca y el más bajo se atenúa
+function compareRollPops() {
+    var a = rollPops.attacker, d = rollPops.defender;
+    if (!a || !d) {
+        return;
+    }
+    if (a.total !== d.total) {
+        var winner = a.total > d.total ? a : d;
+        var loser = winner === a ? d : a;
+        winner.el.classList.add("is-winner");
+        loser.el.classList.add("is-loser");
+    } else {
+        a.el.classList.add("is-tie");
+        d.el.classList.add("is-tie");
+    }
+    scheduleRollPopsClear(2000);
+}
+
+function showRollOverPlayer(role, dice) {
+    var breakdown = getRollBreakdown(role);
+    var slot = breakdown ? getPlayerSlot(breakdown.player) : null;
+    if (!slot || !field) {
+        return;
+    }
+    if (rollPops.action !== activeAction) {
+        clearRollPops();
+        rollPops.action = activeAction;
+    }
+    var box = field.getBoundingClientRect();
+    var rect = slot.getBoundingClientRect();
+    var pop = document.createElement("span");
+    pop.className = "die-pop";
+    pop.setAttribute("aria-hidden", "true");
+    pop.style.left = (rect.left + rect.width / 2 - box.left) + "px";
+    pop.style.top = (rect.top + rect.height / 2 - box.top) + "px";
+    pop.style.setProperty("--mark-color", getTeamMarkColor(breakdown.player));
+
+    var sum = document.createElement("span");
+    sum.className = "die-pop-sum";
+    var total = dice;
+    if (breakdown.base !== null) {
+        total = breakdown.base + dice;
+        sum.textContent = breakdown.base + " + " + dice;
+    } else {
+        sum.textContent = String(dice);
+    }
+    pop.appendChild(sum);
+    if (breakdown.discount) {
+        var note = document.createElement("span");
+        note.className = "die-pop-note";
+        note.textContent = "−" + breakdown.discount + " fatigue";
+        pop.appendChild(note);
+    }
+    field.appendChild(pop);
+
+    // la suma se fusiona en el total
+    if (breakdown.base !== null) {
+        setTimeout(function() {
+            sum.textContent = String(total);
+            pop.classList.add("is-total");
+        }, 550);
+    }
+
+    rollPops[role === "defender" ? "defender" : "attacker"] = { el: pop, total: total };
+    var twoDice = Object.prototype.hasOwnProperty.call(activeAction, "attackerDice") &&
+        Object.prototype.hasOwnProperty.call(activeAction, "defenderDice") && Boolean(activeAction.defender);
+    if (twoDice && rollPops.attacker && rollPops.defender) {
+        setTimeout(compareRollPops, breakdown.base !== null ? 650 : 150);
+    } else {
+        // tirada de un solo dado, o el primero de dos: queda visible un rato (el segundo puede tardar)
+        scheduleRollPopsClear(twoDice ? 8000 : 1800);
+    }
+}
+
 function animateDie(button, finalValue) {
     var sequence = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
+    var dieRole = button === defenderDieButton ? "defender" : "attacker";
     button.classList.add("rolling");
     button.disabled = true;
 
@@ -4130,6 +4336,7 @@ function animateDie(button, finalValue) {
                 button.textContent = String(finalValue);
                 button.classList.remove("rolling");
                 button.disabled = false;
+                showRollOverPlayer(dieRole, finalValue);
                 resolve();
             }
         }, 80);
@@ -7100,6 +7307,14 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
     }
 
     layout.appendChild(actionRow);
+
+    var stakesText = getActionStakes(activeAction);
+    if (stakesText) {
+        var stakes = document.createElement("div");
+        stakes.className = "visualizer-stakes";
+        stakes.textContent = stakesText;
+        layout.appendChild(stakes);
+    }
     visualizer.appendChild(layout);
 }
 
@@ -7111,6 +7326,46 @@ function highlightTurnColumn(turnTeam) {
     field.querySelectorAll(".team-column").forEach(function(column) {
         column.classList.toggle("is-turn", Boolean(turnTeam) && column.dataset.teamId === turnTeam.id);
     });
+}
+
+// qué pasa con cada resultado, antes de tirar los dados
+function getActionStakes(action) {
+    if (!action || action.resultResolved) {
+        return "";
+    }
+    var attackerTeam = action.attacker ? getTeamForPlayer(action.attacker) : null;
+    var rivalTeam = attackerTeam ? getOpposingTeam(attackerTeam) : null;
+    var rivalName = rivalTeam ? rivalTeam.name : "the rival";
+    var formation = attackerTeam ? getTeamFormation(attackerTeam).split("-").map(Number) : [0, 0, 0];
+    switch (action.type) {
+        case "dribble":
+        case "forward":
+            return "Win: beats his marker and keeps going · Lose: ball to " + rivalName + " · Tie: foul";
+        case "intercept":
+            return "Even die: the defender steals it · Odd die: the receiver keeps it";
+        case "shot":
+            return "Win: goal · Lose: saved · Tie: corner";
+        case "dribble_gk":
+            return "Win by 2+: goal · Win by 1: wide · Tie: penalty and red card · Lose: saved";
+        case "cabezazo":
+            return "Win: keeps it and can shoot · Lose: ball to " + rivalName + " · Tie: foul";
+        case "cross":
+            return "Attacker wins: goal · Tie: attacking foul · Defender wins: ball back";
+        case "corner_kick":
+            return "+3: goal · +2: another corner · +1: wide · Tie: penalty · Lose: ball to " + rivalName;
+        case "penalty_kick":
+            return "3 to 6: goal · 2: saved · 1: corner";
+        case "free_kick":
+            return action.freeKickFromDefenseLine
+                ? "Long ball: lands on a teammate for a header"
+                : "5 or 6: goal · 4: corner · 1 to 3: saved";
+        case "goal_kick":
+            return "1 to " + formation[1] + ": lands on a midfielder for a header · more: ball to " + rivalName;
+        case "kickup":
+            return "Lands on a teammate further ahead for a header";
+        default:
+            return "";
+    }
 }
 
 function createDiceValue(text) {
@@ -8610,6 +8865,9 @@ function intercept(attacker, defender, defenderDice) {
     }
 
     highlightRecieverPlayer();
+    if (recieverPlayer === defender) {
+        drawFieldArrow(attacker, defender, "steal");
+    }
     passingTime(3);
     showFunctionResult("intercept", result);
     return result;

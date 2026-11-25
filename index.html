@@ -3268,6 +3268,120 @@
             }
         }
 
+        /* ---- feedback de las jugadas sobre la cancha ---- */
+        /* número del dado sobre la celda de quien lo tiró */
+        .die-pop {
+            position: absolute;
+            z-index: 6;
+            display: grid;
+            justify-items: center;
+            min-width: 40px;
+            padding: 4px 8px;
+            border: 2px solid var(--mark-color, var(--accent));
+            background: var(--surface);
+            color: var(--accent);
+            font-weight: 700;
+            line-height: 1.1;
+            white-space: nowrap;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            animation: die-pop-in 260ms ease-out;
+            transition: opacity 200ms ease, transform 200ms ease;
+        }
+
+        .die-pop-sum {
+            display: inline-block;
+            font-size: 1.05rem;
+        }
+
+        .die-pop-note {
+            color: var(--muted);
+            font-size: 0.62rem;
+            font-weight: 400;
+        }
+
+        /* la suma se fusiona en el total */
+        .die-pop.is-total .die-pop-sum {
+            font-size: 1.45rem;
+            animation: die-pop-merge 320ms ease-out;
+        }
+
+        .die-pop.is-winner {
+            z-index: 7;
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        .die-pop.is-loser {
+            opacity: 0.4;
+        }
+
+        @keyframes die-pop-in {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @keyframes die-pop-merge {
+            0% { letter-spacing: 0.4em; opacity: 0.4; }
+            60% { transform: scale(1.25); }
+            100% { letter-spacing: normal; opacity: 1; transform: scale(1); }
+        }
+
+        /* pelota que viaja de una celda a otra */
+        .ball-flight {
+            position: absolute;
+            z-index: 5;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: left 420ms ease-in-out, top 420ms ease-in-out;
+        }
+
+        /* los dos que disputan, encendidos aunque estén lesionados o el resto esté atenuado */
+        .player-slot.mark-duel.pass-eligible:not(.mark-loser) {
+            opacity: 1;
+            filter: none;
+        }
+
+        /* disputa en el aire: las dos celdas rebotan */
+        .player-slot.mark-aerial {
+            animation: aerial-bounce 0.7s ease-in-out infinite;
+        }
+
+        .player-slot.mark-aerial-second {
+            animation-delay: 0.35s;
+        }
+
+        @keyframes aerial-bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        /* rival superado en un dribble */
+        .player-slot.mark-beaten {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+        }
+
+        /* qué está en juego antes de tirar */
+        .visualizer-stakes {
+            color: var(--muted);
+            font-size: 0.75rem;
+            line-height: 1.35;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .die-pop,
+            .die-pop.is-total .die-pop-sum,
+            .player-slot.mark-aerial {
+                animation: none;
+            }
+
+        }
+
         /* ---- indicador de turno: el color del equipo solo como acento ---- */
         .visualizer-turn {
             padding: 4px 8px;
