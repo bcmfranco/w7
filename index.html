@@ -702,7 +702,7 @@
 
         .substitution-group h3 {
             margin: 0 0 4px;
-            color: #d1d5db;
+            color: var(--muted);
             font-size: 0.8rem;
             font-weight: 400;
             text-transform: uppercase;
@@ -3038,29 +3038,38 @@
             color: #111;
         }
 
+        /* stats: tabla plana estilo metro; el que va adelante, en verde */
         .stats-board {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            gap: 8px;
-            align-items: center;
-            max-width: 440px;
-            margin: 8px auto;
+            gap: 4px;
+            align-items: stretch;
+            margin: 8px 0;
         }
 
         .stats-head {
-            text-align: center;
-            font-weight: 700;
-            letter-spacing: .05em;
             overflow: hidden;
+            padding: 6px 4px;
+            border-bottom: 3px solid var(--team-kit, transparent);
+            color: var(--ink);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-align: center;
             text-overflow: ellipsis;
+            text-transform: uppercase;
             white-space: nowrap;
         }
 
         .stats-label {
-            text-align: center;
-            font-weight: 600;
-            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 12px;
             color: var(--muted);
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
         }
 
         .stats-value {
@@ -3068,17 +3077,17 @@
             align-items: center;
             justify-content: center;
             height: 48px;
-            border-radius: 10px;
-            border: 2px solid var(--line);
-            background: rgba(128,128,128,.08);
-            font-size: 1.4rem;
-            font-weight: 700;
+            background: var(--raised);
+            color: var(--ink);
+            font-size: 1.5rem;
+            font-weight: 300;
             font-variant-numeric: tabular-nums;
         }
 
         .stats-value.is-leading {
-            border-color: var(--accent);
-            background: rgba(179,211,52,.2);
+            background: var(--accent);
+            color: #111111;
+            font-weight: 600;
         }
 
         /* ---- avisos (gol, tarjeta, cambio): fondo neutro, el color del equipo como franja ---- */
@@ -3380,6 +3389,171 @@
                 animation: none;
             }
 
+        }
+
+        /* ---- crónica: lista plana, una fila por evento ---- */
+        .match-log {
+            display: grid;
+            gap: 2px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .match-log-row {
+            display: grid;
+            grid-template-columns: 3.5ch minmax(7em, auto) minmax(0, 1fr);
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            border-left: 3px solid var(--team-kit, var(--line));
+            background: var(--raised);
+            color: var(--ink);
+            font-size: 0.9rem;
+        }
+
+        .match-log-minute {
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .match-log-event {
+            color: var(--muted);
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .match-log-detail {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* goles y definición por penales: el evento se destaca */
+        .match-log-row.is-highlight .match-log-event,
+        .match-log-row.is-highlight .match-log-detail {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            .match-log-row {
+                grid-template-columns: 3.5ch minmax(0, 1fr);
+                gap: 2px 10px;
+                padding: 6px 10px;
+            }
+
+            .match-log-detail {
+                grid-column: 2;
+            }
+        }
+
+        /* ---- tarjetas de jugador del visor ---- */
+        .visualizer-player-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 6px;
+        }
+
+        .visualizer-player-row.is-duel {
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: stretch;
+        }
+
+        .visualizer-versus {
+            align-self: center;
+            color: var(--muted);
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .visualizer-player {
+            min-width: 0;
+            transition: opacity 200ms ease;
+        }
+
+        .visualizer-player.is-mirrored {
+            text-align: right;
+        }
+
+        .visualizer-player.is-loser {
+            opacity: 0.45;
+        }
+
+        /* barra verde (energía apagada + dado pleno) sobre una pista oscura, y el total */
+        .visualizer-roll {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .visualizer-player.is-mirrored .visualizer-roll,
+        .visualizer-player.is-mirrored .visualizer-roll-bar {
+            flex-direction: row-reverse;
+        }
+
+        .visualizer-roll-bar {
+            display: flex;
+            flex: 1 1 auto;
+            height: 8px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.45);
+        }
+
+        .visualizer-roll-energy,
+        .visualizer-roll-die {
+            height: 100%;
+            background: var(--accent);
+            transition: width 300ms ease-out;
+        }
+
+        .visualizer-roll-energy {
+            opacity: 0.55;
+        }
+
+        .visualizer-roll-total {
+            min-width: 2ch;
+            color: inherit;
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+        }
+
+        .visualizer-player.is-winner .visualizer-roll-total {
+            font-size: 1.65rem;
+        }
+
+        .visualizer-roll-breakdown,
+        .visualizer-player-status {
+            color: inherit;
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 600px) {
+            .visualizer-player-row.is-duel {
+                gap: 4px;
+            }
+
+            .visualizer-roll {
+                margin-top: 3px;
+            }
+
+            .visualizer-roll-total {
+                font-size: 1.1rem;
+            }
+
+            .visualizer-player.is-winner .visualizer-roll-total {
+                font-size: 1.25rem;
+            }
+
+            .visualizer-roll-breakdown {
+                display: none;
+            }
         }
 
         /* ---- indicador de turno: el color del equipo solo como acento ---- */
@@ -4082,7 +4256,9 @@
             }
 
             function renderChronicle() {
-                var entries = Array.isArray(window.chronicle) ? window.chronicle : [];
+                var entries = (Array.isArray(window.chronicle) ? window.chronicle : []).filter(function(entry) {
+                    return entry.type !== "s";
+                });
                 var labels = { g: "Goal", y: "Yellow card", i: "Foul suffered", r: "Red card", k: "Injured", s: "Substitution" };
                 chroniclePanel.textContent = "";
 

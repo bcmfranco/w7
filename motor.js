@@ -4170,7 +4170,7 @@ function updateDisputeDice(actionType, completedRole) {
                 setActiveDefender(null);
             }
             options(nextPlayer);
-        }, 200);
+        }, ACTION_PAUSE_MS);
     };
     if (dribbleMovement) {
         dribbleMovement.then(continueAfterResolution);
@@ -4318,6 +4318,10 @@ function showRollOverPlayer(role, dice) {
         scheduleRollPopsClear(twoDice ? 8000 : 1800);
     }
 }
+
+// pausa después de resolver una jugada, antes de seguir o preguntar por el paso siguiente,
+// para que se alcance a ver el resultado (dados, barras, flechas)
+var ACTION_PAUSE_MS = 1000;
 
 function animateDie(button, finalValue) {
     var sequence = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
@@ -4480,7 +4484,7 @@ attackerDieButton.addEventListener("click", function() {
                 }
                 resetDiceButtons();
                 options(nextPlayer);
-            }, 200);
+            }, ACTION_PAUSE_MS);
         });
         return;
     }
@@ -4513,7 +4517,7 @@ attackerDieButton.addEventListener("click", function() {
             pendingActionTimeout = setTimeout(function() {
                 resetDiceButtons();
                 options(goalKickResult.recieverPlayer || currentSelection.attacker || goalKickKeeper);
-            }, 200);
+            }, ACTION_PAUSE_MS);
         });
         return;
     }
@@ -4554,7 +4558,7 @@ attackerDieButton.addEventListener("click", function() {
             pendingActionTimeout = setTimeout(function() {
                 resetDiceButtons();
                 options(currentSelection.attacker || kickupAttacker);
-            }, 200);
+            }, ACTION_PAUSE_MS);
         });
         return;
     }
@@ -4638,7 +4642,7 @@ defenderDieButton.addEventListener("click", function() {
                     setActiveDefender(null);
                     options(nextPlayer);
                 }
-            }, 200);
+            }, ACTION_PAUSE_MS);
         });
         return;
     }
@@ -7169,25 +7173,6 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
         return value - (Number(activeAction && activeAction.defenderBias) || 0);
     }
 
-    function diceExpression(playerRef, role, diceValue) {
-        if (!playerRef) {
-            return "";
-        }
-        if (!usesAbilityInRoll) {
-            return diceValue === null ? "—" : String(diceValue);
-        }
-
-        var ability = baseAbility(playerRef, role, diceValue);
-        var abilityNumber = ability === null ? NaN : Number(ability);
-        var diceNumber = diceValue === null ? NaN : Number(diceValue);
-        var hasAbility = Number.isFinite(abilityNumber);
-        var hasDice = Number.isFinite(diceNumber);
-        var expression = (hasAbility ? abilityNumber : "—") + " + " + (hasDice ? diceNumber : "—");
-        if (hasAbility && hasDice) {
-            expression += " = " + (abilityNumber + diceNumber);
-        }
-        return expression;
-    }
 
 
     visualizer.innerHTML = "";
@@ -7223,25 +7208,45 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
         players.push({ player: selectedDefender, role: "Defender" });
     }
 
+    // ---- tarjetas de jugador: la pieza base del visor ----
+    // esperando: un box con quien tiene la pelota · duelo: dos boxes enfrentados con barras y totales ·
+    // un jugador (penal, tiro libre, saque de meta, pelotazo): un box a todo el ancho con su dado
     if (players.length) {
-        var playerRow = document.createElement("div");
-        playerRow.className = "visualizer-player-row";
-        playerRow.style.gridTemplateColumns = "repeat(" + players.length + ", minmax(0, 1fr))";
+        var DICE_ACTIONS = DUEL_ACTIONS.concat(["kickup", "goal_kick", "penalty_kick", "free_kick", "shootout_penalty"]);
+        var showsRoll = Boolean(actionId) && DICE_ACTIONS.indexOf(actionId) !== -1 && !kickoffReceiver;
+        var isDuel = players.length === 2;
+        var rolls = players.map(function(item, index) {
+            var role = index === 0 ? "attacker" : "defender";
+            var dice = role === "attacker" ? attackerDice : defenderDice;
+            var base = usesAbilityInRoll ? baseAbility(item.player, role, dice) : null;
+            var hasDice = Number.isFinite(dice);
+            return {
+                base: base === null || !Number.isFinite(Number(base)) ? null : Number(base),
+                dice: hasDice ? Number(dice) : null,
+                total: hasDice ? (usesAbilityInRoll && base !== null ? Number(base) + Number(dice) : Number(dice)) : null
+            };
+        });
+        // con los dos dados tirados se ve quién gana (la intercepción se define por par / impar, no por total)
+        var outcome = null;
+        if (isDuel && actionId !== "intercept" && rolls[0].total !== null && rolls[1].total !== null) {
+            outcome = rolls[0].total === rolls[1].total ? "tie" : (rolls[0].total > rolls[1].total ? 0 : 1);
+        }
 
-        players.forEach(function(item) {
+        var playerRow = document.createElement("div");
+        playerRow.className = "visualizer-player-row" + (isDuel ? " is-duel" : "");
+
+        players.forEach(function(item, index) {
             var playerCard = document.createElement("div");
-            playerCard.className = "visualizer-player";
+            playerCard.className = "visualizer-player" + (isDuel && index === 1 ? " is-mirrored" : "");
+            if (outcome !== null && outcome !== "tie") {
+                playerCard.classList.add(outcome === index ? "is-winner" : "is-loser");
+            }
             var playerTeam = getTeamForPlayer(item.player);
             if (playerTeam) {
                 var playerKit = getSelectedKit(playerTeam);
                 playerCard.style.setProperty("--home-kit-background", playerKit[0]);
                 playerCard.style.setProperty("--home-kit-foreground", playerKit[1]);
             }
-            var roleLabel = document.createElement("span");
-            roleLabel.className = "visualizer-player-role";
-            roleLabel.textContent = matchController.isTurnPlayer(item.player, selectedAttacker || selectedDefender)
-                ? "Playing now"
-                : item.role;
             var playerName = document.createElement("span");
             playerName.className = "visualizer-player-name";
             playerName.textContent = item.player && item.player.name ? item.player.name : playerKey(item.player);
@@ -7258,21 +7263,58 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
                 (item.player && isInjured(item.player) ? " · injured"
                     : item.player && playerTeam && isOutOfPosition(playerTeam, item.player, playerTeam.lineup.indexOf(item.player))
                         ? " · out of position" : "");
-            playerCard.appendChild(roleLabel);
             playerCard.appendChild(playerName);
             playerCard.appendChild(position);
+
+            if (showsRoll) {
+                // barra verde: la energía (verde apagado) y el dado (verde pleno), sobre una pista oscura
+                var roll = rolls[index];
+                var scale = usesAbilityInRoll ? 16 : 6;
+                var rollRow = document.createElement("div");
+                rollRow.className = "visualizer-roll";
+                var bar = document.createElement("div");
+                bar.className = "visualizer-roll-bar";
+                if (roll.base !== null) {
+                    var energyPart = document.createElement("span");
+                    energyPart.className = "visualizer-roll-energy";
+                    energyPart.style.width = Math.max(0, Math.min(100, roll.base / scale * 100)) + "%";
+                    bar.appendChild(energyPart);
+                }
+                if (roll.dice !== null) {
+                    var dicePart = document.createElement("span");
+                    dicePart.className = "visualizer-roll-die";
+                    dicePart.style.width = Math.max(0, Math.min(100, roll.dice / scale * 100)) + "%";
+                    bar.appendChild(dicePart);
+                }
+                var total = document.createElement("strong");
+                total.className = "visualizer-roll-total";
+                total.textContent = roll.total !== null ? String(roll.total) : (roll.base !== null ? String(roll.base) : "—");
+                rollRow.appendChild(bar);
+                rollRow.appendChild(total);
+                playerCard.appendChild(rollRow);
+
+                var breakdown = document.createElement("span");
+                breakdown.className = "visualizer-roll-breakdown";
+                breakdown.textContent = roll.base !== null
+                    ? "energy " + roll.base + " + die " + (roll.dice !== null ? roll.dice : "?")
+                    : "die " + (roll.dice !== null ? roll.dice : "?");
+                playerCard.appendChild(breakdown);
+            } else if (!isDuel && ballState.status === "controlled" && ballState.holder === item.player) {
+                var status = document.createElement("span");
+                status.className = "visualizer-player-status";
+                status.textContent = "Has the ball · choose an action";
+                playerCard.appendChild(status);
+            }
             playerRow.appendChild(playerCard);
+
+            if (isDuel && index === 0) {
+                var versus = document.createElement("span");
+                versus.className = "visualizer-versus";
+                versus.textContent = "vs";
+                playerRow.appendChild(versus);
+            }
         });
         layout.appendChild(playerRow);
-
-        var diceRow = document.createElement("div");
-        diceRow.className = "visualizer-dice-row";
-        diceRow.style.gridTemplateColumns = "repeat(" + players.length + ", minmax(0, 1fr))";
-        diceRow.appendChild(createDiceValue(diceExpression(selectedAttacker, "attacker", attackerDice)));
-        if (selectedDefender) {
-            diceRow.appendChild(createDiceValue(diceExpression(selectedDefender, "defender", defenderDice)));
-        }
-        layout.appendChild(diceRow);
     }
 
     var actionRow = document.createElement("div");
@@ -7368,12 +7410,6 @@ function getActionStakes(action) {
     }
 }
 
-function createDiceValue(text) {
-    var value = document.createElement("div");
-    value.className = "visualizer-dice-value";
-    value.textContent = text;
-    return value;
-}
 
 var biasInputControl = document.getElementById("bias-input");
 if (biasInputControl) {
@@ -7882,11 +7918,13 @@ function renderMatchStatsBoard() {
         cell.setAttribute("role", role);
         cell.textContent = text;
         board.appendChild(cell);
+        return cell;
     }
 
-    addCell(homeTeam.name, "stats-head", "columnheader");
+    // encabezados con una franja del color de cada equipo
+    addCell(homeTeam.name, "stats-head", "columnheader").style.setProperty("--team-kit", getSelectedKit(homeTeam)[0]);
     addCell("", "stats-head", "columnheader");
-    addCell(awayTeam.name, "stats-head", "columnheader");
+    addCell(awayTeam.name, "stats-head", "columnheader").style.setProperty("--team-kit", getSelectedKit(awayTeam)[0]);
 
     matchStatTypes.forEach(function(stat) {
         var homeValue = getMatchStat(stat.id, homeTeam);
@@ -7899,9 +7937,25 @@ function renderMatchStatsBoard() {
     return board;
 }
 
+// la crónica muestra lo que pasa en el partido; los cambios quedan registrados pero no se listan
+function getMatchLogEntries() {
+    var entries = typeof chronicle !== "undefined" && Array.isArray(chronicle) ? chronicle : [];
+    return entries.filter(function(entry) {
+        return entry.type !== "s";
+    });
+}
+
+function getMatchLogPlayerName(entry) {
+    if (!entry.player) {
+        return "";
+    }
+    var player = typeof getPlayerFromRef === "function" ? getPlayerFromRef(entry.player) : null;
+    return player && player.name ? player.name : entry.player;
+}
+
 function renderChronicle() {
     var list = document.getElementById("choice-list");
-    var entries = typeof chronicle !== "undefined" && Array.isArray(chronicle) ? chronicle : [];
+    var entries = getMatchLogEntries();
     var typeLabels = {
         g: "Goal", y: "Yellow card", i: "Foul suffered", r: "Red card", k: "Injured", s: "Substitution",
         shootout_goal: "Penalty scored", shootout_miss: "Penalty missed", shootout_decision: "Won on penalties"
@@ -7949,16 +8003,36 @@ function renderChronicle() {
         section.appendChild(copyStatus);
     }
 
+    // una fila por evento: minuto, qué pasó y quién, con una franja del color del equipo
+    var log = document.createElement("ol");
+    log.className = "match-log";
     entries.forEach(function(entry) {
-        var row = document.createElement("div");
-        row.className = "choice-btn substitution-player";
-        row.style.cursor = "default";
-        row.textContent = entry.minute + "' · " +
-            (typeLabels[entry.type] || entry.type) + " · " +
-            entry.team +
-            (entry.player ? " · " + entry.player : "");
-        section.appendChild(row);
+        var team = teams.find(function(candidate) {
+            return candidate.name === entry.team;
+        });
+        var row = document.createElement("li");
+        row.className = "match-log-row" + (entry.type === "g" || entry.type === "shootout_decision" ? " is-highlight" : "");
+        if (team) {
+            row.style.setProperty("--team-kit", getSelectedKit(team)[0]);
+        }
+        var minute = document.createElement("span");
+        minute.className = "match-log-minute";
+        minute.textContent = entry.minute + "'";
+        var eventLabel = document.createElement("span");
+        eventLabel.className = "match-log-event";
+        eventLabel.textContent = typeLabels[entry.type] || entry.type;
+        var detail = document.createElement("span");
+        detail.className = "match-log-detail";
+        var playerName = getMatchLogPlayerName(entry);
+        detail.textContent = playerName ? playerName + " · " + entry.team : entry.team;
+        row.appendChild(minute);
+        row.appendChild(eventLabel);
+        row.appendChild(detail);
+        log.appendChild(row);
     });
+    if (entries.length) {
+        section.appendChild(log);
+    }
 
     list.appendChild(section);
 }
@@ -7980,14 +8054,16 @@ function createMatchSheetText() {
     });
     lines.push("", "MATCH LOG");
 
-    if (!chronicle.length) {
+    var logEntries = getMatchLogEntries();
+    if (!logEntries.length) {
         lines.push("No events recorded.");
     } else {
-        chronicle.forEach(function(entry) {
+        logEntries.forEach(function(entry) {
+            var playerName = getMatchLogPlayerName(entry);
             lines.push(entry.minute + "' - " +
                 (typeLabels[entry.type] || entry.type) + " - " +
                 entry.team +
-                (entry.player ? " - " + entry.player : ""));
+                (playerName ? " - " + playerName : ""));
         });
     }
 
