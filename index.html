@@ -3488,6 +3488,21 @@
             opacity: 0.45;
         }
 
+        /* etiqueta ATT / DEF: chica, en el color del texto del equipo */
+        .visualizer-player-tag {
+            font-size: 0.62rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 600px) {
+            #visualizer-content .visualizer-player-tag {
+                flex: 0 0 100%;
+                font-size: 0.56rem;
+            }
+        }
+
         /* barra verde (energía apagada + dado pleno) sobre una pista oscura, y el total */
         .visualizer-roll {
             display: flex;
@@ -3559,6 +3574,17 @@
 
             .visualizer-roll-breakdown {
                 display: none;
+            }
+
+            /* el box de mobile pone nombre y posición en una fila: la barra y el estado van en su propia
+               línea a todo el ancho, y el visitante se alinea a la derecha */
+            #visualizer-content .visualizer-roll,
+            #visualizer-content .visualizer-player-status {
+                flex: 0 0 100%;
+            }
+
+            #visualizer-content .visualizer-player.is-mirrored {
+                justify-content: flex-end;
             }
         }
 

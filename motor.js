@@ -3426,6 +3426,7 @@ function setActiveAction(action) {
         }
     }
     markActionStart(action);
+    showBaseEnergyPops();
     updateActionControls();
     syncBallControl();
     return activeAction;
@@ -4265,15 +4266,11 @@ function compareRollPops() {
     scheduleRollPopsClear(2000);
 }
 
-function showRollOverPlayer(role, dice) {
-    var breakdown = getRollBreakdown(role);
+// crea el recuadro verde sobre la celda del jugador
+function createRollPop(breakdown, text) {
     var slot = breakdown ? getPlayerSlot(breakdown.player) : null;
     if (!slot || !field) {
-        return;
-    }
-    if (rollPops.action !== activeAction) {
-        clearRollPops();
-        rollPops.action = activeAction;
+        return null;
     }
     var box = field.getBoundingClientRect();
     var rect = slot.getBoundingClientRect();
@@ -4283,16 +4280,9 @@ function showRollOverPlayer(role, dice) {
     pop.style.left = (rect.left + rect.width / 2 - box.left) + "px";
     pop.style.top = (rect.top + rect.height / 2 - box.top) + "px";
     pop.style.setProperty("--mark-color", getTeamMarkColor(breakdown.player));
-
     var sum = document.createElement("span");
     sum.className = "die-pop-sum";
-    var total = dice;
-    if (breakdown.base !== null) {
-        total = breakdown.base + dice;
-        sum.textContent = breakdown.base + " + " + dice;
-    } else {
-        sum.textContent = String(dice);
-    }
+    sum.textContent = text;
     pop.appendChild(sum);
     if (breakdown.discount) {
         var note = document.createElement("span");
@@ -4301,6 +4291,60 @@ function showRollOverPlayer(role, dice) {
         pop.appendChild(note);
     }
     field.appendChild(pop);
+    return pop;
+}
+
+// apenas empieza una disputa con energía, cada jugador muestra su energía sobre su celda;
+// después cada dado se suma a ese número (así la energía no "aparece de la nada")
+function showBaseEnergyPops() {
+    if (!activeAction || ENERGY_ROLL_ACTIONS.indexOf(activeAction.type) === -1 || !activeAction.defender) {
+        return;
+    }
+    clearRollPops();
+    rollPops.action = activeAction;
+    ["attacker", "defender"].forEach(function(role) {
+        var breakdown = getRollBreakdown(role);
+        if (!breakdown || breakdown.base === null) {
+            return;
+        }
+        var pop = createRollPop(breakdown, String(breakdown.base));
+        if (pop) {
+            pop.classList.add("is-base");
+            rollPops[role] = { el: pop, total: breakdown.base, isBase: true };
+        }
+    });
+    // por si la jugada se abandona sin tirar los dados
+    scheduleRollPopsClear(20000);
+}
+
+function showRollOverPlayer(role, dice) {
+    var breakdown = getRollBreakdown(role);
+    if (!breakdown || !field) {
+        return;
+    }
+    if (rollPops.action !== activeAction) {
+        clearRollPops();
+        rollPops.action = activeAction;
+    }
+    var key = role === "defender" ? "defender" : "attacker";
+    var total = breakdown.base !== null ? breakdown.base + dice : dice;
+
+    // si ya estaba la energía a la vista, el dado se suma ahí mismo; si no, se crea el recuadro
+    var existing = rollPops[key];
+    var pop;
+    var sum;
+    if (existing && existing.isBase && existing.el && existing.el.parentNode) {
+        pop = existing.el;
+        sum = pop.querySelector(".die-pop-sum");
+        pop.classList.remove("is-base");
+        sum.textContent = breakdown.base !== null ? breakdown.base + " + " + dice : String(dice);
+    } else {
+        pop = createRollPop(breakdown, breakdown.base !== null ? breakdown.base + " + " + dice : String(dice));
+        if (!pop) {
+            return;
+        }
+        sum = pop.querySelector(".die-pop-sum");
+    }
 
     // la suma se fusiona en el total
     if (breakdown.base !== null) {
@@ -4310,14 +4354,16 @@ function showRollOverPlayer(role, dice) {
         }, 550);
     }
 
-    rollPops[role === "defender" ? "defender" : "attacker"] = { el: pop, total: total };
+    rollPops[key] = { el: pop, total: total, isBase: false };
     var twoDice = Object.prototype.hasOwnProperty.call(activeAction, "attackerDice") &&
         Object.prototype.hasOwnProperty.call(activeAction, "defenderDice") && Boolean(activeAction.defender);
-    if (twoDice && rollPops.attacker && rollPops.defender) {
+    var otherKey = key === "attacker" ? "defender" : "attacker";
+    var otherRolled = rollPops[otherKey] && !rollPops[otherKey].isBase;
+    if (twoDice && otherRolled) {
         setTimeout(compareRollPops, breakdown.base !== null ? 650 : 150);
     } else {
-        // tirada de un solo dado, o el primero de dos: queda visible un rato (el segundo puede tardar)
-        scheduleRollPopsClear(twoDice ? 8000 : 1800);
+        // tirada de un solo dado, o el primero de dos: queda visible hasta que tire el otro
+        scheduleRollPopsClear(twoDice ? 20000 : 1800);
     }
 }
 
@@ -7210,6 +7256,12 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
     if (selectedDefender) {
         players.push({ player: selectedDefender, role: "Defender" });
     }
+    // en el visor los equipos no se mueven: el local siempre a la izquierda y el visitante a la derecha;
+    // lo que cambia de lado es quién ataca y quién defiende
+    if (players.length === 2 && getTeamForPlayer(players[0].player) !== homeTeam &&
+        getTeamForPlayer(players[1].player) === homeTeam) {
+        players.reverse();
+    }
 
     // ---- tarjetas de jugador: la pieza base del visor ----
     // esperando: un box con quien tiene la pelota · duelo: dos boxes enfrentados con barras y totales ·
@@ -7221,8 +7273,9 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
         var showsRoll = Boolean(actionId) && DICE_ACTIONS.indexOf(actionId) !== -1 && !kickoffReceiver &&
             (Boolean(activeAction) || attackerDice !== null || defenderDice !== null);
         var isDuel = players.length === 2;
-        var rolls = players.map(function(item, index) {
-            var role = index === 0 ? "attacker" : "defender";
+        // cada tarjeta lleva el dado y la energía de su rol (atacante o defensor), esté del lado que esté
+        var rolls = players.map(function(item) {
+            var role = item.role === "Defender" ? "defender" : "attacker";
             var dice = role === "attacker" ? attackerDice : defenderDice;
             var base = usesAbilityInRoll ? baseAbility(item.player, role, dice) : null;
             var hasDice = Number.isFinite(dice);
@@ -7269,6 +7322,14 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
                 (item.player && isInjured(item.player) ? " · injured"
                     : item.player && playerTeam && isOutOfPosition(playerTeam, item.player, playerTeam.lineup.indexOf(item.player))
                         ? " · out of position" : "");
+            // en los duelos, una etiqueta chica dice quién ataca y quién defiende (cambian de lado)
+            if (isDuel) {
+                var roleTag = document.createElement("span");
+                roleTag.className = "visualizer-player-tag";
+                roleTag.textContent = item.role === "Defender" ? "DEF" : "ATT";
+                roleTag.title = item.role === "Defender" ? "Defender" : "Attacker";
+                playerCard.appendChild(roleTag);
+            }
             playerCard.appendChild(playerName);
             playerCard.appendChild(position);
 
