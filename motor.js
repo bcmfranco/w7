@@ -3416,6 +3416,17 @@ function markActionStart(action) {
     }
 }
 
+// panel de dados: el del equipo local siempre a la izquierda y el del visitante a la derecha,
+// debajo de la tarjeta de su equipo; la etiqueta (Attacker / Defender) viaja con cada dado
+function syncDiceSides(action) {
+    var row = document.querySelector("#dice-panel .dice-row");
+    if (!row) {
+        return;
+    }
+    var attackerTeam = action && action.attacker ? getTeamForPlayer(action.attacker) : null;
+    row.classList.toggle("is-away-attacking", Boolean(attackerTeam) && attackerTeam !== homeTeam);
+}
+
 function setActiveAction(action) {
     activeAction = action;
     // la flecha del pase desaparece apenas el receptor o su pareja accionan (dribble, intercepción, etc.)
@@ -3427,6 +3438,7 @@ function setActiveAction(action) {
     }
     markActionStart(action);
     showBaseEnergyPops();
+    syncDiceSides(action);
     updateActionControls();
     syncBallControl();
     return activeAction;
@@ -7987,6 +7999,13 @@ function renderMatchStatsBoard() {
         board.appendChild(cell);
         return cell;
     }
+
+    // resultado del partido, discreto, arriba de la tabla
+    var score = document.createElement("p");
+    score.className = "stats-score";
+    score.textContent = homeTeam.name + " " + teamGoals[homeTeam.id] + " – " + teamGoals[awayTeam.id] + " " + awayTeam.name;
+    score.style.gridColumn = "1 / -1";
+    board.appendChild(score);
 
     // encabezados con una franja del color de cada equipo
     addCell(homeTeam.name, "stats-head", "columnheader").style.setProperty("--team-kit", getSelectedKit(homeTeam)[0]);
