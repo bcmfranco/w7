@@ -3405,6 +3405,76 @@
 
         }
 
+        /* ---- Save / Load y aviso de copa nueva ---- */
+        .wizard-save-load {
+            display: grid;
+            gap: 8px;
+        }
+
+        .wizard-cup-warning:not(:empty) {
+            display: grid;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 14px 16px;
+            border-left: 4px solid var(--accent);
+            background: var(--raised);
+        }
+
+        .wizard-cup-warning p {
+            margin: 0;
+            color: var(--ink);
+        }
+
+        /* ---- Vault: una columna, seis tarjetas; negras hasta ganar la copa ---- */
+        .vault-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+        }
+
+        .vault-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 72px;
+            padding: 0 20px;
+            background: #000000;
+            color: #3a3a3a;
+        }
+
+        .vault-card-name {
+            font-size: 1.6rem;
+            font-weight: 300;
+        }
+
+        .vault-card-status {
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .vault-card.is-unlocked {
+            background: var(--accent);
+            color: #111111;
+            animation: vault-reveal 600ms ease-out;
+        }
+
+        .vault-card.is-unlocked .vault-card-status {
+            font-weight: 600;
+        }
+
+        @keyframes vault-reveal {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .vault-card.is-unlocked {
+                animation: none;
+            }
+        }
+
         /* ---- crónica: lista plana, una fila por evento ---- */
         .match-log {
             display: grid;
@@ -4303,7 +4373,7 @@
 
             function renderChronicle() {
                 var entries = (Array.isArray(window.chronicle) ? window.chronicle : []).filter(function(entry) {
-                    return entry.type !== "s";
+                    return entry.type !== "s" && entry.type !== "i";
                 });
                 var labels = { g: "Goal", y: "Yellow card", i: "Foul suffered", r: "Red card", k: "Injured", s: "Substitution" };
                 chroniclePanel.textContent = "";

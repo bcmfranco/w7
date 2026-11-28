@@ -163,8 +163,9 @@ function setDarkMode(isDark) {
 
 themeToggleButton.addEventListener("click", function() {
     setDarkMode(themeToggleButton.getAttribute("aria-pressed") !== "true");
+    writeProfile();
 });
-setDarkMode(true);
+setDarkMode(readProfile().theme !== "light");
 
 // posición del jugador para mostrar (los datos siguen usando Q, D, M y A)
 var positionLabels = { Q: "GK", D: "DEF", M: "MID", A: "FWD" };
@@ -570,6 +571,135 @@ function getCupStandings() {
     });
 }
 
+// ---- Vault: una tarjeta por copa, oculta hasta que P1 la gana ----
+// por ahora solo en memoria (se pierde al recargar); el guardado se define después
+var vaultUnlockedCups = readProfile().vault.reduce(function(unlocked, cupId) {
+    unlocked[cupId] = true;
+    return unlocked;
+}, {});
+
+// campeón de la copa actual, o null si todavía no terminó
+function getCupChampionId() {
+    if (isEliminationCupSelected()) {
+        var finalRound = kirinRounds.length ? kirinRounds[kirinRounds.length - 1] : null;
+        var finalMatch = finalRound && finalRound.matches[0];
+        return finalMatch && finalMatch.result ? finalMatch.result.winnerTeamId || null : null;
+    }
+    if (!cupMatches.length || cupMatches.some(function(match) {
+        return !match.result;
+    })) {
+        return null;
+    }
+    var leader = getCupStandings()[0];
+    return leader && leader.team ? leader.team.id : null;
+}
+
+// si P1 ganó la copa actual, su tarjeta del Vault queda descubierta para siempre
+function checkVaultUnlock() {
+    var cup = getSelectedCup();
+    if (cup && cupPlayerTeamId && getCupChampionId() === cupPlayerTeamId && !vaultUnlockedCups[cup.id]) {
+        vaultUnlockedCups[cup.id] = true;
+        writeProfile();
+    }
+}
+
+function renderSaveLoad(list) {
+    var status = document.createElement("p");
+    status.className = "wizard-save-status";
+    status.setAttribute("aria-live", "polite");
+    var savedCupName = getProfileCupName();
+    var wonCount = Object.keys(vaultUnlockedCups).length;
+    status.textContent = (savedCupName ? "Saved cup: " + savedCupName : "No cup in progress") +
+        " · " + wonCount + " of " + getCupCompetitions().length + " cups won.";
+
+    // guardar: copiar el código del perfil
+    var copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "wizard-nav-button primary wizard-save-button";
+    copyButton.textContent = "Copy save code";
+    var codeBox = document.createElement("textarea");
+    codeBox.className = "wizard-save-code hidden";
+    codeBox.readOnly = true;
+    codeBox.rows = 3;
+    codeBox.setAttribute("aria-label", "Save code");
+    copyButton.addEventListener("click", function() {
+        writeProfile();
+        var code = createProfileCode();
+        if (!code) {
+            status.textContent = "The save code couldn't be generated.";
+            return;
+        }
+        codeBox.value = code;
+        codeBox.classList.remove("hidden");
+        copyTextToClipboard(code, function(copied) {
+            status.textContent = copied
+                ? "✓ Save code copied. Paste it in Load to continue in another session."
+                : "Couldn't copy: select the code and copy it manually.";
+            if (!copied) {
+                codeBox.focus();
+                codeBox.select();
+            }
+        });
+    });
+
+    // cargar: pegar un código (de perfil, o un código de copa de los anteriores)
+    var loadInput = document.createElement("textarea");
+    loadInput.className = "wizard-save-code";
+    loadInput.rows = 3;
+    loadInput.placeholder = "Paste a save code here";
+    loadInput.setAttribute("aria-label", "Save code to load");
+    loadInput.spellcheck = false;
+    loadInput.autocomplete = "off";
+    var loadButton = document.createElement("button");
+    loadButton.type = "button";
+    loadButton.className = "wizard-nav-button wizard-save-button";
+    loadButton.textContent = "Load";
+    loadButton.addEventListener("click", function() {
+        var profile = decodeProfileCode(loadInput.value);
+        if (!profile) {
+            // compatibilidad: un código de copa suelto (W62 / W63) carga solo la copa
+            var legacyCup = decodeTournamentCode(loadInput.value);
+            if (legacyCup) {
+                var current = readProfile();
+                profile = { theme: current.theme, vault: current.vault, cup: legacyCup };
+            }
+        }
+        if (!profile || !applyProfile(profile)) {
+            status.textContent = "This code isn't valid. Check that it's complete and copied correctly.";
+            return;
+        }
+        renderPreMatchWizard();
+    });
+
+    list.appendChild(copyButton);
+    list.appendChild(codeBox);
+    list.appendChild(loadInput);
+    list.appendChild(loadButton);
+    list.appendChild(status);
+}
+
+function renderVault(list) {
+    getCupCompetitions().forEach(function(cup) {
+        var unlocked = Boolean(vaultUnlockedCups[cup.id]);
+        var card = document.createElement("div");
+        card.className = "vault-card" + (unlocked ? " is-unlocked" : "");
+        card.setAttribute("role", "listitem");
+        var status = document.createElement("span");
+        status.className = "vault-card-status";
+        status.textContent = unlocked ? "Won" : "Locked";
+        // oculta: solo "Locked"; descubierta: el nombre de la copa y "Won"
+        if (unlocked) {
+            var name = document.createElement("strong");
+            name.className = "vault-card-name";
+            name.textContent = cup.name;
+            card.appendChild(name);
+        }
+        card.appendChild(status);
+        card.setAttribute("aria-label", unlocked ? cup.name + ": won" : "Locked cup");
+        list.appendChild(card);
+    });
+}
+
 function renderCupStandings(panel) {
     var table = document.createElement("table");
     table.className = "wizard-cup-table";
@@ -871,8 +1001,8 @@ function getSaveCodeChecksum(text) {
 }
 
 // a partir del guardado de texto (formato versión 1) arma el código compacto
-function createTournamentCode() {
-    var raw = encodeTournament();
+function createTournamentCode(rawSave) {
+    var raw = rawSave || encodeTournament();
     if (!raw) {
         return null;
     }
@@ -1019,6 +1149,139 @@ function getTournamentMatchCount(cup, slots) {
     return count;
 }
 
+// ---- perfil guardado (localStorage): la última copa comenzada, el Vault y el modo día / noche ----
+// las claves van escritas en las funciones: el perfil se lee al arrancar, antes de que se ejecute
+// esta parte del archivo
+var PROFILE_KEY = "w6.profile";
+
+function readProfile() {
+    var profile = null;
+    try {
+        profile = JSON.parse(window.localStorage.getItem("w6.profile") || "null");
+    } catch (error) {
+        profile = null;
+    }
+    if (!profile || typeof profile !== "object") {
+        // primera vez: se toma la copa del guardado anterior, si había
+        var legacyCup = null;
+        try {
+            legacyCup = window.localStorage.getItem("w6.save");
+        } catch (error) {
+            legacyCup = null;
+        }
+        profile = { cup: legacyCup, vault: [], theme: "dark" };
+    }
+    return {
+        cup: typeof profile.cup === "string" && profile.cup ? profile.cup : null,
+        vault: Array.isArray(profile.vault) ? profile.vault.slice() : [],
+        theme: profile.theme === "light" ? "light" : "dark"
+    };
+}
+
+// guarda el estado actual: si hay una copa abierta, esa; si no, la que ya estaba guardada
+function writeProfile() {
+    var stored = readProfile();
+    var profile = {
+        cup: cupStarted && cupPlayerTeamId ? (encodeTournament() || stored.cup) : stored.cup,
+        vault: Object.keys(typeof vaultUnlockedCups === "object" && vaultUnlockedCups ? vaultUnlockedCups : {}),
+        theme: document.documentElement.dataset.theme === "light" ? "light" : "dark"
+    };
+    try {
+        window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        return window.localStorage.getItem(PROFILE_KEY) === JSON.stringify(profile);
+    } catch (error) {
+        return false;
+    }
+}
+
+function getProfileCupName() {
+    var raw = readProfile().cup;
+    var parts = raw ? raw.split("|") : [];
+    var cup = parts.length === 5 ? getCupCompetitions().find(function(candidate) {
+        return candidate.id === parts[1];
+    }) : null;
+    return cup ? cup.name : null;
+}
+
+// ---- código del perfil (para llevarlo a otro navegador): "W64" + tema + Vault + copa + control ----
+// tema: "d" / "l" · Vault: 2 caracteres con un bit por copa (en el orden de la lista de copas) ·
+// copa: "0" si no hay; "1" + el código de copa (versión 3) sin su prefijo ni su control
+var PROFILE_CODE_HEADER = "W64";
+
+function createProfileCode() {
+    var profile = readProfile();
+    var mask = 0;
+    getCupCompetitions().forEach(function(cup, index) {
+        if (profile.vault.indexOf(cup.id) !== -1) {
+            mask |= 1 << index;
+        }
+    });
+    var cupPart = "0";
+    if (profile.cup) {
+        var cupCode = createTournamentCode(profile.cup);
+        if (!cupCode) {
+            return null;
+        }
+        cupPart = "1" + cupCode.slice(SAVE_CODE_PREFIX.length + 1, -2);
+    }
+    var body = PROFILE_CODE_HEADER + (profile.theme === "light" ? "l" : "d") +
+        encodeSaveCodeNumber(mask, 2) + cupPart;
+    return body + getSaveCodeChecksum(body);
+}
+
+// devuelve { theme, vault, cup } o null si el código no sirve
+function decodeProfileCode(input) {
+    var code = String(input || "").replace(/\s+/g, "");
+    if (code.indexOf(PROFILE_CODE_HEADER) !== 0 || code.length < PROFILE_CODE_HEADER.length + 6) {
+        return null;
+    }
+    var content = code.slice(0, -2);
+    if (getSaveCodeChecksum(content) !== code.slice(-2)) {
+        return null;
+    }
+    var cursor = PROFILE_CODE_HEADER.length;
+    var themeChar = content.charAt(cursor);
+    if (themeChar !== "d" && themeChar !== "l") {
+        return null;
+    }
+    var mask = decodeSaveCodeNumber(content.substr(cursor + 1, 2));
+    if (isNaN(mask)) {
+        return null;
+    }
+    var vault = getCupCompetitions().filter(function(cup, index) {
+        return (mask >> index) & 1;
+    }).map(function(cup) {
+        return cup.id;
+    });
+    var cupFlag = content.charAt(cursor + 3);
+    var cup = null;
+    if (cupFlag === "1") {
+        var cupBody = SAVE_CODE_PREFIX + "3" + content.slice(cursor + 4);
+        cup = decodeTournamentCode(cupBody + getSaveCodeChecksum(cupBody));
+        if (!cup) {
+            return null;
+        }
+    } else if (cupFlag !== "0") {
+        return null;
+    }
+    return { theme: themeChar === "l" ? "light" : "dark", vault: vault, cup: cup };
+}
+
+// aplica un perfil cargado desde un código: lo guarda y actualiza el tema y el Vault
+function applyProfile(profile) {
+    try {
+        window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    } catch (error) {
+        return false;
+    }
+    setDarkMode(profile.theme !== "light");
+    vaultUnlockedCups = {};
+    profile.vault.forEach(function(cupId) {
+        vaultUnlockedCups[cupId] = true;
+    });
+    return true;
+}
+
 function readSavedTournament() {
     try {
         return window.localStorage.getItem(TOURNAMENT_SAVE_KEY);
@@ -1151,14 +1414,11 @@ function loadTournament(rawSave) {
 }
 
 // botón "Guardar copa" con barra de progreso simulada; al llegar al 100% escribe y confirma
+// estado del guardado en el panel de la copa: se guarda solo al terminar cada partido,
+// con la misma barra de carga que tenía el botón de guardar
 function appendSaveTournamentControl(panel) {
     var wrapper = document.createElement("div");
     wrapper.className = "wizard-save";
-
-    var saveButton = document.createElement("button");
-    saveButton.type = "button";
-    saveButton.className = "wizard-nav-button primary wizard-save-button";
-    saveButton.textContent = "Save cup";
 
     var progress = document.createElement("div");
     progress.className = "wizard-save-progress hidden";
@@ -1174,70 +1434,46 @@ function appendSaveTournamentControl(panel) {
     var status = document.createElement("p");
     status.className = "wizard-save-status";
     status.setAttribute("aria-live", "polite");
-    var savedName = getSavedTournamentName();
-    status.textContent = savedName
-        ? "Replaces the saved cup: " + savedName + "."
-        : "There's no saved cup.";
+    status.textContent = "Progress is saved automatically after each match.";
 
-    saveButton.addEventListener("click", function() {
-        saveButton.disabled = true;
-        progress.classList.remove("hidden");
-        status.textContent = "Saving…";
-        var percent = 0;
-        var timer = setInterval(function() {
-            percent = Math.min(100, percent + 4);
-            progressFill.style.width = percent + "%";
-            progress.setAttribute("aria-valuenow", String(percent));
-            if (percent < 100) {
-                return;
-            }
-            clearInterval(timer);
-            var saved = writeTournamentSave();
-            var playedCount = getCupFlatMatches().filter(function(match) {
-                return match.result;
-            }).length;
-            status.textContent = saved
-                ? "✓ Cup saved: " + getSelectedCup().name + " · " + playedCount + " of " +
-                    getCupFlatMatches().length + " partidos jugados."
-                : "The cup couldn't be saved.";
-            saveButton.disabled = false;
-        }, 50);
-    });
-
-    var codeButton = document.createElement("button");
-    codeButton.type = "button";
-    codeButton.className = "wizard-nav-button wizard-save-button";
-    codeButton.textContent = "Copy game code";
-    var codeBox = document.createElement("textarea");
-    codeBox.className = "wizard-save-code hidden";
-    codeBox.readOnly = true;
-    codeBox.rows = 3;
-    codeBox.setAttribute("aria-label", "Game code");
-    codeButton.addEventListener("click", function() {
-        var code = createTournamentCode();
-        if (!code) {
-            status.textContent = "The game code couldn't be generated.";
-            return;
-        }
-        codeBox.value = code;
-        codeBox.classList.remove("hidden");
-        copyTextToClipboard(code, function(copied) {
-            status.textContent = copied
-                ? "✓ Code copied. Paste it in \"Load code\" to continue this cup in another session."
-                : "Couldn't copy: select the code and copy it manually.";
-            if (!copied) {
-                codeBox.focus();
-                codeBox.select();
-            }
-        });
-    });
-
-    wrapper.appendChild(saveButton);
-    wrapper.appendChild(codeButton);
     wrapper.appendChild(progress);
     wrapper.appendChild(status);
-    wrapper.appendChild(codeBox);
     panel.appendChild(wrapper);
+
+    if (!pendingCupAutosave) {
+        return;
+    }
+    pendingCupAutosave = false;
+    progress.classList.remove("hidden");
+    status.textContent = "Saving…";
+    var percent = 0;
+    var timer = setInterval(function() {
+        percent = Math.min(100, percent + 4);
+        progressFill.style.width = percent + "%";
+        progress.setAttribute("aria-valuenow", String(percent));
+        if (percent < 100) {
+            return;
+        }
+        clearInterval(timer);
+        var saved = writeProfile();
+        var playedCount = getCupFlatMatches().filter(function(match) {
+            return match.result;
+        }).length;
+        status.textContent = saved
+            ? "✓ Saved · " + (getSelectedCup() ? getSelectedCup().name : "Cup") + " · " + playedCount + " of " +
+                getCupFlatMatches().length + " matches played."
+            : "The cup couldn't be saved.";
+    }, 50);
+}
+
+// sale de la copa al inicio; la copa sigue guardada para "Continue"
+function returnHomeFromCup() {
+    writeProfile();
+    cupStarted = false;
+    cupCurrentMatch = null;
+    selectedCompetitionId = tournamentConfig.competitions.friendly.id;
+    wizardStep = 0;
+    renderPreMatchWizard();
 }
 
 function renderCupNextMatch(panel) {
@@ -1266,6 +1502,13 @@ function renderCupNextMatch(panel) {
             }) ? "P1 was knocked out." : (getSelectedCup() ? getSelectedCup().name : "The cup") + " has finished."
             : "No matches left.";
         panel.appendChild(completed);
+        // copa terminada: volver al inicio (si la ganó P1, como un héroe)
+        var homeButton = document.createElement("button");
+        homeButton.type = "button";
+        homeButton.className = "wizard-nav-button primary wizard-cup-play-match";
+        homeButton.textContent = getCupChampionId() === cupPlayerTeamId ? "Return as a hero" : "Back to home";
+        homeButton.addEventListener("click", returnHomeFromCup);
+        panel.appendChild(homeButton);
         appendSaveTournamentControl(panel);
         return;
     }
@@ -1321,6 +1564,7 @@ function renderCupNextMatch(panel) {
 }
 
 function renderCupDashboard() {
+    checkVaultUnlock();
     wizardContent.innerHTML = "";
     var competitionName = getSelectedCup().name;
     var dashboard = document.createElement("section");
@@ -1471,13 +1715,19 @@ function startCupMatch(match) {
     renderPreMatchWizard();
 }
 
+var pendingCupAutosave = false;
+var pendingNewCupId = null;
+
 function returnToCupDashboard() {
     document.getElementById("cup-return-button").classList.add("hidden");
+    pendingCupAutosave = true;
     if (isEliminationCupSelected()) {
         advanceKirinBracket();
     }
     cupCurrentMatch = null;
     cupActiveTab = "next-match";
+    // se guarda ya (con el resultado y los partidos simulados); la barra del panel es el aviso visual
+    writeProfile();
     document.getElementById("app").classList.add("hidden");
     document.getElementById("pre-match").classList.remove("hidden");
     renderPreMatchWizard();
@@ -1499,6 +1749,7 @@ function showCupDashboard() {
     cupCurrentMatch = null;
     cupActiveTab = "standings";
     cupStarted = true;
+    writeProfile();
     renderPreMatchWizard();
 }
 
@@ -2227,9 +2478,11 @@ function renderPreMatchWizard() {
     title.textContent = "Set up the match";
     eyebrow.textContent = "Before the match";
     var isTournamentSelection = wizardStep === 6;
+    var isVault = wizardStep === 7;
+    var isSaveLoad = wizardStep === 8;
     var selectedCupCompetition = getSelectedCup();
     var isCupSelection = wizardStep === 5 && selectedCupCompetition !== null;
-    wizardProgress.classList.toggle("hidden", isTournamentSelection);
+    wizardProgress.classList.toggle("hidden", isTournamentSelection || isVault || isSaveLoad);
     footer.classList.remove("hidden");
     var progressStep = isCupSelection ? 2 : isTournamentSelection ? 1 : Math.min(wizardStep + 1, 4);
     var progressMax = isCupSelection ? 2 : 4;
@@ -2242,11 +2495,15 @@ function renderPreMatchWizard() {
     // en los paneles de la pantalla previa solo está "Done", que vuelve a la pantalla previa
     wizardBackButton.classList.toggle("hidden", wizardStep === 0 || isPreMatchPanel);
     document.getElementById("wizard-start").classList.add("hidden");
-    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection || isPreMatchHub);
+    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection || isPreMatchHub || isVault || isSaveLoad);
 
     var heading = document.createElement("h2");
     heading.className = "wizard-step-heading";
-    heading.textContent = isCupSelection
+    heading.textContent = isSaveLoad
+        ? "Save / Load"
+        : isVault
+        ? "Vault"
+        : isCupSelection
         ? "Choose the teams for " + selectedCupCompetition.name
         : isTournamentSelection
             ? "Choose the cup"
@@ -2264,7 +2521,11 @@ function renderPreMatchWizard() {
 
     var description = document.createElement("p");
     description.className = "wizard-step-description";
-    description.textContent = isCupSelection
+    description.textContent = isSaveLoad
+        ? "Copy your save code to keep your cup, Vault and settings, or paste a code to load them."
+        : isVault
+        ? "Win a cup to reveal its card."
+        : isCupSelection
         ? "Pick your team and confirm it to place it at random. You can fill the remaining slots with Random selection."
         : isTournamentSelection
             ? "Choose the cup you want to play."
@@ -2290,7 +2551,16 @@ function renderPreMatchWizard() {
             ? "wizard-team-list"
             : wizardStep === 3 ? "wizard-kit-list" : "wizard-lineup-list";
 
-    if (wizardStep === 0) {
+    if (isSaveLoad) {
+        list.className = "wizard-save-load";
+        renderSaveLoad(list);
+        wizardContent.appendChild(list);
+    } else if (isVault) {
+        list.className = "vault-grid";
+        list.setAttribute("role", "list");
+        renderVault(list);
+        wizardContent.appendChild(list);
+    } else if (wizardStep === 0) {
         var friendlyButton = document.createElement("button");
         friendlyButton.type = "button";
         friendlyButton.className = "wizard-choice wizard-match-type";
@@ -2313,91 +2583,105 @@ function renderPreMatchWizard() {
         });
         list.appendChild(tournamentButton);
 
+        var vaultButton = document.createElement("button");
+        vaultButton.type = "button";
+        vaultButton.className = "wizard-choice wizard-match-type";
+        vaultButton.textContent = "Vault";
+        vaultButton.addEventListener("click", function() {
+            wizardStep = 7;
+            renderPreMatchWizard();
+        });
+        list.appendChild(vaultButton);
+
+        var saveLoadButton = document.createElement("button");
+        saveLoadButton.type = "button";
+        saveLoadButton.className = "wizard-choice wizard-match-type";
+        saveLoadButton.textContent = "Save / Load";
+        saveLoadButton.addEventListener("click", function() {
+            wizardStep = 8;
+            renderPreMatchWizard();
+        });
+        list.appendChild(saveLoadButton);
+
         var themeButton = document.createElement("button");
         themeButton.type = "button";
         themeButton.className = "wizard-choice wizard-match-type";
         themeButton.textContent = themeToggleButton.textContent;
         themeButton.addEventListener("click", function() {
             setDarkMode(themeToggleButton.getAttribute("aria-pressed") !== "true");
+            writeProfile();
             themeButton.textContent = themeToggleButton.textContent;
         });
         list.appendChild(themeButton);
         wizardContent.appendChild(list);
         wizardNextButton.disabled = true;
     } else if (isTournamentSelection) {
+        var savedCupName = getProfileCupName();
+        if (savedCupName) {
+            var continueButton = document.createElement("button");
+            continueButton.type = "button";
+            continueButton.className = "wizard-choice wizard-match-type";
+            continueButton.setAttribute("aria-pressed", "true");
+            continueButton.textContent = "Continue · " + savedCupName;
+            continueButton.addEventListener("click", function() {
+                var continueResult = loadTournament(readProfile().cup);
+                if (continueResult.ok) {
+                    renderPreMatchWizard();
+                } else {
+                    cupWarning.textContent = continueResult.message;
+                }
+            });
+            list.appendChild(continueButton);
+        }
         getCupCompetitions().forEach(function(cup) {
             var cupButton = document.createElement("button");
             cupButton.type = "button";
             cupButton.className = "wizard-choice wizard-match-type";
             cupButton.textContent = cup.name;
             cupButton.addEventListener("click", function() {
+                // ya hay una copa guardada: avisar que la nueva la va a reemplazar
+                if (savedCupName && pendingNewCupId !== cup.id) {
+                    pendingNewCupId = cup.id;
+                    renderPreMatchWizard();
+                    return;
+                }
+                pendingNewCupId = null;
                 startCupSelection(cup);
             });
             list.appendChild(cupButton);
         });
-
-        var savedTournamentName = getSavedTournamentName();
-        var loadTournamentButton = document.createElement("button");
-        loadTournamentButton.type = "button";
-        loadTournamentButton.className = "wizard-choice wizard-match-type";
-        loadTournamentButton.textContent = savedTournamentName
-            ? "Load cup · " + savedTournamentName
-            : "Load cup";
-        loadTournamentButton.disabled = !savedTournamentName;
-        var loadStatus = document.createElement("p");
-        loadStatus.className = "wizard-step-description";
-        loadStatus.setAttribute("aria-live", "polite");
-        loadTournamentButton.addEventListener("click", function() {
-            var loadResult = loadTournament();
-            if (loadResult.ok) {
-                renderPreMatchWizard();
-            } else {
-                loadStatus.textContent = loadResult.message;
-            }
-        });
-        list.appendChild(loadTournamentButton);
-
-        var loadCodeButton = document.createElement("button");
-        loadCodeButton.type = "button";
-        loadCodeButton.className = "wizard-choice wizard-match-type";
-        loadCodeButton.textContent = "Load code";
-        list.appendChild(loadCodeButton);
         wizardContent.appendChild(list);
-        wizardContent.appendChild(loadStatus);
 
-        var loadCodePanel = document.createElement("div");
-        loadCodePanel.className = "wizard-load-code hidden";
-        var loadCodeInput = document.createElement("textarea");
-        loadCodeInput.className = "wizard-save-code";
-        loadCodeInput.rows = 3;
-        loadCodeInput.placeholder = "Paste the game code here";
-        loadCodeInput.setAttribute("aria-label", "Game code");
-        loadCodeInput.spellcheck = false;
-        loadCodeInput.autocomplete = "off";
-        var loadCodeConfirm = document.createElement("button");
-        loadCodeConfirm.type = "button";
-        loadCodeConfirm.className = "wizard-nav-button primary";
-        loadCodeConfirm.textContent = "Load game";
-        loadCodePanel.appendChild(loadCodeInput);
-        loadCodePanel.appendChild(loadCodeConfirm);
-        wizardContent.appendChild(loadCodePanel);
-
-        loadCodeButton.addEventListener("click", function() {
-            loadCodePanel.classList.toggle("hidden");
-            loadStatus.textContent = "";
-            if (!loadCodePanel.classList.contains("hidden")) {
-                loadCodeInput.focus();
-            }
-        });
-        loadCodeConfirm.addEventListener("click", function() {
-            var rawSave = decodeTournamentCode(loadCodeInput.value);
-            var codeResult = rawSave ? loadTournament(rawSave) : null;
-            if (codeResult && codeResult.ok) {
+        var cupWarning = document.createElement("div");
+        cupWarning.className = "wizard-cup-warning";
+        cupWarning.setAttribute("aria-live", "polite");
+        var pendingCup = pendingNewCupId ? getCupCompetitions().find(function(cup) {
+            return cup.id === pendingNewCupId;
+        }) : null;
+        if (pendingCup && savedCupName) {
+            var warningText = document.createElement("p");
+            warningText.textContent = "Starting " + pendingCup.name + " will replace your saved " + savedCupName + ".";
+            var confirmNewCup = document.createElement("button");
+            confirmNewCup.type = "button";
+            confirmNewCup.className = "wizard-nav-button primary";
+            confirmNewCup.textContent = "Start " + pendingCup.name;
+            confirmNewCup.addEventListener("click", function() {
+                pendingNewCupId = null;
+                startCupSelection(pendingCup);
+            });
+            var cancelNewCup = document.createElement("button");
+            cancelNewCup.type = "button";
+            cancelNewCup.className = "wizard-nav-button";
+            cancelNewCup.textContent = "Cancel";
+            cancelNewCup.addEventListener("click", function() {
+                pendingNewCupId = null;
                 renderPreMatchWizard();
-                return;
-            }
-            loadStatus.textContent = "This code isn't valid. Check that it's complete and copied correctly.";
-        });
+            });
+            cupWarning.appendChild(warningText);
+            cupWarning.appendChild(confirmNewCup);
+            cupWarning.appendChild(cancelNewCup);
+        }
+        wizardContent.appendChild(cupWarning);
         wizardNextButton.disabled = true;
     } else if (isCupSelection) {
         var selectedCupTeamCount = cupTeamSlots.filter(function(teamId) {
@@ -2716,7 +3000,11 @@ function renderPreMatchWizard() {
     if (wizardStep === 3) {
         wizardContent.appendChild(list);
     }
-    wizardSubtitle.textContent = isTournamentSelection
+    wizardSubtitle.textContent = isSaveLoad
+        ? "Your progress."
+        : isVault
+        ? "Your trophies."
+        : isTournamentSelection
         ? "Choose a cup."
         : wizardStep === 0
         ? "Choose the competition."
@@ -3065,7 +3353,7 @@ wizardBackButton.addEventListener("click", function() {
         renderPreMatchWizard();
         return;
     }
-    wizardStep = wizardStep === 5 ? 6 : Math.max(0, wizardStep - 1);
+    wizardStep = wizardStep === 5 ? 6 : wizardStep === 7 || wizardStep === 8 ? 0 : Math.max(0, wizardStep - 1);
     pendingLineupSwap = null;
     renderPreMatchWizard();
 });
@@ -8155,11 +8443,14 @@ function renderMatchStatsBoard() {
     return board;
 }
 
-// la crónica muestra lo que pasa en el partido; los cambios quedan registrados pero no se listan
+// la crónica muestra lo que pasa en el partido; los cambios y las faltas recibidas quedan registrados
+// (el juego los usa para contar cambios y lesiones) pero no se listan. Las lesiones sí.
+var HIDDEN_MATCH_LOG_TYPES = ["s", "i"];
+
 function getMatchLogEntries() {
     var entries = typeof chronicle !== "undefined" && Array.isArray(chronicle) ? chronicle : [];
     return entries.filter(function(entry) {
-        return entry.type !== "s";
+        return HIDDEN_MATCH_LOG_TYPES.indexOf(entry.type) === -1;
     });
 }
 
