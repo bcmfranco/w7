@@ -5,8 +5,8 @@ window.gameTeams = [
             name: "Argentina",
             region: "america1",
             jersey: {
-                "home-kit": ["#a1bdd7", "#363636"],
-                "away-kit": ["#1e214a", "#e6e6e6"]
+                "home-kit": ["hsl(209, 40%, 74%)", "hsl(0, 0%, 21%)"],
+                "away-kit": ["hsl(236, 42%, 20%)", "hsl(0, 0%, 90%)"]
             },
             strategy: "3-4-3",
             lineup: [
@@ -35,8 +35,8 @@ window.gameTeams = [
             name: "Brazil",
             region: "america1",
             jersey: {
-                "home-kit": ["#d1d728", "#1c441e"],
-                "away-kit": ["#1c2e5f", "#f8f8f8"]
+                "home-kit": ["hsl(62, 69%, 50%)", "hsl(123, 42%, 19%)"],
+                "away-kit": ["hsl(224, 54%, 24%)", "hsl(0, 0%, 97%)"]
             },
             strategy: "4-3-3",
             lineup: [
@@ -65,8 +65,8 @@ window.gameTeams = [
         name: "England",
         region: "europa1",
         jersey: {
-            "home-kit": ["#f5f5f5", "#202d50"],
-            "away-kit": ["#c92736", "#f5f5f5"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(224, 43%, 22%)"],
+            "away-kit": ["hsl(354, 68%, 47%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -95,8 +95,8 @@ window.gameTeams = [
         name: "France",
         region: "europa1",
         jersey: {
-            "home-kit": ["#233c91", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#5c1f1f"]
+            "home-kit": ["hsl(226, 61%, 35%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(0, 50%, 24%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -125,8 +125,8 @@ window.gameTeams = [
         name: "Italy",
         region: "europa2",
         jersey: {
-            "home-kit": ["#294782", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#294782"]
+            "home-kit": ["hsl(220, 52%, 34%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(220, 52%, 34%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -155,8 +155,8 @@ window.gameTeams = [
         name: "Germany",
         region: "europa2",
         jersey: {
-            "home-kit": ["#f5f5f5", "#202020"],
-            "away-kit": ["#22421e", "#f5f5f5"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 0%, 13%)"],
+            "away-kit": ["hsl(113, 38%, 19%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -185,8 +185,8 @@ window.gameTeams = [
         name: "Ecuador",
         region: "america1",
         jersey: {
-            "home-kit": ["#ae9724", "#24314f"],
-            "away-kit": ["#24314f", "#f5f5f5"]
+            "home-kit": ["hsl(50, 66%, 41%)", "hsl(222, 37%, 23%)"],
+            "away-kit": ["hsl(222, 37%, 23%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -215,8 +215,8 @@ window.gameTeams = [
         name: "Nigeria",
         region: "africa",
         jersey: {
-            "home-kit": ["#1d462f", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#3a3a3a"]
+            "home-kit": ["hsl(146, 41%, 19%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(0, 0%, 23%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -245,8 +245,8 @@ window.gameTeams = [
         name: "Spain",
         region: "europa1",
         jersey: {
-            "home-kit": ["#993232", "#a8a22c"],
-            "away-kit": ["#f5f5f5", "#993232"]
+            "home-kit": ["hsl(0, 51%, 40%)", "hsl(57, 58%, 42%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(0, 51%, 40%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -275,8 +275,8 @@ window.gameTeams = [
         name: "Portugal",
         region: "europa1",
         jersey: {
-            "home-kit": ["#4a1d1d", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#111145"]
+            "home-kit": ["hsl(0, 44%, 20%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(240, 60%, 17%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -305,8 +305,8 @@ window.gameTeams = [
         name: "Mexico",
         region: "america2",
         jersey: {
-            "home-kit": ["#154831", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#74081a"]
+            "home-kit": ["hsl(153, 55%, 18%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(350, 87%, 24%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -335,8 +335,8 @@ window.gameTeams = [
         name: "Japan",
         region: "asia",
         jersey: {
-            "home-kit": ["#192541", "#f5f5f5"],
-            "away-kit": ["#c9c9c9", "#192541"]
+            "home-kit": ["hsl(222, 44%, 18%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 79%)", "hsl(222, 44%, 18%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -365,8 +365,8 @@ window.gameTeams = [
         name: "South Korea",
         region: "asia",
         jersey: {
-            "home-kit": ["#ba1c33", "#f5f5f5"],
-            "away-kit": ["#435186", "#f5f5f5"]
+            "home-kit": ["hsl(351, 74%, 42%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(227, 33%, 39%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "3-4-3",
         lineup: [
@@ -395,8 +395,8 @@ window.gameTeams = [
         name: "USA",
         region: "america2",
         jersey: {
-            "home-kit": ["#f5f5f5", "#611313"],
-            "away-kit": ["#152239", "#f5f5f5"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 67%, 23%)"],
+            "away-kit": ["hsl(218, 46%, 15%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -425,8 +425,8 @@ window.gameTeams = [
         name: "Turkey",
         region: "europa2",
         jersey: {
-            "home-kit": ["#6e202c", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#6e202c"]
+            "home-kit": ["hsl(351, 55%, 28%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(351, 55%, 28%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -455,8 +455,8 @@ window.gameTeams = [
         name: "Senegal",
         region: "africa",
         jersey: {
-            "home-kit": ["#23392d", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#841616"]
+            "home-kit": ["hsl(147, 24%, 18%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(0, 71%, 30%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -485,8 +485,8 @@ window.gameTeams = [
         name: "Netherlands",
         region: "europa2",
         jersey: {
-            "home-kit": ["#974400", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#19263f"]
+            "home-kit": ["hsl(27, 100%, 30%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(219, 43%, 17%)"]
         },
         strategy: "4-3-3",
         lineup: [
@@ -515,8 +515,8 @@ window.gameTeams = [
         name: "Uruguay",
         region: "america1",
         jersey: {
-            "home-kit": ["#818d94", "#333333"],
-            "away-kit": ["#b31c1c", "#efefef"]
+            "home-kit": ["hsl(202, 8%, 54%)", "hsl(0, 0%, 20%)"],
+            "away-kit": ["hsl(0, 73%, 41%)", "hsl(0, 0%, 94%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -545,8 +545,8 @@ window.gameTeams = [
         name: "Paraguay",
         region: "america1",
         jersey: {
-            "home-kit": ["#701d29", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#1d2b46"]
+            "home-kit": ["hsl(351, 59%, 28%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(220, 41%, 19%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -575,8 +575,8 @@ window.gameTeams = [
         name: "Croatia",
         region: "europa2",
         jersey: {
-            "home-kit": ["#f5f5f5", "#780d0d"],
-            "away-kit": ["#1d283d", "#f5f5f5"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 80%, 26%)"],
+            "away-kit": ["hsl(219, 36%, 18%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -605,8 +605,8 @@ window.gameTeams = [
         name: "Denmark",
         region: "europa1",
         jersey: {
-            "home-kit": ["#8e1b2c", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#8e1b2c"]
+            "home-kit": ["hsl(351, 68%, 33%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(351, 68%, 33%)"]
         },
         strategy: "4-3-3",
         lineup: [
@@ -635,8 +635,8 @@ window.gameTeams = [
         name: "Sweden",
         region: "europa1",
         jersey: {
-            "home-kit": ["#f4d21f", "#18366c"],
-            "away-kit": ["#18366c", "#f4d21f"]
+            "home-kit": ["hsl(50, 91%, 54%)", "hsl(219, 64%, 26%)"],
+            "away-kit": ["hsl(219, 64%, 26%)", "hsl(50, 91%, 54%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -665,8 +665,8 @@ window.gameTeams = [
         name: "Cameroon",
         region: "africa",
         jersey: {
-            "home-kit": ["#133422", "#f5f5f5"],
-            "away-kit": ["#b6831c", "#460f0f"]
+            "home-kit": ["hsl(147, 46%, 14%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(40, 73%, 41%)", "hsl(0, 65%, 17%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -695,8 +695,8 @@ window.gameTeams = [
         name: "South Africa",
         region: "africa",
         jersey: {
-            "home-kit": ["#f5f5f5", "#133523"],
-            "away-kit": ["#b8972c", "#2d2d2d"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(148, 47%, 14%)"],
+            "away-kit": ["hsl(46, 61%, 45%)", "hsl(0, 0%, 18%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -725,8 +725,8 @@ window.gameTeams = [
         name: "Costa Rica",
         region: "america2",
         jersey: {
-            "home-kit": ["#d71935", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#1a203f"]
+            "home-kit": ["hsl(351, 79%, 47%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(230, 42%, 17%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -755,8 +755,8 @@ window.gameTeams = [
         name: "China",
         region: "asia",
         jersey: {
-            "home-kit": ["#902232", "#f5f5f5"],
-            "away-kit": ["#513402", "#f5f5f5"]
+            "home-kit": ["hsl(351, 62%, 35%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(38, 95%, 16%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -785,8 +785,8 @@ window.gameTeams = [
         name: "Slovenia",
         region: "europa2",
         jersey: {
-            "home-kit": ["#1e361e", "#f5f5f5"],
-            "away-kit": ["#18253e", "#f5f5f5"]
+            "home-kit": ["hsl(120, 29%, 16%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(219, 44%, 17%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -815,8 +815,8 @@ window.gameTeams = [
         name: "Tunisia",
         region: "africa",
         jersey: {
-            "home-kit": ["#d71935", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#d71935"]
+            "home-kit": ["hsl(351, 79%, 47%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(351, 79%, 47%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -845,8 +845,8 @@ window.gameTeams = [
         name: "Saudi Arabia",
         region: "asia",
         jersey: {
-            "home-kit": ["#168447", "#f5f5f5"],
-            "away-kit": ["#f5f5f5", "#168447"]
+            "home-kit": ["hsl(147, 71%, 30%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(147, 71%, 30%)"]
         },
         strategy: "4-5-1",
         lineup: [
@@ -875,8 +875,8 @@ window.gameTeams = [
         name: "Belgium",
         region: "europa2",
         jersey: {
-            "home-kit": ["#d71935", "#f5f5f5"],
-            "away-kit": ["#202020", "#f5f5f5"]
+            "home-kit": ["hsl(351, 79%, 47%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 13%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -905,8 +905,8 @@ window.gameTeams = [
         name: "Russia",
         region: "europa2",
         jersey: {
-            "home-kit": ["#f5f5f5", "#1b1042"],
-            "away-kit": ["#540d18", "#f5f5f5"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(253, 61%, 16%)"],
+            "away-kit": ["hsl(351, 73%, 19%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -935,8 +935,8 @@ window.gameTeams = [
         name: "Poland",
         region: "europa2",
         jersey: {
-            "home-kit": ["#f5f5f5", "#d71935"],
-            "away-kit": ["#d71935", "#f5f5f5"]
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(351, 79%, 47%)"],
+            "away-kit": ["hsl(351, 79%, 47%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -965,8 +965,8 @@ window.gameTeams = [
     name: "Ireland",
     region: "europa1",
     jersey: {
-        "home-kit": ["#1c3b2a", "#e3e3e3"],
-        "away-kit": ["#704914", "#252525"]
+        "home-kit": ["hsl(147, 36%, 17%)", "hsl(0, 0%, 89%)"],
+        "away-kit": ["hsl(35, 70%, 26%)", "hsl(0, 0%, 15%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -996,8 +996,8 @@ window.gameTeams = [
     name: "Chile",
     region: "america1",
     jersey: {
-        "home-kit": ["#880e12", "#ebebeb"],
-        "away-kit": ["#ebebeb", "#183057"]
+        "home-kit": ["hsl(358, 81%, 29%)", "hsl(0, 0%, 92%)"],
+        "away-kit": ["hsl(0, 0%, 92%)", "hsl(217, 57%, 22%)"]
     },
     strategy: "3-5-2",
     lineup: [
@@ -1026,8 +1026,8 @@ window.gameTeams = [
     name: "Trinidad & T",
     region: "america2",
     jersey: {
-        "home-kit": ["#f6f6f6", "#111111"],
-        "away-kit": ["#511212", "#b1b1b1"]
+        "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 0%, 7%)"],
+        "away-kit": ["hsl(0, 64%, 19%)", "hsl(0, 0%, 69%)"]
     },
     strategy: "3-5-2",
     lineup: [
@@ -1056,8 +1056,8 @@ window.gameTeams = [
     name: "Colombia",
     region: "america1",
     jersey: {
-        "home-kit": ["#b49914", "#203350"],
-        "away-kit": ["#203350", "#ffffff"]
+        "home-kit": ["hsl(50, 80%, 39%)", "hsl(216, 43%, 22%)"],
+        "away-kit": ["hsl(216, 43%, 22%)", "hsl(0, 0%, 100%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1086,8 +1086,8 @@ window.gameTeams = [
     name: "UAE",
     region: "asia",
     jersey: {
-        "home-kit": ["#e4e4e4", "#163424"],
-        "away-kit": ["#c4c4c4", "#333333"]
+        "home-kit": ["hsl(0, 0%, 89%)", "hsl(148, 41%, 15%)"],
+        "away-kit": ["hsl(0, 0%, 77%)", "hsl(0, 0%, 20%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1116,8 +1116,8 @@ window.gameTeams = [
     name: "New Zealand",
     region: "asia",
     jersey: {
-        "home-kit": ["#e5e5e5", "#212121"],
-        "away-kit": ["#2e293f", "#e5e5e5"]
+        "home-kit": ["hsl(0, 0%, 90%)", "hsl(0, 0%, 13%)"],
+        "away-kit": ["hsl(254, 21%, 20%)", "hsl(0, 0%, 90%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1146,8 +1146,8 @@ window.gameTeams = [
     name: "Australia",
     region: "asia",
     jersey: {
-        "home-kit": ["#c8bc3c", "#2e583f"],
-        "away-kit": ["#101331", "#ececec"]
+        "home-kit": ["hsl(55, 56%, 51%)", "hsl(144, 31%, 26%)"],
+        "away-kit": ["hsl(235, 51%, 13%)", "hsl(0, 0%, 93%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1176,8 +1176,8 @@ window.gameTeams = [
     name: "Iran",
     region: "asia",
     jersey: {
-        "home-kit": ["#e6e6e6", "#133e27"],
-        "away-kit": ["#611618", "#e6e6e6"]
+        "home-kit": ["hsl(0, 0%, 90%)", "hsl(148, 53%, 16%)"],
+        "away-kit": ["hsl(358, 63%, 23%)", "hsl(0, 0%, 90%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1206,8 +1206,8 @@ window.gameTeams = [
     name: "Jamaica",
     region: "america2",
     jersey: {
-        "home-kit": ["#dbc34c", "#3a3b3a"],
-        "away-kit": ["#1f4530", "#dbc34c"]
+        "home-kit": ["hsl(50, 67%, 58%)", "hsl(120, 1%, 23%)"],
+        "away-kit": ["hsl(147, 38%, 20%)", "hsl(50, 67%, 58%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1236,8 +1236,8 @@ window.gameTeams = [
     name: "Venezuela",
     region: "america1",
     jersey: {
-        "home-kit": ["#7b142b", "#ffffff"],
-        "away-kit": ["#ffffff", "#7b142b"]
+        "home-kit": ["hsl(347, 72%, 28%)", "hsl(0, 0%, 100%)"],
+        "away-kit": ["hsl(0, 0%, 100%)", "hsl(347, 72%, 28%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1266,8 +1266,8 @@ window.gameTeams = [
     name: "Bolivia",
     region: "america1",
     jersey: {
-        "home-kit": ["#21351a", "#e0e0e0"],
-        "away-kit": ["#ffffff", "#5f1619"]
+        "home-kit": ["hsl(104, 34%, 15%)", "hsl(0, 0%, 88%)"],
+        "away-kit": ["hsl(0, 0%, 100%)", "hsl(358, 62%, 23%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1296,8 +1296,8 @@ window.gameTeams = [
     name: "Peru",
     region: "america1",
     jersey: {
-        "home-kit": ["#f1f1f1", "#510d0f"],
-        "away-kit": ["#510d0f", "#f1f1f1"]
+        "home-kit": ["hsl(0, 0%, 95%)", "hsl(358, 72%, 18%)"],
+        "away-kit": ["hsl(358, 72%, 18%)", "hsl(0, 0%, 95%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1326,8 +1326,8 @@ window.gameTeams = [
     name: "Honduras",
     region: "america2",
     jersey: {
-        "home-kit": ["#ededed", "#1b376b"],
-        "away-kit": ["#232323", "#ededed"]
+        "home-kit": ["hsl(0, 0%, 93%)", "hsl(219, 60%, 26%)"],
+        "away-kit": ["hsl(0, 0%, 14%)", "hsl(0, 0%, 93%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1356,8 +1356,8 @@ window.gameTeams = [
     name: "Egypt",
     region: "africa",
     jersey: {
-        "home-kit": ["#862528", "#e5e5e5"],
-        "away-kit": ["#2c5b25", "#e5e5e5"]
+        "home-kit": ["hsl(358, 57%, 34%)", "hsl(0, 0%, 90%)"],
+        "away-kit": ["hsl(112, 42%, 25%)", "hsl(0, 0%, 90%)"]
     },
     strategy: "3-5-2",
     lineup: [
@@ -1386,8 +1386,8 @@ window.gameTeams = [
     name: "Morocco",
     region: "africa",
     jersey: {
-        "home-kit": ["#d71920", "#ededed"],
-        "away-kit": ["#ffffff", "#335f2a"]
+        "home-kit": ["hsl(358, 79%, 47%)", "hsl(0, 0%, 93%)"],
+        "away-kit": ["hsl(0, 0%, 100%)", "hsl(110, 39%, 27%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1416,8 +1416,8 @@ window.gameTeams = [
     name: "Ghana",
     region: "africa",
     jersey: {
-        "home-kit": ["#ebebeb", "#1e1e1e"],
-        "away-kit": ["#968f40", "#1e1e1e"]
+        "home-kit": ["hsl(0, 0%, 92%)", "hsl(0, 0%, 12%)"],
+        "away-kit": ["hsl(55, 40%, 42%)", "hsl(0, 0%, 12%)"]
     },
     strategy: "4-4-2",
     lineup: [
@@ -1446,8 +1446,8 @@ window.gameTeams = [
         name: "River Plate",
         region: "club",
         jersey: {
-            "home-kit": ["#ededed", "#8a272f"],
-            "away-kit": ["#1f1f1f", "#ededed"]
+            "home-kit": ["hsl(0, 0%, 93%)", "hsl(355, 56%, 35%)"],
+            "away-kit": ["hsl(0, 0%, 12%)", "hsl(0, 0%, 93%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1476,8 +1476,8 @@ window.gameTeams = [
         name: "Boca Jrs",
         region: "club",
         jersey: {
-            "home-kit": ["#102451", "#f0f0f0"],
-            "away-kit": ["#f0f0f0", "#102451"]
+            "home-kit": ["hsl(222, 67%, 19%)", "hsl(0, 0%, 94%)"],
+            "away-kit": ["hsl(0, 0%, 94%)", "hsl(222, 67%, 19%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1506,8 +1506,8 @@ window.gameTeams = [
         name: "Man United",
         region: "club",
         jersey: {
-            "home-kit": ["#710a0d", "#f0f0f0"],
-            "away-kit": ["#f0f0f0", "#1c1c1c"]
+            "home-kit": ["hsl(358, 84%, 24%)", "hsl(0, 0%, 94%)"],
+            "away-kit": ["hsl(0, 0%, 94%)", "hsl(0, 0%, 11%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1536,8 +1536,8 @@ window.gameTeams = [
         name: "Arsenal",
         region: "club",
         jersey: {
-            "home-kit": ["#e51c30", "#f0f0f0"],
-            "away-kit": ["#221e39", "#f0f0f0"]
+            "home-kit": ["hsl(354, 79%, 50%)", "hsl(0, 0%, 94%)"],
+            "away-kit": ["hsl(249, 31%, 17%)", "hsl(0, 0%, 94%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1566,8 +1566,8 @@ window.gameTeams = [
         name: "Chelsea",
         region: "club",
         jersey: {
-            "home-kit": ["#415a7e", "#f4f4f4"],
-            "away-kit": ["#f4f4f4", "#415a7e"]
+            "home-kit": ["hsl(215, 32%, 37%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(215, 32%, 37%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1596,8 +1596,8 @@ window.gameTeams = [
         name: "Liverpool",
         region: "club",
         jersey: {
-            "home-kit": ["#811a2b", "#f4f4f4"],
-            "away-kit": ["#f4f4f4", "#31522b"]
+            "home-kit": ["hsl(350, 66%, 30%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(111, 31%, 25%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1626,8 +1626,8 @@ window.gameTeams = [
         name: "Barcelona",
         region: "club",
         jersey: {
-            "home-kit": ["#142448", "#f4f4f4"],
-            "away-kit": ["#c9aa20", "#142448"]
+            "home-kit": ["hsl(222, 57%, 18%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(49, 73%, 46%)", "hsl(222, 57%, 18%)"]
         },
         strategy: "4-3-3",
         lineup: [
@@ -1656,8 +1656,8 @@ window.gameTeams = [
         name: "Real Madrid",
         region: "club",
         jersey: {
-            "home-kit": ["#ececec", "#181818"],
-            "away-kit": ["#141b3e", "#ececec"]
+            "home-kit": ["hsl(0, 0%, 93%)", "hsl(0, 0%, 9%)"],
+            "away-kit": ["hsl(230, 51%, 16%)", "hsl(0, 0%, 93%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1686,8 +1686,8 @@ window.gameTeams = [
         name: "Monaco",
         region: "club",
         jersey: {
-            "home-kit": ["#7d1f2c", "#ececec"],
-            "away-kit": ["#282253", "#cfaf12"]
+            "home-kit": ["hsl(352, 60%, 31%)", "hsl(0, 0%, 93%)"],
+            "away-kit": ["hsl(247, 42%, 23%)", "hsl(50, 84%, 44%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1716,8 +1716,8 @@ window.gameTeams = [
         name: "Inter Milan",
         region: "club",
         jersey: {
-            "home-kit": ["#1d1558", "#f8f8f8"],
-            "away-kit": ["#f8f8f8", "#181818"]
+            "home-kit": ["hsl(247, 61%, 21%)", "hsl(0, 0%, 97%)"],
+            "away-kit": ["hsl(0, 0%, 97%)", "hsl(0, 0%, 9%)"]
         },
         strategy: "4-5-1",
         lineup: [
@@ -1746,8 +1746,8 @@ window.gameTeams = [
         name: "Juventus",
         region: "club",
         jersey: {
-            "home-kit": ["#1c1c1c", "#f3f3f3"],
-            "away-kit": ["#686433", "#1c1c1c"]
+            "home-kit": ["hsl(0, 0%, 11%)", "hsl(0, 0%, 95%)"],
+            "away-kit": ["hsl(55, 34%, 30%)", "hsl(0, 0%, 11%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1776,8 +1776,8 @@ window.gameTeams = [
         name: "AC Milan",
         region: "club",
         jersey: {
-            "home-kit": ["#151515", "#f1f1f1"],
-            "away-kit": ["#f1f1f1", "#501a1c"]
+            "home-kit": ["hsl(0, 0%, 8%)", "hsl(0, 0%, 95%)"],
+            "away-kit": ["hsl(0, 0%, 95%)", "hsl(358, 51%, 21%)"]
         },
         strategy: "4-3-1-2",
         lineup: [
@@ -1806,8 +1806,8 @@ window.gameTeams = [
         name: "Lazio",
         region: "club",
         jersey: {
-            "home-kit": ["#5b6b80", "#131313"],
-            "away-kit": ["#9e9424", "#131313"]
+            "home-kit": ["hsl(214, 17%, 43%)", "hsl(0, 0%, 7%)"],
+            "away-kit": ["hsl(55, 63%, 38%)", "hsl(0, 0%, 7%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1836,8 +1836,8 @@ window.gameTeams = [
         name: "AS Roma",
         region: "club",
         jersey: {
-            "home-kit": ["#5b2f35", "#fafafa"],
-            "away-kit": ["#192044", "#d9ab61"]
+            "home-kit": ["hsl(352, 32%, 27%)", "hsl(0, 0%, 98%)"],
+            "away-kit": ["hsl(230, 46%, 18%)", "hsl(37, 61%, 62%)"]
         },
         strategy: "3-5-2",
         lineup: [
@@ -1866,8 +1866,8 @@ window.gameTeams = [
         name: "Bayern Munich",
         region: "club",
         jersey: {
-            "home-kit": ["#6f2022", "#f4f4f4"],
-            "away-kit": ["#f4f4f4", "#141a41"]
+            "home-kit": ["hsl(358, 55%, 28%)", "hsl(0, 0%, 96%)"],
+            "away-kit": ["hsl(0, 0%, 96%)", "hsl(232, 53%, 17%)"]
         },
         strategy: "4-4-2",
         lineup: [
@@ -1896,8 +1896,8 @@ window.gameTeams = [
         name: "Sega",
         region: "especial",
         jersey: {
-            "home-kit": ["#2b2b2b", "#b7b7b7"],
-            "away-kit": ["#e8e8e8", "#134370"]
+            "home-kit": ["hsl(0, 0%, 17%)", "hsl(0, 0%, 72%)"],
+            "away-kit": ["hsl(0, 0%, 91%)", "hsl(209, 71%, 26%)"]
         },
         strategy: "4-3-3",
         lineup: [

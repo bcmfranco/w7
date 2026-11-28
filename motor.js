@@ -5,7 +5,10 @@ if (!Array.isArray(teams) || teams.length < 2 || teams.some(function(team) {
         !team.jersey || ["home-kit", "away-kit"].some(function(kitName) {
             return !Array.isArray(team.jersey[kitName]) || team.jersey[kitName].length !== 2 ||
                 !team.jersey[kitName].every(function(color) {
-                    return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color);
+                    // colores de camiseta en hsl ("hsl(209, 40%, 74%)") o en hex ("#a1bdd7")
+                    return typeof color === "string" &&
+                        (/^hsl\(\s*\d{1,3}(\.\d+)?\s*,\s*\d{1,3}(\.\d+)?%\s*,\s*\d{1,3}(\.\d+)?%\s*\)$/i.test(color) ||
+                            /^#[0-9a-f]{6}$/i.test(color));
                 });
         }) ||
         team.lineup.some(function(player) {
@@ -16,7 +19,7 @@ if (!Array.isArray(teams) || teams.length < 2 || teams.some(function(team) {
         return team.id === otherTeam.id;
     });
 })) {
-    throw new Error("The teams file must define at least two valid teams, with unique ids, a lineup and home/away kits in hex colors.");
+    throw new Error("The teams file must define at least two valid teams, with unique ids, a lineup and home/away kits in hsl or hex colors.");
 }
 var tournamentTeams = teams.slice();
 
@@ -1403,8 +1406,11 @@ function startCupMatch(match) {
     }
     teams = [homeTeam, awayTeam];
     selectedTeamIds = [playerTeam.id, opponentTeam.id];
-    selectedKitTypes[homeTeam.id] = "home-kit";
-    selectedKitTypes[awayTeam.id] = "away-kit";
+    var cupKits = suggestKits(homeTeam, awayTeam);
+    selectedKitTypes[homeTeam.id] = cupKits.home;
+    selectedKitTypes[awayTeam.id] = cupKits.away;
+    kitSuggestionPairing = homeTeam.id + "|" + awayTeam.id;
+    kitSuggestionChanged = cupKits.changed;
     matchController.setType("p1-com");
     matchController.setAllowTie(
         !isEliminationCupSelected()
@@ -2727,12 +2733,132 @@ function renderPreMatchWizard() {
 }
 
 // camisetas por defecto: el local con la titular y el visitante con la alternativa
-function ensureDefaultKits() {
-    selectedTeamIds.forEach(function(teamId, sideIndex) {
-        if (teamId && !selectedKitTypes[teamId]) {
-            selectedKitTypes[teamId] = sideIndex === 0 ? "home-kit" : "away-kit";
+// ---- camisetas sugeridas: el visitante cambia a la alternativa si choca con el local ----
+// Se compara el color principal de cada camiseta en HSL:
+// - tono (H): la familia del color (rojo, azul...), en grados de un círculo de 0 a 360;
+// - saturación (S): qué tan intenso es; por debajo de ~15% el color es casi gris y el tono no importa;
+// - luminosidad (L): qué tan claro u oscuro es; muy claro (blanco) o muy oscuro (negro) tampoco tiene tono.
+var KIT_CLASH = {
+    neutralSaturation: 15,   // S menor: color neutro (blanco, gris, negro)
+    neutralLightness: [12, 90], // L fuera de este rango: casi negro o casi blanco
+    hue: 30,                 // diferencia de tono (grados) para considerar la misma familia
+    saturation: 40,          // diferencia de saturación tolerada
+    lightness: 22            // diferencia de luminosidad tolerada
+};
+
+function parseHslColor(color) {
+    var match = /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/i.exec(String(color || ""));
+    if (match) {
+        return { h: Number(match[1]), s: Number(match[2]), l: Number(match[3]) };
+    }
+    // por si algún equipo trae el color en hex
+    var hex = /^#([0-9a-f]{6})$/i.exec(String(color || ""));
+    if (!hex) {
+        return null;
+    }
+    var r = parseInt(hex[1].slice(0, 2), 16) / 255;
+    var g = parseInt(hex[1].slice(2, 4), 16) / 255;
+    var b = parseInt(hex[1].slice(4, 6), 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var l = (max + min) / 2, h = 0, s = 0;
+    if (max !== min) {
+        var d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        h *= 60;
+    }
+    return { h: h, s: s * 100, l: l * 100 };
+}
+
+function isNeutralColor(color) {
+    return color.s < KIT_CLASH.neutralSaturation ||
+        color.l < KIT_CLASH.neutralLightness[0] || color.l > KIT_CLASH.neutralLightness[1];
+}
+
+// true si dos colores se confunden en la cancha
+function colorsClash(first, second) {
+    var a = parseHslColor(first), b = parseHslColor(second);
+    if (!a || !b) {
+        return false;
+    }
+    var lightnessGap = Math.abs(a.l - b.l);
+    var aNeutral = isNeutralColor(a), bNeutral = isNeutralColor(b);
+    // dos neutros (blanco con blanco, negro con gris oscuro): solo importa qué tan claros son
+    if (aNeutral && bNeutral) {
+        return lightnessGap < KIT_CLASH.lightness;
+    }
+    // un neutro y un color: chocan solo si el color es apagado y tienen la misma luminosidad
+    if (aNeutral || bNeutral) {
+        var colored = aNeutral ? b : a;
+        return colored.s < KIT_CLASH.saturation && lightnessGap < KIT_CLASH.lightness / 2;
+    }
+    // dos colores: misma familia de tono e intensidad y claridad parecidas
+    var hueGap = Math.abs(a.h - b.h);
+    hueGap = Math.min(hueGap, 360 - hueGap);
+    return hueGap < KIT_CLASH.hue &&
+        Math.abs(a.s - b.s) < KIT_CLASH.saturation &&
+        lightnessGap < KIT_CLASH.lightness;
+}
+
+// qué tan parecidas son dos camisetas (más alto = más distintas), para elegir la menos parecida
+function kitDistance(first, second) {
+    var a = parseHslColor(first), b = parseHslColor(second);
+    if (!a || !b) {
+        return 0;
+    }
+    var hueGap = Math.abs(a.h - b.h);
+    hueGap = Math.min(hueGap, 360 - hueGap);
+    var hueWeight = isNeutralColor(a) || isNeutralColor(b) ? 0 : 1;
+    return hueGap / 180 * 100 * hueWeight + Math.abs(a.s - b.s) * 0.5 + Math.abs(a.l - b.l);
+}
+
+// camisetas sugeridas para un partido: el local con la titular; el visitante con la titular
+// salvo que choque, y entonces con la alternativa (o la menos parecida si chocan las dos).
+// Si aun así chocan, el local pasa a su alternativa.
+function suggestKits(homeSide, awaySide) {
+    var homeColor = homeSide.jersey["home-kit"][0];
+    var awayHome = awaySide.jersey["home-kit"][0];
+    var awayAlternative = awaySide.jersey["away-kit"][0];
+    var awayKit = "home-kit";
+    if (colorsClash(homeColor, awayHome)) {
+        awayKit = !colorsClash(homeColor, awayAlternative) ||
+            kitDistance(homeColor, awayAlternative) > kitDistance(homeColor, awayHome)
+            ? "away-kit"
+            : "home-kit";
+    }
+    // último recurso: si el visitante choca con las dos camisetas, cambia el local (si así se resuelve)
+    var homeKit = "home-kit";
+    if (colorsClash(homeColor, awaySide.jersey[awayKit][0])) {
+        var homeAlternative = homeSide.jersey["away-kit"][0];
+        if (!colorsClash(homeAlternative, awayHome)) {
+            homeKit = "away-kit";
+            awayKit = "home-kit";
         }
-    });
+    }
+    return { home: homeKit, away: awayKit, changed: homeKit === "away-kit" || awayKit === "away-kit" };
+}
+
+// se recalcula cuando cambia el enfrentamiento; lo que el humano elija en "Kits" se respeta
+var kitSuggestionPairing = null;
+var kitSuggestionChanged = false;
+
+function ensureDefaultKits() {
+    var homeId = cupCurrentMatch ? cupCurrentMatch.homeTeamId : selectedTeamIds[0];
+    var awayId = cupCurrentMatch ? cupCurrentMatch.awayTeamId : selectedTeamIds[1];
+    var homeSide = findWizardTeam(homeId) || tournamentTeams.find(function(team) { return team.id === homeId; });
+    var awaySide = findWizardTeam(awayId) || tournamentTeams.find(function(team) { return team.id === awayId; });
+    if (!homeSide || !awaySide) {
+        return;
+    }
+    var pairing = homeId + "|" + awayId;
+    if (pairing === kitSuggestionPairing && selectedKitTypes[homeId] && selectedKitTypes[awayId]) {
+        return;
+    }
+    var suggestion = suggestKits(homeSide, awaySide);
+    selectedKitTypes[homeId] = suggestion.home;
+    selectedKitTypes[awayId] = suggestion.away;
+    kitSuggestionPairing = pairing;
+    kitSuggestionChanged = suggestion.changed;
 }
 
 function findWizardTeam(teamId) {
@@ -2782,6 +2908,12 @@ function renderPreMatchHub(list) {
     var kitSummary = sideTeams.map(function(team) {
         return team && selectedKitTypes[team.id] === "away-kit" ? "Away" : "Home";
     }).join(" · ");
+    // si el juego cambió una camiseta para que no se confundan, se avisa en el resumen
+    if (kitSuggestionChanged && sideTeams.some(function(team) {
+        return team && selectedKitTypes[team.id] === "away-kit";
+    })) {
+        kitSummary += " · changed to avoid a clash";
+    }
     var cards = [
         { id: "lineups", title: "Lineups & formation", summary: formationSummary },
         { id: "kits", title: "Kits", summary: kitSummary }
