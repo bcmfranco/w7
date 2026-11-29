@@ -370,24 +370,24 @@ window.gameTeams = [
         },
         strategy: "3-4-3",
         lineup: [
-            { key: "leewoonjae", name: "Lee Woon jae", position: "Q", energy: 6 },
-            { key: "hongmyungbo", name: "Hong Myung bo", position: "D", energy: 7 },
-            { key: "kimtaeyoung", name: "Kim Tae young", position: "D", energy: 6 },
-            { key: "choibyung", name: "Choi Jin cheul", position: "D", energy: 5 },
-            { key: "songchongug", name: "Song Chong gug", position: "M", energy: 5 },
-            { key: "yoosangchul", name: "Yoo Sang chul", position: "M", energy: 6 },
-            { key: "parkjisung", name: "Park Ji sung", position: "M", energy: 9 },
-            { key: "leeul", name: "Lee Eul yong", position: "M", energy: 5 },
-            { key: "seolki", name: "Seol Ki hyeon", position: "A", energy: 6 },
-            { key: "ahn", name: "Ahn Jung hwan", position: "A", energy: 8 },
-            { key: "hwangsun", name: "Hwang Sun hong", position: "A", energy: 6 }
+            { key: "leewoonjae", name: "Woon Jae", position: "Q", energy: 6 },
+            { key: "hongmyungbo", name: "Myung Bo", position: "D", energy: 7 },
+            { key: "kimtaeyoung", name: "Tae Young", position: "D", energy: 6 },
+            { key: "choibyung", name: "Jin Cheul", position: "D", energy: 5 },
+            { key: "songchongug", name: "Chong Gug", position: "M", energy: 5 },
+            { key: "yoosangchul", name: "Sang Chul", position: "M", energy: 6 },
+            { key: "parkjisung", name: "Ji Sung", position: "M", energy: 9 },
+            { key: "leeul", name: "Eul Yong", position: "M", energy: 5 },
+            { key: "seolki", name: "Ki Hyeon", position: "A", energy: 6 },
+            { key: "ahn", name: "Jung Hwan", position: "A", energy: 8 },
+            { key: "hwangsun", name: "Sun Hong", position: "A", energy: 6 }
         ],
         substitutes: [
-            { key: "kimbyung", name: "Kim Byung ji", position: "Q", energy: 5 },
-            { key: "choiyong", name: "Choi Yong soo", position: "A", energy: 6 },
-            { key: "leecheon", name: "Lee Chun soo", position: "A", energy: 6 },
-            { key: "kimnam", name: "Kim Nam il", position: "M", energy: 4 },
-            { key: "cha", name: "Cha Du ri", position: "A", energy: 5 }
+            { key: "kimbyung", name: "Byung Ji", position: "Q", energy: 5 },
+            { key: "choiyong", name: "Yong Soo", position: "A", energy: 6 },
+            { key: "leecheon", name: "Chun Soo", position: "A", energy: 6 },
+            { key: "kimnam", name: "Nam Il", position: "M", energy: 4 },
+            { key: "cha", name: "Du Ri", position: "A", energy: 5 }
         ]
     },
     {
@@ -1863,7 +1863,7 @@ window.gameTeams = [
     },
     {
         id: "bayern",
-        name: "Bayern Munich",
+        name: "B Munich",
         region: "club",
         jersey: {
             "home-kit": ["hsl(358, 55%, 28%)", "hsl(0, 0%, 96%)"],

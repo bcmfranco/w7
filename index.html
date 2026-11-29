@@ -1180,9 +1180,13 @@
             letter-spacing: -0.04em;
         }
 
-        .wizard-step-description {
-            margin: -10px 0 22px;
-            color: var(--muted);
+        /* aviso de error dentro del asistente (por ejemplo, faltan equipos para completar una copa) */
+        .wizard-step-warning {
+            margin: 12px 0 0;
+            padding: 10px 14px;
+            border-left: 4px solid var(--accent);
+            background: var(--raised);
+            color: var(--ink);
         }
 
         .wizard-match-type-list {
@@ -1203,6 +1207,7 @@
 
         .wizard-kit-list {
             display: grid;
+            grid-template-columns: repeat(2, 1fr);
             gap: 12px;
         }
 
@@ -2955,7 +2960,6 @@
             outline-color: var(--accent);
         }
 
-        :root[data-theme="dark"] .wizard-formation-selector,
         :root[data-theme="dark"] .wizard-cup-tab {
             background: var(--raised);
             color: var(--ink);
@@ -3403,6 +3407,111 @@
                 animation: none;
             }
 
+        }
+
+        /* ---- tanda de penales: sin recuadro ni fondos, colores sutiles ---- */
+        /* gol en el verde del juego, errado en gris; quien patea, marcado con una línea fina */
+        #shootout-board {
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .shootout-row {
+            border-left: 2px solid transparent;
+            border-radius: 0;
+        }
+
+        .shootout-row.is-shooting {
+            border-left-color: var(--accent);
+            background: transparent;
+        }
+
+        .shootout-row.is-shooting .shootout-team {
+            color: var(--ink);
+        }
+
+        .shootout-team {
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .shootout-dot {
+            border: 1px solid var(--line);
+            background: transparent;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .shootout-dot.goal {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: #111111;
+        }
+
+        .shootout-dot.miss {
+            border-color: var(--muted);
+            background: transparent;
+            color: var(--muted);
+        }
+
+        .shootout-dot.is-next {
+            border-color: var(--accent);
+        }
+
+        .shootout-score {
+            font-weight: 300;
+        }
+
+        .shootout-message,
+        .shootout-message.is-goal,
+        .shootout-message.is-miss,
+        .shootout-message.is-final {
+            border-radius: 0;
+            background: transparent;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .shootout-message.is-goal,
+        .shootout-message.is-final {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        /* ---- pantallas previas al partido: sin subtítulo ni botón de modo en el encabezado ---- */
+        /* el modo día / noche se cambia desde el botón de la pantalla de inicio */
+        #pre-match-subtitle,
+        #pre-match #theme-toggle {
+            display: none;
+        }
+
+        /* ---- alineaciones antes del partido: la formación, un selector simple ---- */
+        /* sin título, sin la franja de colores ni el texto repetido: más lugar para los jugadores */
+        .wizard-lineup-team .wizard-lineup-formation,
+        .wizard-formation-selector h4,
+        .wizard-formation-selector .wizard-midfield-track {
+            display: none;
+        }
+
+        .wizard-formation-selector {
+            margin: 0 0 8px;
+            padding: 0;
+            background: transparent;
+        }
+
+        .wizard-formation-control {
+            justify-content: flex-start;
+            gap: 4px;
+            margin: 0;
+        }
+
+        .wizard-formation-value {
+            min-width: 64px;
+            font-size: 1rem;
+            font-weight: 600;
         }
 
         /* ---- Save / Load y aviso de copa nueva ---- */
@@ -3901,7 +4010,7 @@
 
             .wizard-formation-selector {
                 margin: 0 0 8px;
-                padding: 6px 8px 8px;
+                padding: 0;
             }
 
             .wizard-formation-control {
@@ -4230,6 +4339,14 @@
         .die-button {
             background: var(--raised);
             color: var(--ink);
+        }
+
+        /* vestuario: jugador elegido para el cambio en verde */
+        .choice-btn.substitution-player.is-selected,
+        .choice-btn.substitution-player.is-selected:hover:not(:disabled) {
+            background: var(--accent);
+            color: #111111;
+            font-weight: 600;
         }
     </style>
 </head>

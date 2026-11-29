@@ -2455,6 +2455,9 @@ function renderControllerBoard(container) {
     container.appendChild(continueButton);
 }
 
+// último paso del wizard dibujado, para saber cuándo se entra a una pantalla
+var lastRenderedWizardStep = null;
+
 function renderPreMatchWizard() {
     wizardContent.innerHTML = "";
     // en "Elegí la competencia" el modo día / noche es uno de los botones: el del encabezado se oculta
@@ -2472,6 +2475,7 @@ function renderPreMatchWizard() {
         wizardProgress.classList.add("hidden");
         footer.classList.add("hidden");
         renderCupDashboard();
+        lastRenderedWizardStep = null;
         return;
     }
 
@@ -2519,30 +2523,7 @@ function renderPreMatchWizard() {
             : "Lineups & formation";
     wizardContent.appendChild(heading);
 
-    var description = document.createElement("p");
-    description.className = "wizard-step-description";
-    description.textContent = isSaveLoad
-        ? "Copy your save code to keep your cup, Vault and settings, or paste a code to load them."
-        : isVault
-        ? "Win a cup to reveal its card."
-        : isCupSelection
-        ? "Pick your team and confirm it to place it at random. You can fill the remaining slots with Random selection."
-        : isTournamentSelection
-            ? "Choose the cup you want to play."
-        : wizardStep === 0
-            ? "Choose how you want to play."
-        : wizardStep === 1
-            ? "Tap a cell to choose who controls each team: 1P plays the home team and 2P the away team."
-        : wizardStep === 2
-            ? "Pick the two teams that will play."
-            : isPreMatchHub
-                ? "Kick off now, or adjust lineups, kits and match options first."
-            : preMatchPanel === "kits"
-                ? "Pick the kit each team will wear in this match."
-            : preMatchPanel === "options"
-                ? "Rules for this match."
-                : "Pick a starter and a substitute, in any order, to swap them.";
-    wizardContent.appendChild(description);
+    // las pantallas previas al partido no llevan descripción debajo del título
 
     var list = document.createElement("div");
     list.className = isCupSelection || isTournamentSelection || wizardStep <= 1
@@ -2687,12 +2668,6 @@ function renderPreMatchWizard() {
         var selectedCupTeamCount = cupTeamSlots.filter(function(teamId) {
             return teamId !== null;
         }).length;
-        var cupSelectionStatus = document.createElement("p");
-        cupSelectionStatus.className = "wizard-step-description";
-        cupSelectionStatus.setAttribute("aria-live", "polite");
-        cupSelectionStatus.textContent = "Teams confirmed: " + selectedCupTeamCount +
-            " of " + cupTeamSlots.length + ".";
-        wizardContent.appendChild(cupSelectionStatus);
 
         var cupSlots = document.createElement("div");
         cupSlots.className = "wizard-cup-slots";
@@ -2836,7 +2811,8 @@ function renderPreMatchWizard() {
 
         if (availableTeamCount < emptySlotCount) {
             var insufficientTeams = document.createElement("p");
-            insufficientTeams.className = "wizard-step-description";
+            // aviso de error: se mantiene aunque las pantallas ya no tengan descripción
+            insufficientTeams.className = "wizard-step-warning";
             insufficientTeams.textContent = "There aren't enough teams to fill the " +
                 selectedCupCompetition.teamCount + " slots of " + selectedCupCompetition.name + ".";
             wizardContent.appendChild(insufficientTeams);
@@ -2922,6 +2898,18 @@ function renderPreMatchWizard() {
             }
         );
         wizardContent.appendChild(selection);
+        // mobile: al entrar a esta pantalla o al tocar un equipo, scroll suave hasta que el box
+        // (con Confirm) quede entero a la vista; "nearest" no mueve nada si ya se ve
+        var enteringTeamStep = lastRenderedWizardStep !== 2;
+        if ((enteringTeamStep || canConfirm) && window.matchMedia &&
+            window.matchMedia("(max-width: 820px)").matches) {
+            var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            setTimeout(function() {
+                if (slot.isConnected) {
+                    slot.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+                }
+            }, enteringTeamStep ? 250 : 0);
+        }
         wizardNextButton.textContent = "Continue";
         // al confirmar el segundo equipo se avanza solo: el botón solo aparece si se volvió a esta
         // pantalla con los dos equipos ya elegidos y no se está cambiando ninguno
@@ -3018,6 +3006,7 @@ function renderPreMatchWizard() {
                     ? "Fill the " + selectedCupCompetition.teamCount +
                         " slots of " + selectedCupCompetition.name + "."
                     : "Set the formation and lineups before kick-off.";
+    lastRenderedWizardStep = wizardStep;
 }
 
 // camisetas por defecto: el local con la titular y el visitante con la alternativa
@@ -3271,12 +3260,7 @@ function appendTieRule(list) {
 }
 
 function renderLineupStep(list) {
-        var lineupStatus = document.createElement("p");
-        lineupStatus.className = "wizard-lineup-status";
-        lineupStatus.setAttribute("aria-live", "polite");
-        lineupStatus.textContent = lineupSelectionMessage ||
-            "Choose a formation for each team and, if you want, swap starters for substitutes.";
-        wizardContent.appendChild(lineupStatus);
+        // sin texto de estado arriba (más lugar para los jugadores): el cambio se ve con el resaltado de las filas
 
         var selectedTeams = selectedTeamIds.map(function(teamId) {
             return teams.find(function(team) {
@@ -4806,24 +4790,40 @@ var ACTION_PAUSE_MS = 1000;
 function animateDie(button, finalValue) {
     var sequence = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
     var dieRole = button === defenderDieButton ? "defender" : "attacker";
+    var rollAction = activeAction;
+    // si quedaba otra animación en este dado, se corta antes de empezar
+    if (button.rollTimer) {
+        clearInterval(button.rollTimer);
+    }
     button.classList.add("rolling");
     button.disabled = true;
 
     return new Promise(function(resolve) {
         var step = 0;
-        button.rollTimer = setInterval(function() {
+        var timer = setInterval(function() {
+            // la jugada terminó o cambió mientras el dado giraba: se descarta esta tirada
+            if (activeAction !== rollAction) {
+                clearInterval(timer);
+                if (button.rollTimer === timer) {
+                    button.rollTimer = null;
+                    button.classList.remove("rolling");
+                }
+                return;
+            }
             step += 1;
             button.textContent = String(sequence[(step - 1) % sequence.length]);
             if (step >= 10) {
-                clearInterval(button.rollTimer);
+                clearInterval(timer);
                 button.rollTimer = null;
                 button.textContent = String(finalValue);
                 button.classList.remove("rolling");
-                button.disabled = false;
+                // el dado ya tirado queda deshabilitado: no se puede volver a tirar en esta jugada
+                button.disabled = true;
                 showRollOverPlayer(dieRole, finalValue);
                 resolve();
             }
         }, 80);
+        button.rollTimer = timer;
     });
 }
 
@@ -4970,6 +4970,9 @@ attackerDieButton.addEventListener("click", function() {
     }
 
     if (activeAction && activeAction.type === "goal_kick") {
+        if (activeAction.attackerDice !== null) {
+            return;
+        }
         var goalKickRoll = Math.floor(Math.random() * 6) + 1;
         activeAction.attackerDice = goalKickRoll;
         animateDie(attackerDieButton, goalKickRoll).then(function() {
@@ -5003,6 +5006,9 @@ attackerDieButton.addEventListener("click", function() {
     }
 
     if (activeAction && activeAction.type === "kickup") {
+        if (activeAction.attackerDice !== null) {
+            return;
+        }
         var kickupRoll = Math.floor(Math.random() * 6) + 1;
         activeAction.attackerDice = kickupRoll;
         animateDie(attackerDieButton, kickupRoll).then(function() {
@@ -5083,6 +5089,9 @@ defenderDieButton.addEventListener("click", function() {
     }
 
     if (activeAction && activeAction.type === "intercept") {
+        if (activeAction.defenderDice !== null) {
+            return;
+        }
         var defenderRoll = Math.floor(Math.random() * 6) + 1;
         activeAction.defenderDice = defenderRoll;
         animateDie(defenderDieButton, defenderRoll).then(function() {
@@ -7033,6 +7042,10 @@ function finishMatch() {
     resetDiceButtons();
     setChoiceListVisible(false);
     setDicePanelVisible(false);
+    var finishedVisualizer = document.getElementById("visualizer-content");
+    if (finishedVisualizer) {
+        finishedVisualizer.innerHTML = "";
+    }
     if (choiceList) {
         choiceList.innerHTML = "";
     }
@@ -7657,6 +7670,10 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
 
 
     visualizer.innerHTML = "";
+    // partido terminado: no se muestran las tarjetas de la jugada
+    if (matchController.isMatchFinished()) {
+        return;
+    }
     var layout = document.createElement("div");
     layout.className = "visualizer-layout";
 
@@ -9636,13 +9653,8 @@ function penalty_kick(attacker, attackerDice) {
     }
 
     var winner;
-    if (dice > 2) {
+    if (dice > 1) {
         winner = "Goal";
-        recieverPlayer = attacker;
-    } else if (dice === 2) {
-        winner = "Corner";
-        setAvailableSetPiece("corner_kick");
-        addMatchStat("corners", attacker);
         recieverPlayer = attacker;
     } else {
         winner = "Saved";
