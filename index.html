@@ -431,6 +431,9 @@
             --pitch: #555555;
             --raised: #e8e8e8;
             --raised-hover: #dcdcdc;
+            /* bloqueado (equipos, copas, Vault): gris más cerrado que los botones */
+            --locked: #c4c4c4;
+            --locked-ink: #9e9e9e;
             --accent: #b3d334;
         }
 
@@ -2181,6 +2184,8 @@
             --pitch: #9a9a9a;
             --raised: #262626;
             --raised-hover: #303030;
+            --locked: #3a3a3a;
+            --locked-ink: #5c5c5c;
         }
 
         :root[data-theme="dark"] body,
@@ -3548,8 +3553,8 @@
             gap: 12px;
             min-height: 72px;
             padding: 0 20px;
-            background: #000000;
-            color: #3a3a3a;
+            background: var(--locked);
+            color: var(--locked-ink);
         }
 
         .vault-card-name {
@@ -4415,6 +4420,36 @@
                 animation: none;
                 opacity: 0.6;
             }
+        }
+
+        /* copa final bloqueada: slot negro, como las tarjetas cerradas del Vault */
+        .wizard-choice.is-locked,
+        .wizard-choice.is-locked:disabled,
+        .wizard-choice.is-locked:hover {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--locked);
+            color: var(--locked-ink);
+            opacity: 1;
+            cursor: default;
+        }
+
+        .wizard-cup-locked {
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        /* equipo especial bloqueado: caja negra vacía */
+        .wizard-team-card.is-locked,
+        .wizard-team-card.is-locked:disabled,
+        .wizard-team-card.is-locked:hover {
+            background: var(--locked);
+            color: transparent;
+            opacity: 1;
+            cursor: default;
         }
     </style>
 </head>

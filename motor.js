@@ -338,6 +338,29 @@ function getCupCompetitions() {
     ].filter(Boolean);
 }
 
+// la Kirin Cup (clubes) es la copa final: va última en la lista y se destraba
+// recién cuando P1 ganó todas las demás copas
+function isFinalCup(cup) {
+    return Boolean(cup) && cup === tournamentConfig.competitions.konamiCup;
+}
+
+function isFinalCupUnlocked() {
+    return getCupCompetitions().every(function(cup) {
+        return isFinalCup(cup) || Boolean(vaultUnlockedCups[cup.id]);
+    });
+}
+
+// equipos especiales (region "especial"): ocultos hasta que P1 gane todas las copas, Kirin incluida
+function areSpecialTeamsUnlocked() {
+    return getCupCompetitions().every(function(cup) {
+        return Boolean(vaultUnlockedCups[cup.id]);
+    });
+}
+
+function isLockedSpecialTeam(team) {
+    return Boolean(team) && team.region === "especial" && !areSpecialTeamsUnlocked();
+}
+
 function getSelectedCup() {
     return getCupCompetitions().find(function(cup) {
         return cup.id === selectedCompetitionId;
@@ -1801,6 +1824,15 @@ function renderWizardTeamGrid(list, isSelected, isDisabled, onSelect, pool) {
         var card = document.createElement("button");
         card.type = "button";
         card.className = "wizard-team-card wizard-choice";
+        // especial bloqueado: caja negra, sin nombre y sin poder elegirlo
+        if (isLockedSpecialTeam(team)) {
+            card.classList.add("is-locked");
+            card.disabled = true;
+            card.setAttribute("aria-label", "Locked team");
+            card.title = "Win every cup to unlock it";
+            list.appendChild(card);
+            return;
+        }
         card.textContent = team.name;
         card.setAttribute("aria-pressed", isSelected(team) ? "true" : "false");
         card.disabled = isDisabled(team);
@@ -2614,11 +2646,27 @@ function renderPreMatchWizard() {
             });
             list.appendChild(continueButton);
         }
-        getCupCompetitions().forEach(function(cup) {
+        // orden de la lista: la copa final al fondo (el orden del Vault y del guardado no cambia)
+        var listedCups = getCupCompetitions().filter(function(cup) {
+            return !isFinalCup(cup);
+        }).concat(getCupCompetitions().filter(isFinalCup));
+        listedCups.forEach(function(cup) {
             var cupButton = document.createElement("button");
             cupButton.type = "button";
             cupButton.className = "wizard-choice wizard-match-type";
             cupButton.textContent = cup.name;
+            if (isFinalCup(cup) && !isFinalCupUnlocked()) {
+                cupButton.classList.add("is-locked");
+                cupButton.disabled = true;
+                cupButton.title = "Win every other cup to unlock it";
+                cupButton.setAttribute("aria-label", cup.name + ": locked, win every other cup to unlock it");
+                var lockedLabel = document.createElement("span");
+                lockedLabel.className = "wizard-cup-locked";
+                lockedLabel.textContent = "Locked";
+                cupButton.appendChild(lockedLabel);
+                list.appendChild(cupButton);
+                return;
+            }
             cupButton.addEventListener("click", function() {
                 // ya hay una copa guardada: avisar que la nueva la va a reemplazar
                 if (savedCupName && pendingNewCupId !== cup.id) {

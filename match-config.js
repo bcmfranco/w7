@@ -43,15 +43,19 @@ window.tournamentConfig = Object.freeze({
         }),
         konamiCup: Object.freeze({
             id: "konami-cup",
-            name: "Konami Cup",
+            name: "Kirin Cup",
             format: tournamentFormats.roundRobin,
-            teamCount: 8
+            teamCount: 8,
+            // solo clubes
+            regions: Object.freeze(["club"])
         }),
         kirinCup: Object.freeze({
             id: "kirin-cup",
-            name: "Kirin Cup",
+            name: "Konami Cup",
             format: tournamentFormats.elimination,
-            teamCount: 8
+            teamCount: 8,
+            // solo selecciones nacionales (ni clubes ni especiales)
+            regions: Object.freeze(["europa1", "europa2", "america1", "america2", "asia", "africa"])
         }),
         // copas continentales: eliminación directa, solo con selecciones de las regiones indicadas
         europeCup: Object.freeze({
