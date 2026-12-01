@@ -3861,8 +3861,8 @@ function resetDiceButtons() {
         clearTimeout(pendingActionTimeout);
         pendingActionTimeout = null;
     }
-    attackerDieButton.textContent = "🎲";
-    defenderDieButton.textContent = "🎲";
+    attackerDieButton.textContent = "";
+    defenderDieButton.textContent = "";
     attackerDieButton.disabled = true;
     defenderDieButton.disabled = true;
     attackerDieButton.classList.remove("rolling");
@@ -4788,13 +4788,14 @@ function showRollOverPlayer(role, dice) {
 var ACTION_PAUSE_MS = 1000;
 
 function animateDie(button, finalValue) {
-    var sequence = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
     var dieRole = button === defenderDieButton ? "defender" : "attacker";
     var rollAction = activeAction;
     // si quedaba otra animación en este dado, se corta antes de empezar
     if (button.rollTimer) {
         clearInterval(button.rollTimer);
     }
+    // el dado se sacude vacío un segundo y recién al final aparece el número
+    button.textContent = "";
     button.classList.add("rolling");
     button.disabled = true;
 
@@ -4811,7 +4812,6 @@ function animateDie(button, finalValue) {
                 return;
             }
             step += 1;
-            button.textContent = String(sequence[(step - 1) % sequence.length]);
             if (step >= 10) {
                 clearInterval(timer);
                 button.rollTimer = null;
@@ -4822,7 +4822,7 @@ function animateDie(button, finalValue) {
                 showRollOverPlayer(dieRole, finalValue);
                 resolve();
             }
-        }, 80);
+        }, 100);
         button.rollTimer = timer;
     });
 }
@@ -5068,7 +5068,7 @@ attackerDieButton.addEventListener("click", function() {
             { name: "Attacker die", value: attackerRoll }
         ]);
         defenderDieButton.disabled = false;
-        defenderDieButton.textContent = "🎲";
+        defenderDieButton.textContent = "";
     });
 });
 
@@ -5641,8 +5641,8 @@ function resolvePassDefense(attacker, defender, decision) {
         defenderDieButton.disabled = false;
         attackerDieButton.dataset.action = "intercept";
         defenderDieButton.dataset.action = "intercept";
-        attackerDieButton.textContent = "🎲";
-        defenderDieButton.textContent = "🎲";
+        attackerDieButton.textContent = "";
+        defenderDieButton.textContent = "";
         setDicePanelVisible(true);
         renderVisualizer([
             { name: "Action", value: "intercept" },
@@ -5670,8 +5670,8 @@ function resolvePassDefense(attacker, defender, decision) {
     defenderDieButton.dataset.action = "dribble";
     attackerDieButton.disabled = false;
     defenderDieButton.disabled = false;
-    attackerDieButton.textContent = "🎲";
-    defenderDieButton.textContent = "🎲";
+    attackerDieButton.textContent = "";
+    defenderDieButton.textContent = "";
     setDicePanelVisible(true);
     renderVisualizer([
         { name: "Action", value: "dribble" },
@@ -5983,8 +5983,8 @@ function options(player) {
                     defenderDieButton.dataset.action = option.id;
                     attackerDieButton.disabled = false;
                     defenderDieButton.disabled = option.id !== "corner_kick";
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
 
                     var setPieceEntries = [
                         { name: "Action", value: option.id },
@@ -6034,8 +6034,8 @@ function options(player) {
                     defenderDieButton.dataset.action = option.id;
                     attackerDieButton.disabled = false;
                     defenderDieButton.disabled = true;
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
                     renderVisualizer([
                         { name: "Action", value: option.id },
                         { name: "Attacker", value: playerKey(kickupAttacker) },
@@ -6074,8 +6074,8 @@ function options(player) {
                     defenderDieButton.dataset.action = "cabezazo";
                     attackerDieButton.disabled = false;
                     defenderDieButton.disabled = false;
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
                     renderVisualizer([
                         { name: "Action", value: "cabezazo" },
                         { name: "Attacker", value: playerKey(aerialAttacker) },
@@ -6119,8 +6119,8 @@ function options(player) {
                     defenderDieButton.dataset.action = "dribble";
                     attackerDieButton.disabled = false;
                     defenderDieButton.disabled = false;
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
                     renderVisualizer([
                         { name: "Action", value: option.id },
                         { name: "Attacker", value: playerKey(attacker) },
@@ -6178,8 +6178,8 @@ function options(player) {
                     defenderDieButton.dataset.action = "dribble_gk";
                     attackerDieButton.disabled = false;
                     defenderDieButton.disabled = false;
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
                     renderVisualizer([
                         { name: "Action", value: "dribble_gk" },
                         { name: "Attacker", value: playerKey(gkAttacker) },
@@ -6238,8 +6238,8 @@ function options(player) {
                     defenderDieButton.dataset.action = "shot";
                     attackerDieButton.disabled = false;
                     defenderDieButton.disabled = false;
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
                     renderVisualizer([
                         { name: "Action", value: "shot" },
                         { name: "Attacker", value: playerKey(shotAttacker) },
@@ -6276,8 +6276,8 @@ function options(player) {
                     defenderDieButton.disabled = false;
                     attackerDieButton.dataset.action = "intercept";
                     defenderDieButton.dataset.action = "intercept";
-                    attackerDieButton.textContent = "🎲";
-                    defenderDieButton.textContent = "🎲";
+                    attackerDieButton.textContent = "";
+                    defenderDieButton.textContent = "";
                     renderVisualizer([
                         { name: "Action", value: "intercept" },
                         { name: "Attacker", value: playerKey(interceptAttacker) },
@@ -7247,8 +7247,8 @@ function startNextShootoutKick() {
     defenderDieButton.dataset.action = "shootout_penalty";
     attackerDieButton.disabled = false;
     defenderDieButton.disabled = true;
-    attackerDieButton.textContent = "🎲";
-    defenderDieButton.textContent = "🎲";
+    attackerDieButton.textContent = "";
+    defenderDieButton.textContent = "";
     setDicePanelVisible(true);
 
     var attemptsLabel = shootoutState.suddenDeath
