@@ -3472,6 +3472,19 @@ function kickOff() {
     updateScoreboard();
     document.getElementById("app").classList.remove("hidden");
     document.getElementById("pre-match").classList.add("hidden");
+    setMatchFinishedMenu(false);
+}
+
+// partido terminado: ya no hay vestuarios, así que Pause pasa a ser Stats
+function setMatchFinishedMenu(isFinished) {
+    document.body.classList.toggle("match-finished", isFinished);
+    var menuButton = document.getElementById("mobile-menu-button");
+    if (menuButton) {
+        menuButton.textContent = isFinished ? "Stats" : "Pause";
+        menuButton.setAttribute("aria-label", isFinished
+            ? "Stats: match stats and log"
+            : "Pause: options, match log and locker rooms");
+    }
 }
 
 function getDefaultAttacker(team) {
@@ -7100,6 +7113,7 @@ function finishMatch() {
     if (cupCurrentMatch) {
         cupReturnButton.classList.remove("hidden");
     }
+    setMatchFinishedMenu(true);
 }
 
 function advanceMatchClock(minutes) {
@@ -8547,7 +8561,7 @@ function renderChronicle() {
     list.appendChild(status);
 
     var statsSection = document.createElement("section");
-    statsSection.className = "substitution-group";
+    statsSection.className = "substitution-group stats-group";
     statsSection.style.gridColumn = "1 / -1";
     var statsHeading = document.createElement("h3");
     statsHeading.textContent = "Stats";
@@ -8713,7 +8727,8 @@ function copyMatchSheet(statusElement) {
 
 if (chronicleButton) {
     chronicleButton.addEventListener("click", function() {
-        if (activeAction) {
+        // con el partido terminado las stats se abren siempre
+        if (activeAction && !matchController.isMatchFinished()) {
             return;
         }
         resetDiceButtons();

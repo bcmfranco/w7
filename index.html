@@ -4451,9 +4451,88 @@
             opacity: 1;
             cursor: default;
         }
+
+        /* ---- branding: pantalla 0 y footer ---- */
+        #title-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background: var(--surface);
+            color: var(--ink);
+        }
+
+        #title-screen.hidden {
+            display: none;
+        }
+
+        .title-screen-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: clamp(24px, 5vh, 48px);
+            width: 100%;
+            max-width: 760px;
+        }
+
+        #title-screen-name {
+            margin: 0;
+            font-size: clamp(3rem, 11vw, 7rem);
+            font-weight: 300;
+            line-height: 0.95;
+            letter-spacing: -0.06em;
+        }
+
+        .title-screen-accent {
+            color: var(--accent);
+        }
+
+        #title-start {
+            min-width: 200px;
+        }
+
+        #brand-footer {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            height: 2.4em;
+            padding: 0 16px calc(env(safe-area-inset-bottom, 0px));
+            color: var(--muted);
+            font-size: 0.7rem;
+            line-height: 1.2;
+            letter-spacing: 0.08em;
+            text-transform: lowercase;
+            pointer-events: none;
+        }
+
+        /* stats: el Back va abajo a la izquierda, como el Back del wizard en mobile */
+        body:has(#choice-list .stats-group):not(.menu-open) #overlay-close {
+            position: fixed;
+            z-index: 60;
+            top: auto;
+            right: auto;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+            left: 16px;
+            display: block;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
+    <!-- pantalla 0: nombre del juego y Start -->
+    <section id="title-screen" aria-labelledby="title-screen-name">
+        <div class="title-screen-inner">
+            <h1 id="title-screen-name">Paper <span class="title-screen-accent">Soccer</span></h1>
+            <button type="button" id="title-start" class="wizard-nav-button primary">Start</button>
+        </div>
+    </section>
+    <footer id="brand-footer" aria-hidden="true">paper soccer</footer>
     <section id="pre-match" aria-labelledby="pre-match-title">
         <header class="pre-match-header">
             <span class="pre-match-eyebrow">Before the match</span>
@@ -4716,6 +4795,12 @@
 
             menuButton.addEventListener("click", function(event) {
                 event.stopPropagation();
+                // partido terminado: el botón abre directamente las stats
+                if (document.body.classList.contains("match-finished")) {
+                    setMenuOpen(false);
+                    document.getElementById("chronicle-button").click();
+                    return;
+                }
                 setMenuOpen(!document.body.classList.contains("menu-open"));
             });
             // elegir un acceso directo cierra el menú; tocar afuera también
@@ -4733,7 +4818,29 @@
                     setMenuOpen(false);
                     return;
                 }
+                // partido terminado: volver de stats solo cierra la lista (no hay jugadas)
+                if (document.body.classList.contains("match-finished")) {
+                    var finishedList = document.getElementById("choice-list");
+                    finishedList.innerHTML = "";
+                    if (typeof setChoiceListVisible === "function") {
+                        setChoiceListVisible(false);
+                    }
+                    return;
+                }
                 document.getElementById("options-reset-button").click();
+            });
+        })();
+
+        // pantalla 0: Start la cierra y deja ver el armado del partido
+        (function() {
+            var titleScreen = document.getElementById("title-screen");
+            var startButton = document.getElementById("title-start");
+            if (!titleScreen || !startButton) {
+                return;
+            }
+            startButton.focus();
+            startButton.addEventListener("click", function() {
+                titleScreen.classList.add("hidden");
             });
         })();
     </script>
