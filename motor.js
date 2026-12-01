@@ -8091,15 +8091,10 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
     var displayedActionLabel = displayedActionId === "shootout_penalty"
         ? "Penalty shootout"
         : displayedActionId && optionCatalog[displayedActionId] ? optionCatalog[displayedActionId].label : "";
-    actionName.textContent = (matchController.getComputerStatus()
-        ? matchController.getComputerStatus() +
-            (displayedActionLabel
-                ? " · " + displayedActionLabel
-                : " · ")
-        : turnLabel) +
-        (matchController.getComputerStatus()
-            ? ""
-            : actionLabel);
+    // simple: mientras COM piensa, "Thinking..."; después, solo el nombre de la acción elegida
+    actionName.textContent = matchController.getComputerStatus()
+        ? (displayedActionLabel || "Thinking...")
+        : actionLabel;
     actionRow.appendChild(actionName);
 
     if (visualizerResultText) {
@@ -8115,7 +8110,8 @@ function renderActionVisualizer(actionId, selectedAttacker, selectedDefender, en
     var stakesText = getActionStakes(activeAction);
     if (stakesText) {
         var stakes = document.createElement("div");
-        stakes.className = "visualizer-stakes";
+        // oculto por ahora: los valores ya se ven en la cancha
+        stakes.className = "visualizer-stakes hidden";
         stakes.textContent = stakesText;
         layout.appendChild(stakes);
     }
