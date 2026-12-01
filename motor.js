@@ -1588,6 +1588,11 @@ function renderCupNextMatch(panel) {
 
 function renderCupDashboard() {
     checkVaultUnlock();
+    // P1 acaba de ganar la copa: pantalla de campeón una sola vez
+    if (!cupChampionScreenShown && cupPlayerTeamId && getCupChampionId() === cupPlayerTeamId) {
+        cupChampionScreenShown = true;
+        setTimeout(showCupChampionScreen, 0);
+    }
     wizardContent.innerHTML = "";
     var competitionName = getSelectedCup().name;
     var dashboard = document.createElement("section");
@@ -1846,7 +1851,96 @@ function showCupTitleScreen() {
     start.focus();
 }
 
+// ---- pantalla de campeón: misma base que la pantalla 0, con el equipo en grande y el plantel en prosa ----
+var cupChampionScreenShown = false;
+
+function appendCupTitleArt(screen, cup, animated) {
+    var art = CUP_TITLE_ART[cup.id];
+    if (!art) {
+        return;
+    }
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var artGrid = document.createElement("div");
+    artGrid.className = "cup-title-art" + (art.columns <= 4 ? " is-simple" : "");
+    artGrid.setAttribute("aria-hidden", "true");
+    artGrid.style.gridTemplateColumns = "repeat(" + art.columns + ", 1fr)";
+    var lit = 0;
+    art.rows.forEach(function(row) {
+        row.split("").forEach(function(cell) {
+            var square = document.createElement("i");
+            if (cell === "2") {
+                square.className = "is-accent";
+            } else if (cell === "1") {
+                square.className = "is-gray";
+            }
+            // campeón: los cuadrados se van encendiendo uno por uno
+            if (animated && !reduceMotion && cell !== ".") {
+                square.classList.add("is-lighting");
+                square.style.animationDelay = (200 + lit * 14) + "ms";
+                lit += 1;
+            }
+            artGrid.appendChild(square);
+        });
+    });
+    screen.appendChild(artGrid);
+}
+
+function showCupChampionScreen() {
+    var cup = getSelectedCup();
+    var team = cupPlayerTeamId ? teams.find(function(candidate) {
+        return candidate.id === cupPlayerTeamId;
+    }) : null;
+    if (!cup || !team) {
+        return;
+    }
+    var previous = document.getElementById("cup-title-screen");
+    if (previous) {
+        previous.remove();
+    }
+
+    var screen = document.createElement("section");
+    screen.id = "cup-title-screen";
+    screen.className = "is-champion";
+    screen.setAttribute("aria-labelledby", "cup-title-name");
+
+    var text = document.createElement("div");
+    text.className = "cup-title-text";
+    var eyebrow = document.createElement("span");
+    eyebrow.className = "cup-title-eyebrow cup-champion-eyebrow";
+    eyebrow.textContent = "Champion · " + cup.name;
+    var name = document.createElement("h1");
+    name.id = "cup-title-name";
+    name.className = "cup-champion-name";
+    name.textContent = team.name;
+    // plantel completo en prosa, sin posiciones
+    var squad = getSelectedSquad(team);
+    var players = squad.starters.concat(squad.substitutes).map(function(player) {
+        return player && player.name;
+    }).filter(Boolean);
+    var squadText = document.createElement("p");
+    squadText.className = "cup-champion-squad";
+    squadText.textContent = players.join(", ") + ".";
+    var back = document.createElement("button");
+    back.type = "button";
+    back.className = "wizard-nav-button primary cup-title-start";
+    back.textContent = "Return as a hero";
+    back.addEventListener("click", function() {
+        screen.remove();
+        returnHomeFromCup();
+    });
+    text.appendChild(eyebrow);
+    text.appendChild(name);
+    text.appendChild(squadText);
+    text.appendChild(back);
+    screen.appendChild(text);
+    appendCupTitleArt(screen, cup, true);
+
+    document.body.appendChild(screen);
+    back.focus();
+}
+
 function showCupDashboard() {
+    cupChampionScreenShown = false;
     if (!getSelectedCup()) {
         return;
     }

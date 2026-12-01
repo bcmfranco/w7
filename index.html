@@ -434,6 +434,8 @@
             /* bloqueado (equipos, copas, Vault): gris más cerrado que los botones */
             --locked: #c4c4c4;
             --locked-ink: #9e9e9e;
+            /* plantel del campeón: gris tenue de fondo */
+            --whisper: #b4b4b4;
             --accent: #b3d334;
         }
 
@@ -2186,6 +2188,7 @@
             --raised-hover: #303030;
             --locked: #3a3a3a;
             --locked-ink: #5c5c5c;
+            --whisper: #4a4a4a;
         }
 
         :root[data-theme="dark"] body,
@@ -4609,6 +4612,38 @@
             .cup-title-art.is-simple {
                 width: min(50%, 200px);
             }
+        }
+
+        /* ---- pantalla de campeón ---- */
+        #cup-title-screen.is-champion {
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        }
+
+        .cup-champion-eyebrow {
+            color: var(--accent);
+        }
+
+        .cup-champion-name {
+            font-size: clamp(3.4rem, 10vw, 7.5rem);
+            overflow-wrap: anywhere;
+        }
+
+        .cup-champion-squad {
+            max-width: 34em;
+            margin: 0;
+            color: var(--whisper);
+            font-size: clamp(0.85rem, 1.4vw, 1rem);
+            font-weight: 300;
+            line-height: 1.7;
+        }
+
+        .cup-title-art i.is-lighting {
+            opacity: 0;
+            animation: cup-square-light 300ms ease-out forwards;
+        }
+
+        @keyframes cup-square-light {
+            to { opacity: 1; }
         }
     </style>
 </head>
