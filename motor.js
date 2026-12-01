@@ -1756,6 +1756,96 @@ function returnToCupDashboard() {
     renderPreMatchWizard();
 }
 
+// ---- pantalla 0 de cada copa: nombre grande y un dibujo de cuadrados (verde = acento) ----
+// "2" verde, "1" gris, "." vacío. Las claves son los ids internos (konami-cup se muestra como Kirin Cup)
+var CUP_TITLE_ART = {
+    "konami-cup": { columns: 4, rows: ["2..1", ".2..", "1.2.", "...2"] },
+    "kirin-cup": { columns: 3, rows: ["111", "121", "111"] },
+    "europe-cup": { columns: 12, rows: ["......2.....", ".....22..2..", "..2..222222.", ".22.2222222.", "..222222222.",
+        "..22222222..", ".2222222....", "..22.22.22..", "..2...2..2..", "......2....."] },
+    "america-cup": { columns: 12, rows: ["..222222....", ".2222222222.", "222222222...", ".222222.....", "..22222.....",
+        "...222......", "....22......", ".....22.....", "......2222..", "......22222.", "......2222..",
+        ".......222..", "........22..", "........2..."] },
+    "africa-cup": { columns: 11, rows: ["..22222....", ".2222222...", "222222222..", "2222222222.", ".222222222.",
+        "....22222..", "....2222...", "....22222..", "....2222.2.", ".....222...", "......2...."] },
+    "asia-cup": { columns: 12, rows: ["..2222222222", ".22222222222", "222222222222", "22222222222.", ".2222222222.",
+        "..222.2222..", "...2..22.2..", "......2...2.", "..........22", ".......2..2."] }
+};
+
+function getCupTitleEyebrow(cup) {
+    var clubsOnly = Array.isArray(cup.regions) && cup.regions.length === 1 && cup.regions[0] === "club";
+    var format = cup.format === tournamentConfig.formats.elimination ? "knockout" : "round robin";
+    return (clubsOnly ? "Clubs" : "Nations") + " · " + format + " · " + cup.teamCount + " teams";
+}
+
+// al confirmar los equipos aparece la pantalla 0 de la copa; Start entra al panel de la copa
+function showCupTitleScreen() {
+    var cup = getSelectedCup();
+    if (!cup) {
+        return;
+    }
+    var previous = document.getElementById("cup-title-screen");
+    if (previous) {
+        previous.remove();
+    }
+
+    var screen = document.createElement("section");
+    screen.id = "cup-title-screen";
+    screen.setAttribute("aria-labelledby", "cup-title-name");
+
+    var text = document.createElement("div");
+    text.className = "cup-title-text";
+    var eyebrow = document.createElement("span");
+    eyebrow.className = "cup-title-eyebrow";
+    eyebrow.textContent = getCupTitleEyebrow(cup);
+    var name = document.createElement("h1");
+    name.id = "cup-title-name";
+    // la última palabra (Cup) va en verde
+    var words = cup.name.split(" ");
+    var lastWord = words.pop();
+    name.appendChild(document.createTextNode(words.join(" ")));
+    name.appendChild(document.createElement("br"));
+    var accent = document.createElement("span");
+    accent.className = "cup-title-accent";
+    accent.textContent = lastWord;
+    name.appendChild(accent);
+    var start = document.createElement("button");
+    start.type = "button";
+    start.className = "wizard-nav-button primary cup-title-start";
+    start.textContent = "Start";
+    start.addEventListener("click", function() {
+        screen.remove();
+        showCupDashboard();
+    });
+    text.appendChild(eyebrow);
+    text.appendChild(name);
+    text.appendChild(start);
+    screen.appendChild(text);
+
+    var art = CUP_TITLE_ART[cup.id];
+    if (art) {
+        var artGrid = document.createElement("div");
+        artGrid.className = "cup-title-art" + (art.columns <= 4 ? " is-simple" : "");
+        artGrid.setAttribute("aria-hidden", "true");
+        artGrid.style.gridTemplateColumns = "repeat(" + art.columns + ", 1fr)";
+        art.rows.forEach(function(row) {
+            row.split("").forEach(function(cell) {
+                var square = document.createElement("i");
+                if (cell === "2") {
+                    square.className = "is-accent";
+                } else if (cell === "1") {
+                    square.className = "is-gray";
+                }
+                artGrid.appendChild(square);
+            });
+        });
+        screen.appendChild(artGrid);
+    }
+
+    document.body.appendChild(screen);
+    start.focus();
+}
+
 function showCupDashboard() {
     if (!getSelectedCup()) {
         return;
@@ -2853,7 +2943,7 @@ function renderPreMatchWizard() {
             cupTeamSlots.some(function(teamId) {
                 return teamId === null;
             });
-        startCupButton.addEventListener("click", showCupDashboard);
+        startCupButton.addEventListener("click", showCupTitleScreen);
         cupActions.appendChild(startCupButton);
         wizardContent.appendChild(cupActions);
 
