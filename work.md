@@ -1,4 +1,3 @@
-después se puede poner una pestaña para setear el equipo y dejarlo así para toda la copa    
-cuando la recibe el 5 después de un centro, no se debería poder tirar centro ni meter pelotazo
-hacer una liga argentina
-separar pelotazo en saque de meta y pelotazo
+revisar que los cambios se puedan hacer solamente en momentos clave
+poneler algún indicador visual a las jugadas, así como los pases son flechas y las disputas son las celdas vibrando
+introducir un segundo cambio si la máquina recibe un gol en el segundo tiempo, con el mismo criterio de que trate de mejorar el equipo

@@ -4645,6 +4645,123 @@
         @keyframes cup-square-light {
             to { opacity: 1; }
         }
+
+        /* botones de acciones (shot, pass, etc.): verde plano, Metro */
+        .choice-btn.is-action {
+            border: 0;
+            border-radius: 0;
+            background: var(--accent);
+            color: var(--btn-on-accent);
+            font-weight: 600;
+        }
+
+        .choice-btn.is-action:hover:not(:disabled) {
+            background: color-mix(in srgb, var(--accent) 85%, #000000);
+        }
+
+        .choice-btn.is-action:disabled {
+            background: var(--raised);
+            color: var(--muted);
+            opacity: 1;
+        }
+
+        /* ---- entretiempo: resumen con stats y vestuarios ---- */
+        .halftime-summary {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: 100%;
+        }
+
+        .halftime-eyebrow {
+            color: var(--pitch);
+            font-size: 0.78rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .halftime-score {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: baseline;
+            gap: 12px;
+            font-size: 1.15rem;
+            font-weight: 300;
+        }
+
+        .halftime-score span:last-child {
+            text-align: right;
+        }
+
+        .halftime-score strong {
+            font-size: 2rem;
+            font-weight: 300;
+            letter-spacing: -0.04em;
+        }
+
+        /* el marcador ya está arriba */
+        .halftime-stats .stats-score {
+            display: none;
+        }
+
+        .halftime-lockers {
+            display: flex;
+            gap: 8px;
+        }
+
+        .halftime-lockers .halftime-locker {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        .choice-btn.halftime-locker {
+            overflow: hidden;
+            border-left: 4px solid var(--line);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .choice-btn.halftime-start {
+            min-height: var(--btn-height-choice, 48px);
+        }
+
+        /* desktop: el resumen ocupa todo el panel derecho */
+        body:has(#choice-list .halftime-summary) #visualizer,
+        body:has(#choice-list .halftime-summary) #mobile-menu-button {
+            display: none;
+        }
+
+        body:has(#choice-list .halftime-summary) #button-panel {
+            flex: 1 1 auto;
+        }
+
+        body:has(#choice-list .halftime-summary) #choice-list {
+            max-height: none;
+            overflow: auto;
+        }
+
+        /* mobile: tapa la cancha */
+        @media (max-width: 820px) {
+            body:has(#choice-list .halftime-summary) #choice-list {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px);
+                background: var(--surface);
+            }
+
+            .halftime-summary {
+                gap: 22px;
+            }
+
+            .halftime-summary .halftime-start {
+                margin-top: 8px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -4939,6 +5056,14 @@
             closeButton.addEventListener("click", function() {
                 if (document.body.classList.contains("menu-open")) {
                     setMenuOpen(false);
+                    return;
+                }
+                // jugada en curso: volver de stats deja todo como estaba (lista oculta, dados a la vista)
+                if (typeof activeAction !== "undefined" && activeAction &&
+                    !document.body.classList.contains("match-finished")) {
+                    document.getElementById("choice-list").innerHTML = "";
+                    setChoiceListVisible(false);
+                    setDicePanelVisible(true);
                     return;
                 }
                 // partido terminado: volver de stats solo cierra la lista (no hay jugadas)

@@ -362,7 +362,7 @@ window.gameTeams = [
     },
     {
         id: "coreadelsur",
-        name: "South Korea",
+        name: "S Korea",
         region: "asia",
         jersey: {
             "home-kit": ["hsl(351, 74%, 42%)", "hsl(0, 0%, 96%)"],
@@ -672,7 +672,7 @@ window.gameTeams = [
         lineup: [
             { key: "songoo", name: "Songo'o", position: "Q", energy: 7 },
             { key: "kalla", name: "Kalla", position: "D", energy: 7 },
-            { key: "song", name: "Rigobert Song", position: "D", energy: 9 },
+            { key: "song", name: "Song", position: "D", energy: 9 },
             { key: "njitap", name: "Geremi", position: "D", energy: 6 },
             { key: "wome", name: "Wome", position: "M", energy: 9 },
             { key: "foe", name: "Foe", position: "M", energy: 7 },
@@ -692,7 +692,7 @@ window.gameTeams = [
     },
     {
         id: "sudafrica",
-        name: "South Africa",
+        name: "S Africa",
         region: "africa",
         jersey: {
             "home-kit": ["hsl(0, 0%, 96%)", "hsl(148, 47%, 14%)"],
@@ -842,7 +842,7 @@ window.gameTeams = [
     },
     {
         id: "arabiasaudita",
-        name: "Saudi Arabia",
+        name: "S Arabia",
         region: "asia",
         jersey: {
             "home-kit": ["hsl(147, 71%, 30%)", "hsl(0, 0%, 96%)"],
@@ -1010,7 +1010,7 @@ window.gameTeams = [
         { key: "sierra", name: "Sierra", position: "M", energy: 7 },
         { key: "tello", name: "Tello", position: "M", energy: 7 },
         { key: "gonzalez", name: "Gonzalez S", position: "M", energy: 8 },
-        { key: "salas", name: "Salas", position: "A", energy: 8 },
+        { key: "salas", name: "Salas", position: "A", energy: 9 },
         { key: "zamorano", name: "Zamorano", position: "A", energy: 9 }
     ],
     substitutes: [
@@ -1113,7 +1113,7 @@ window.gameTeams = [
 },
 {
     id: "newzealand",
-    name: "New Zealand",
+    name: "N Zealand",
     region: "asia",
     jersey: {
         "home-kit": ["hsl(0, 0%, 90%)", "hsl(0, 0%, 13%)"],
@@ -1317,7 +1317,7 @@ window.gameTeams = [
         { key: "delgadoc", name: "Delgado C", position: "Q", energy: 6 },
         { key: "marengo", name: "Marengo", position: "D", energy: 5 },
         { key: "bazalar", name: "Bazalar", position: "M", energy: 6 },
-        { key: "farfan", name: "Farfan", position: "A", energy: 7 },
+        { key: "farfan", name: "Farfan", position: "A", energy: 8 },
         { key: "cominges", name: "Cominges", position: "A", energy: 6 }
     ]
 },
@@ -1443,7 +1443,7 @@ window.gameTeams = [
 },
     {
         id: "river",
-        name: "River Plate",
+        name: "River P",
         region: "club",
         jersey: {
             "home-kit": ["hsl(0, 0%, 93%)", "hsl(355, 56%, 35%)"],
@@ -1473,7 +1473,7 @@ window.gameTeams = [
     },
     {
         id: "boca",
-        name: "Boca Jrs",
+        name: "Boca J",
         region: "club",
         jersey: {
             "home-kit": ["hsl(222, 67%, 19%)", "hsl(0, 0%, 94%)"],
@@ -1653,7 +1653,7 @@ window.gameTeams = [
     },
     {
         id: "realmadrid",
-        name: "Real Madrid",
+        name: "R Madrid",
         region: "club",
         jersey: {
             "home-kit": ["hsl(0, 0%, 93%)", "hsl(0, 0%, 9%)"],
@@ -1713,7 +1713,7 @@ window.gameTeams = [
     },
     {
         id: "inter",
-        name: "Inter Milan",
+        name: "Inter M",
         region: "club",
         jersey: {
             "home-kit": ["hsl(247, 61%, 21%)", "hsl(0, 0%, 97%)"],
@@ -1768,7 +1768,7 @@ window.gameTeams = [
             { key: "iuliano", name: "Iuliano", position: "D", energy: 6 },
             { key: "tudor", name: "Tudor", position: "D", energy: 8 },
             { key: "maresca", name: "Maresca", position: "M", energy: 6 },
-            { key: "salas", name: "Salas", position: "A", energy: 8 },
+            { key: "salas", name: "Salas", position: "A", energy: 9 },
         ]
     },
     {

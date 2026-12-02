@@ -3845,8 +3845,17 @@ function setDicePanelVisible(visible) {
     }
 }
 
+// vestuarios: solo con la pelota parada antes de un saque del medio (tras un gol, al arrancar o en
+// el entretiempo), para que nadie acomode jugadores justo donde va a caer la pelota
+function isLockerWindowOpen() {
+    return !activeAction && !matchController.isMatchFinished() &&
+        Boolean(kickoffReceiver || matchStartPending || halftimePending);
+}
+
 function updateActionControls() {
     var isActionInProgress = Boolean(activeAction);
+    var lockersOpen = isLockerWindowOpen();
+    var lockerClosedTitle = "Locker rooms open after a goal, before the kick-off, or at half time";
     if (choiceList) {
         choiceList.querySelectorAll("button[data-option-id]").forEach(function(button) {
             button.disabled = isActionInProgress;
@@ -3856,15 +3865,21 @@ function updateActionControls() {
         optionsResetButton.disabled = isActionInProgress;
     }
     if (lockerHomeButton) {
-        lockerHomeButton.disabled = isActionInProgress ||
+        lockerHomeButton.disabled = !lockersOpen ||
             matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1]);
+        if (!matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1])) {
+            lockerHomeButton.title = lockersOpen ? "" : lockerClosedTitle;
+        }
     }
     if (lockerAwayButton) {
-        lockerAwayButton.disabled = isActionInProgress ||
+        lockerAwayButton.disabled = !lockersOpen ||
             matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1]);
+        if (!matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1])) {
+            lockerAwayButton.title = lockersOpen ? "" : lockerClosedTitle;
+        }
     }
     if (chronicleButton) {
-        chronicleButton.disabled = isActionInProgress;
+        chronicleButton.disabled = false;
     }
 }
 
@@ -5983,7 +5998,7 @@ function beginPassDefense(passReceiver) {
     ].forEach(function(decision) {
         var button = document.createElement("button");
         button.type = "button";
-        button.className = "choice-btn";
+        button.className = "choice-btn is-action";
         button.textContent = decision.label;
         button.addEventListener("click", function() {
             matchController.setComputerStatus("");
@@ -6025,6 +6040,7 @@ function options(player) {
         updateActionControls();
         return Promise.resolve(null);
     }
+    updateActionControls();
 
     if (visualizerSnackbarVisible) {
         setChoiceListVisible(false);
@@ -6054,10 +6070,15 @@ function options(player) {
         if (matchStartPending || halftimePending) {
             var startMatchButton = document.createElement("button");
             startMatchButton.type = "button";
-            startMatchButton.className = "choice-btn";
+            startMatchButton.className = "choice-btn is-action";
             startMatchButton.textContent = getPendingPeriodLabel();
             startMatchButton.addEventListener("click", matchStartPending ? beginMatch : beginSecondHalf);
-            list.appendChild(startMatchButton);
+            // fin del primer tiempo: resumen con stats y vestuarios, que es cuando más se cambia
+            if (!matchStartPending && gameTime === 45 && !shootoutState) {
+                list.appendChild(renderHalftimeSummary(startMatchButton));
+            } else {
+                list.appendChild(startMatchButton);
+            }
             if (matchController.getType() === "com-com") {
                 // computadora contra computadora: el partido sigue solo, sin botones para avanzar
                 setTimeout(function() {
@@ -6075,7 +6096,7 @@ function options(player) {
         availableOptions.forEach(function(option) {
             var button = document.createElement("button");
             button.type = "button";
-            button.className = "choice-btn";
+            button.className = "choice-btn is-action";
             var optionPlayer = currentSelection.attacker || player;
             var shotDistanceBias = option.id === "shot" ? getShotDistanceBias(optionPlayer) : 0;
             button.textContent = shotDistanceBias
@@ -7222,7 +7243,7 @@ if (optionsResetButton) {
 
 if (lockerHomeButton) {
     lockerHomeButton.addEventListener("click", function() {
-        if (activeAction || matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1])) {
+        if (!isLockerWindowOpen() || matchController.isComputerTeam(homeTeam.id, selectedTeamIds[1])) {
             return;
         }
         resetDiceButtons();
@@ -7234,7 +7255,7 @@ if (lockerHomeButton) {
 
 if (lockerAwayButton) {
     lockerAwayButton.addEventListener("click", function() {
-        if (activeAction || matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1])) {
+        if (!isLockerWindowOpen() || matchController.isComputerTeam(awayTeam.id, selectedTeamIds[1])) {
             return;
         }
         resetDiceButtons();
@@ -8664,6 +8685,63 @@ function getInjured(player) {
 }
 
 // tabla de estadísticas al estilo de los joysticks: local | etiqueta | visitante
+// resumen del entretiempo: marcador, stats, vestuarios de los equipos humanos y arrancar el segundo tiempo
+function renderHalftimeSummary(startButton) {
+    var summary = document.createElement("section");
+    summary.className = "halftime-summary";
+    summary.setAttribute("aria-label", "Half time");
+
+    var eyebrow = document.createElement("span");
+    eyebrow.className = "halftime-eyebrow";
+    eyebrow.textContent = "Half time · 45'";
+    summary.appendChild(eyebrow);
+
+    var score = document.createElement("div");
+    score.className = "halftime-score";
+    var homeName = document.createElement("span");
+    homeName.textContent = homeTeam.name;
+    var goals = document.createElement("strong");
+    goals.textContent = (teamGoals[homeTeam.id] || 0) + " - " + (teamGoals[awayTeam.id] || 0);
+    var awayName = document.createElement("span");
+    awayName.textContent = awayTeam.name;
+    score.appendChild(homeName);
+    score.appendChild(goals);
+    score.appendChild(awayName);
+    summary.appendChild(score);
+
+    var stats = renderMatchStatsBoard();
+    stats.classList.add("halftime-stats");
+    summary.appendChild(stats);
+
+    var lockers = document.createElement("div");
+    lockers.className = "halftime-lockers";
+    [
+        { team: homeTeam, button: lockerHomeButton, controller: selectedTeamIds[1] },
+        { team: awayTeam, button: lockerAwayButton, controller: selectedTeamIds[1] }
+    ].forEach(function(entry) {
+        // la computadora hace sus cambios sola: su vestuario no aparece
+        if (!entry.button || matchController.isComputerTeam(entry.team.id, entry.controller)) {
+            return;
+        }
+        var locker = document.createElement("button");
+        locker.type = "button";
+        locker.className = "choice-btn halftime-locker";
+        locker.textContent = "Locker · " + entry.team.name;
+        locker.style.borderLeftColor = getSelectedKit(entry.team)[0];
+        locker.addEventListener("click", function() {
+            entry.button.click();
+        });
+        lockers.appendChild(locker);
+    });
+    if (lockers.childNodes.length) {
+        summary.appendChild(lockers);
+    }
+
+    startButton.classList.add("halftime-start");
+    summary.appendChild(startButton);
+    return summary;
+}
+
 function renderMatchStatsBoard() {
     var board = document.createElement("div");
     board.className = "stats-board";
@@ -8907,11 +8985,10 @@ function copyMatchSheet(statusElement) {
 
 if (chronicleButton) {
     chronicleButton.addEventListener("click", function() {
-        // con el partido terminado las stats se abren siempre
-        if (activeAction && !matchController.isMatchFinished()) {
-            return;
+        // Stats se puede abrir siempre; con una jugada en curso los dados quedan como estaban
+        if (!activeAction) {
+            resetDiceButtons();
         }
-        resetDiceButtons();
         matchSubstitutionTeam = null;
         pendingMatchSubstitution = null;
         renderChronicle();
