@@ -1695,9 +1695,11 @@ function startCupMatch(match) {
         teamGoals[team.id] = 0;
     });
     gameTime = 0;
+    pendingClockMinutes = 0;
     matchStartPending = true;
     halftimePending = false;
     secondHalfStarted = false;
+    computerGoalSubstitutionDone = {};
     extraTimeStarted = false;
     extraTimeSecondHalfStarted = false;
     shootoutState = null;
@@ -3252,8 +3254,17 @@ var KIT_CLASH = {
     neutralLightness: [12, 90], // L fuera de este rango: casi negro o casi blanco
     hue: 30,                 // diferencia de tono (grados) para considerar la misma familia
     saturation: 40,          // diferencia de saturación tolerada
-    lightness: 22            // diferencia de luminosidad tolerada
+    lightness: 22,           // diferencia de luminosidad tolerada
+    // tonos oscuros: la saturación engaña (bordó apagado vs rojo oscuro intenso se ven iguales),
+    // así que con tono muy cercano también se compara la intensidad real del color (croma)
+    closeHue: 15,
+    chroma: 25
 };
+
+// intensidad visible del color: la saturación pesa menos cuanto más oscuro o más claro es
+function getColorChroma(color) {
+    return color.s * (1 - Math.abs(2 * color.l / 100 - 1));
+}
 
 function parseHslColor(color) {
     var match = /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/i.exec(String(color || ""));
@@ -3304,8 +3315,10 @@ function colorsClash(first, second) {
     // dos colores: misma familia de tono e intensidad y claridad parecidas
     var hueGap = Math.abs(a.h - b.h);
     hueGap = Math.min(hueGap, 360 - hueGap);
+    var similarIntensity = Math.abs(a.s - b.s) < KIT_CLASH.saturation ||
+        (hueGap < KIT_CLASH.closeHue && Math.abs(getColorChroma(a) - getColorChroma(b)) < KIT_CLASH.chroma);
     return hueGap < KIT_CLASH.hue &&
-        Math.abs(a.s - b.s) < KIT_CLASH.saturation &&
+        similarIntensity &&
         lightnessGap < KIT_CLASH.lightness;
 }
 
@@ -3932,7 +3945,7 @@ function clearFieldMarks() {
 }
 
 // flecha entre dos celdas, con el color del equipo que juega la pelota
-function drawFieldArrow(fromPlayer, toPlayer, kind) {
+function drawFieldArrow(fromPlayer, toPlayer, kind, curve) {
     var fromSlot = getPlayerSlot(fromPlayer);
     var toSlot = getPlayerSlot(toPlayer);
     if (!fromSlot || !toSlot || fromSlot === toSlot) {
@@ -3963,8 +3976,21 @@ function drawFieldArrow(fromPlayer, toPlayer, kind) {
         // entre columnas: línea recta, terminando un poco antes del centro de la celda de destino
         var length = Math.hypot(x2 - x1, y2 - y1) || 1;
         var cut = Math.min(14, length / 3);
-        pathData = "M" + x1 + "," + y1 + " L" + (x2 - (x2 - x1) / length * cut) + "," +
-            (y2 - (y2 - y1) / length * cut);
+        var endX = x2 - (x2 - x1) / length * cut;
+        var endY = y2 - (y2 - y1) / length * cut;
+        if (curve) {
+            // curva: el control se corre en perpendicular (pelota por el aire, gambeta al arquero)
+            var controlX = (x1 + x2) / 2 + (y2 - y1) / length * curve;
+            var controlY = (y1 + y2) / 2 - (x2 - x1) / length * curve;
+            // siempre hacia arriba de la cancha, para que se lea como pelota alta
+            if (controlY > (y1 + y2) / 2) {
+                controlX = (x1 + x2) / 2 - (y2 - y1) / length * curve;
+                controlY = (y1 + y2) / 2 + (x2 - x1) / length * curve;
+            }
+            pathData = "M" + x1 + "," + y1 + " Q" + controlX + "," + controlY + " " + endX + "," + endY;
+        } else {
+            pathData = "M" + x1 + "," + y1 + " L" + endX + "," + endY;
+        }
     }
     // pases y tiros en el verde de los botones: siempre se ven sobre la cancha
     var color = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#b3d334";
@@ -3993,16 +4019,193 @@ function drawFieldArrow(fromPlayer, toPlayer, kind) {
     line.setAttribute("marker-end", "url(#" + markerId + ")");
     overlay.appendChild(line);
     line.style.setProperty("--arrow-length", String(Math.ceil(line.getTotalLength())));
+    return line;
+}
+
+// ---- gestos de cada jugada: trazos finos en verde sobre la capa de la cancha ----
+var SVG_NS = "http://www.w3.org/2000/svg";
+
+function getAccentColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#b3d334";
+}
+
+// centro y tamaño de la celda de un jugador, en coordenadas de la cancha
+function getSlotPoint(player) {
+    var slot = getPlayerSlot(player);
+    if (!slot || !field) {
+        return null;
+    }
+    var box = field.getBoundingClientRect();
+    var rect = slot.getBoundingClientRect();
+    return {
+        x: rect.left + rect.width / 2 - box.left,
+        y: rect.top + rect.height / 2 - box.top,
+        w: rect.width,
+        h: rect.height
+    };
+}
+
+function addGestureShape(tag, attributes, className) {
+    var overlay = getFieldOverlay();
+    var shape = document.createElementNS(SVG_NS, tag);
+    Object.keys(attributes).forEach(function(name) {
+        shape.setAttribute(name, attributes[name]);
+    });
+    shape.setAttribute("class", "field-gesture " + className);
+    if (tag !== "g") {
+        shape.setAttribute("stroke", getAccentColor());
+    }
+    overlay.appendChild(shape);
+    return shape;
+}
+
+// dirección (unitaria) desde un jugador hacia el arco rival
+function getAttackDirection(player) {
+    var team = player ? getTeamForPlayer(player) : null;
+    var rival = team ? getOpposingTeam(team) : null;
+    var from = getSlotPoint(player);
+    var to = rival ? getSlotPoint(rival.lineup[0]) : null;
+    if (!from || !to) {
+        return null;
+    }
+    var length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+}
+
+// Advance: un chevron chico delante del jugador, hacia el arco rival
+function markAdvanceGesture(player) {
+    var point = getSlotPoint(player);
+    var direction = getAttackDirection(player);
+    if (!point || !direction) {
+        return;
+    }
+    var offset = Math.max(point.w, point.h) * 0.55;
+    var angle = Math.atan2(direction.y, direction.x) * 180 / Math.PI;
+    var group = addGestureShape("g", {
+        transform: "translate(" + (point.x + direction.x * offset) + "," + (point.y + direction.y * offset) +
+            ") rotate(" + angle + ")"
+    }, "gesture-advance-group");
+    var chevron = document.createElementNS(SVG_NS, "path");
+    chevron.setAttribute("d", "M-3,-6 L4,0 L-3,6");
+    chevron.setAttribute("fill", "none");
+    chevron.setAttribute("stroke", getAccentColor());
+    chevron.setAttribute("class", "field-gesture gesture-advance");
+    group.appendChild(chevron);
+}
+
+// Shoot: línea fina sobre la boca del arco, detrás del arquero
+function markGoalLineGesture(shooter, keeper) {
+    var point = getSlotPoint(keeper);
+    var direction = getAttackDirection(shooter);
+    if (!point || !direction) {
+        return;
+    }
+    var depth = Math.max(point.w, point.h) * 0.62;
+    var half = Math.min(point.w, point.h) * 0.6;
+    var cx = point.x + direction.x * depth;
+    var cy = point.y + direction.y * depth;
+    addGestureShape("line", {
+        x1: cx - direction.y * half, y1: cy + direction.x * half,
+        x2: cx + direction.y * half, y2: cy - direction.x * half
+    }, "gesture-goal-line");
+}
+
+// Intercept: una rayita que corta la línea entre el receptor y quien lo marca
+function markInterceptGesture(receiver, defender) {
+    var a = getSlotPoint(receiver);
+    var b = getSlotPoint(defender);
+    if (!a || !b) {
+        return;
+    }
+    var length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    var ux = (b.x - a.x) / length;
+    var uy = (b.y - a.y) / length;
+    var cx = (a.x + b.x) / 2;
+    var cy = (a.y + b.y) / 2;
+    var half = 7;
+    addGestureShape("line", {
+        x1: cx - uy * half, y1: cy + ux * half,
+        x2: cx + uy * half, y2: cy - ux * half
+    }, "gesture-cut");
+}
+
+// Corner: un cuarto de círculo en el banderín más cercano a donde cae la pelota
+function markCornerGesture(attacker, target) {
+    var team = attacker ? getTeamForPlayer(attacker) : null;
+    var rival = team ? getOpposingTeam(team) : null;
+    var keeper = rival ? getSlotPoint(rival.lineup[0]) : null;
+    var landing = getSlotPoint(target) || getSlotPoint(attacker);
+    var from = getSlotPoint(attacker);
+    if (!keeper || !landing || !from || !field) {
+        return;
+    }
+    var box = field.getBoundingClientRect();
+    var horizontal = Math.abs(keeper.x - from.x) >= Math.abs(keeper.y - from.y);
+    var cornerX = horizontal ? (keeper.x < box.width / 2 ? 0 : box.width) : (landing.x < box.width / 2 ? 0 : box.width);
+    var cornerY = horizontal ? (landing.y < box.height / 2 ? 0 : box.height) : (keeper.y < box.height / 2 ? 0 : box.height);
+    // cuarto de círculo con centro en la esquina, hacia adentro de la cancha
+    var r = 14;
+    var sx = cornerX === 0 ? 1 : -1;
+    var sy = cornerY === 0 ? 1 : -1;
+    addGestureShape("path", {
+        d: "M" + (cornerX + sx * r) + "," + cornerY + " A" + r + "," + r + " 0 0 " + (sx * sy > 0 ? 1 : 0) + " " +
+            cornerX + "," + (cornerY + sy * r),
+        fill: "none"
+    }, "gesture-corner");
+}
+
+// Free kick y Penalty: el punto donde se apoya la pelota
+function markSpotGesture(player) {
+    var point = getSlotPoint(player);
+    if (!point) {
+        return;
+    }
+    var spot = addGestureShape("circle", {
+        cx: point.x, cy: point.y + point.h / 2 + 5, r: 3
+    }, "gesture-spot");
+    spot.setAttribute("fill", getAccentColor());
+}
+
+// clase de animación sobre la celda de un jugador, que se quita sola
+function flashSlot(player, className, duration) {
+    var slot = getPlayerSlot(player);
+    if (!slot) {
+        return;
+    }
+    slot.classList.remove(className);
+    // fuerza el reinicio de la animación si ya la tenía
+    void slot.offsetWidth;
+    slot.classList.add(className);
+    setTimeout(function() {
+        slot.classList.remove(className);
+    }, duration || 900);
 }
 
 // recorrido de la pelota de un jugador a otro (pase, pelotazo, saque de meta, centro).
 // Desaparece cuando arranca la jugada siguiente o, si no pasa nada, a los 4 segundos.
-function showBallPath(fromPlayer, toPlayer) {
+// style "air": pelota alta (arco con su sombra a mitad de camino); "cross": arco con anillo donde cae
+function showBallPath(fromPlayer, toPlayer, style) {
     clearFieldMarks();
     if (!fromPlayer || !toPlayer || fromPlayer === toPlayer) {
         return;
     }
-    drawFieldArrow(fromPlayer, toPlayer, "pass");
+    if (style === "air" || style === "cross") {
+        var from = getSlotPoint(fromPlayer);
+        var to = getSlotPoint(toPlayer);
+        var distance = from && to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+        drawFieldArrow(fromPlayer, toPlayer, "pass", Math.max(18, distance * 0.22));
+        if (from && to && style === "air") {
+            var shadow = addGestureShape("circle", {
+                cx: (from.x + to.x) / 2, cy: (from.y + to.y) / 2, r: 2.5
+            }, "gesture-shadow");
+            shadow.setAttribute("fill", getAccentColor());
+        }
+        if (to && style === "cross") {
+            addGestureShape("circle", { cx: to.x, cy: to.y, r: Math.min(to.w, to.h) * 0.55, fill: "none" }, "gesture-landing");
+        }
+    } else {
+        drawFieldArrow(fromPlayer, toPlayer, "pass");
+    }
     clearTimeout(fieldMarks.timer);
     fieldMarks.timer = setTimeout(clearFieldMarks, 4000);
 }
@@ -4051,12 +4254,40 @@ function markDuelResult(winners) {
             (activeAction.type === "dribble" || activeAction.type === "forward");
         slot.classList.toggle("mark-beaten", Boolean(beaten));
     });
+    var resultType = activeAction && activeAction.type;
+    var attackerWon = winners.length === 1 && winners[0] === fieldMarks.attacker;
+    // dribble ganado: la celda del que gambeteó amaga hacia un costado
+    if (resultType === "dribble" && attackerWon) {
+        flashSlot(fieldMarks.attacker, "mark-sidestep", 600);
+    }
+    if (resultType === "shot" || resultType === "dribble_gk") {
+        if (attackerWon) {
+            // gol: la línea del arco titila
+            var overlay = field.querySelector(".field-overlay");
+            var goalLine = overlay && overlay.querySelector(".gesture-goal-line");
+            if (goalLine) {
+                goalLine.classList.add("is-goal");
+            }
+        } else if (winners.indexOf(fieldMarks.defender) !== -1) {
+            // atajada: pulso en la celda del arquero
+            flashSlot(fieldMarks.defender, "mark-jump", 900);
+        }
+    }
     clearTimeout(fieldMarks.timer);
     fieldMarks.timer = setTimeout(clearFieldMarks, 1800);
 }
 
 function markActionStart(action) {
-    if (!action || DUEL_ACTIONS.indexOf(action.type) === -1 || !action.attacker) {
+    if (!action || !action.attacker) {
+        return;
+    }
+    // tiros a balón parado: se apoya la pelota en su punto
+    if (action.type === "penalty_kick" || action.type === "free_kick") {
+        clearFieldMarks();
+        markSpotGesture(action.attacker);
+        return;
+    }
+    if (DUEL_ACTIONS.indexOf(action.type) === -1) {
         return;
     }
     var attackerTeam = getTeamForPlayer(action.attacker);
@@ -4075,8 +4306,23 @@ function markActionStart(action) {
             aerialDefender.classList.add("mark-aerial", "mark-aerial-second");
         }
     }
-    if (isShot) {
+    if (action.type === "shot") {
         drawFieldArrow(action.attacker, target, "shot");
+        markGoalLineGesture(action.attacker, target);
+    } else if (action.type === "dribble_gk") {
+        // gambeta al arquero: la flecha lo rodea en curva
+        drawFieldArrow(action.attacker, target, "shot", 26);
+    } else if (action.type === "forward") {
+        markAdvanceGesture(action.attacker);
+    } else if (action.type === "intercept") {
+        markInterceptGesture(action.attacker, action.defender);
+    } else if (action.type === "corner_kick") {
+        markCornerGesture(action.attacker, target);
+    }
+    // cabezazo (y centros/corners en el aire): un anillo fino que se abre en las dos celdas
+    if (["cabezazo", "cross", "corner_kick"].indexOf(action.type) !== -1) {
+        flashSlot(action.attacker, "mark-jump", 900);
+        flashSlot(target, "mark-jump", 900);
     }
 }
 
@@ -5190,6 +5436,8 @@ attackerDieButton.addEventListener("click", function() {
                 activeAction.freeKickFromDefenseLine &&
                 setPieceResult) {
                 headerAvailable = !setPieceResult.possessionLost;
+                // pelota disputada en el aire: solo se puede cabecear
+                forcedOption = headerAvailable ? "cabezazo" : null;
                 if (headerAvailable) {
                     setActiveAttacker(setPieceResult.attacker);
                     setActiveDefender(setPieceResult.defender);
@@ -5285,6 +5533,8 @@ attackerDieButton.addEventListener("click", function() {
             }
 
             headerAvailable = !kickupResult.possessionLost;
+            // pelota disputada en el aire: solo se puede cabecear
+            forcedOption = headerAvailable ? "cabezazo" : null;
             if (headerAvailable) {
                 setActiveAttacker(kickupResult.attacker);
                 setActiveDefender(kickupResult.defender);
@@ -5743,6 +5993,8 @@ function queueComputerDiceRoll(actionId) {
     if (actionId === "pass" || actionId === "waste") {
         if (actionId === "waste") {
             var activePlayer = currentSelection.attacker || attacker;
+            // la jugada se pierde: la celda se atenúa un instante
+            flashSlot(activePlayer, "mark-waste", 1000);
             var activeTeam = getTeamForPlayer(activePlayer);
             var opposingTeam = activeTeam ? getOpposingTeam(activeTeam) : null;
             var receiver = opposingTeam && (getFirstMidfielder(opposingTeam) || opposingTeam.lineup[0]);
@@ -6030,6 +6282,10 @@ function beginPassDefense(passReceiver) {
 }
 
 function options(player) {
+    // terminó la jugada: recién ahora pasa el tiempo que consumió
+    if (!activeAction) {
+        flushPendingClock();
+    }
     if (matchController.isMatchFinished()) {
         setChoiceListVisible(false);
         setDicePanelVisible(false);
@@ -6654,12 +6910,21 @@ function options(player) {
 }
 
 function executeComputerHalftimeSubstitution(team) {
+    var substitutionRule = matchController.getComputerRules().substitutions.halftime;
+    if (!substitutionRule || substitutionRule.count < 1) {
+        return null;
+    }
+    return executeComputerEnergySubstitution(team, substitutionRule);
+}
+
+// cambio de la Computadora por energía: misma posición; primero el que más mejora al equipo
+// (suplente con igual o más energía) y, si no hay ninguno, el que menos pierde
+function executeComputerEnergySubstitution(team, substitutionRule) {
     if (!team || !matchController.isComputerTeam(team.id, selectedTeamIds[1])) {
         return null;
     }
-
-    var substitutionRule = matchController.getComputerRules().substitutions.halftime;
-    if (!substitutionRule || substitutionRule.count < 1) {
+    var maxSubstitutions = Number((matchController.getComputerRules().substitutions || {}).max) || 3;
+    if ((retiredSubstituteIds[team.id] || []).length >= maxSubstitutions) {
         return null;
     }
 
@@ -6668,7 +6933,7 @@ function executeComputerHalftimeSubstitution(team) {
     var possibleChanges = [];
 
     team.lineup.forEach(function(outgoingPlayer, lineupIndex) {
-        if (isSentOff(outgoingPlayer)) {
+        if (!outgoingPlayer || isSentOff(outgoingPlayer)) {
             return;
         }
 
@@ -6714,9 +6979,50 @@ function executeComputerHalftimeSubstitution(team) {
     team.substitutes = substitutes;
     retiredPlayers.push(selectedChange.outgoingPlayer.key);
     retiredSubstituteIds[team.id] = retiredPlayers;
+    var outgoing = selectedChange.outgoingPlayer;
+    var incoming = selectedChange.incomingPlayer;
+    if (kickoffReceiver === outgoing) {
+        kickoffReceiver = incoming;
+    }
+    if (recieverPlayer === outgoing) {
+        recieverPlayer = incoming;
+    }
+    if (currentSelection.attacker === outgoing) {
+        setActiveAttacker(incoming);
+    }
     syncPositionEnergy(team);
     renderTeamColumns();
     return selectedChange;
+}
+
+// segundo tiempo: la Computadora que recibe un gol hace un cambio (una vez por partido)
+var computerGoalSubstitutionDone = {};
+
+function executeComputerGoalSubstitution(concedingTeam) {
+    if (!concedingTeam || !secondHalfStarted || computerGoalSubstitutionDone[concedingTeam.id]) {
+        return;
+    }
+    var change = executeComputerEnergySubstitution(concedingTeam, {
+        samePosition: true,
+        preferEqualOrHigherSkill: true,
+        fallbackToLowerSkill: true
+    });
+    if (!change) {
+        return;
+    }
+    computerGoalSubstitutionDone[concedingTeam.id] = true;
+    // queda en la crónica y se avisa junto con los demás incidentes (como los cambios por lesión)
+    chronicle.push({
+        minute: getMinute(),
+        type: "s",
+        team: concedingTeam.name,
+        player: change.incomingPlayer.name + " for " + change.outgoingPlayer.name
+    });
+    pendingCardIncidents.push({
+        type: "s",
+        player: "On: " + change.incomingPlayer.name + " · off: " + change.outgoingPlayer.name,
+        team: concedingTeam
+    });
 }
 
 // la Computadora, cuando le expulsan a un defensor o al arquero: saca a un delantero y pone a un
@@ -9031,6 +9337,7 @@ function goal(teamName) {
             player: scorer ? playerKey(scorer) : null
         });
         showGoalSnackbar(scoringTeam, scorer);
+        executeComputerGoalSubstitution(kickoffTeam);
     } else {
         result = "Couldn't find the scorer's team";
     }
@@ -9187,7 +9494,7 @@ function getLastPlayerInFormationRole(team, role) {
         var crosser = crossOrigin || selectedAttacker;
         var crossTarget = getCrossPair(selectedAttacker);
         if (crossTarget) {
-            showBallPath(getPlayerFromRef(crosser), crossTarget.attacker);
+            showBallPath(getPlayerFromRef(crosser), crossTarget.attacker, "cross");
         }
         crossOrigin = null;
 
@@ -9556,7 +9863,7 @@ function kickup(attacker, diceRoll) {
         setBallContested(advancedPlayer, rivalPlayer, "kickup", advancedPlayer);
     }
 
-    showBallPath(selectedAttacker, possessionLost ? rivalPlayer : advancedPlayer);
+    showBallPath(selectedAttacker, possessionLost ? rivalPlayer : advancedPlayer, "air");
 
     // todo pelotazo que cae dentro de la cancha deja la pelota en disputa aérea
     if (!possessionLost) {
@@ -9633,7 +9940,7 @@ function goal_kick(attacker, diceRoll) {
         result.summary = "Goal kick (die " + dice + ") goes past the midfield: " +
             playerKey(rivalPlayer) + " controls the ball";
         highlightPlayerSlots([rivalPlayer]);
-        showBallPath(keeper, rivalPlayer);
+        showBallPath(keeper, rivalPlayer, "air");
     } else {
         // cae en un mediocampista propio: disputa aérea con su marca
         recieverPlayer = landingPlayer;
@@ -9645,7 +9952,7 @@ function goal_kick(attacker, diceRoll) {
         result.summary = "Goal kick (die " + dice + ") lands on " + playerKey(landingPlayer) +
             ": header against " + playerKey(rivalPlayer);
         highlightPlayerSlots([landingPlayer, rivalPlayer]);
-        showBallPath(keeper, landingPlayer);
+        showBallPath(keeper, landingPlayer, "air");
     }
 
     highlightRecieverPlayer();
@@ -9679,16 +9986,31 @@ function passingTime(minutes) {
         return gameTime;
     }
 
+    // el reloj no corre en medio de la jugada: los minutos quedan pendientes y se suman
+    // cuando la jugada termina (al volver a mostrar las opciones), así el final del tiempo
+    // nunca corta una jugada a la mitad
+    pendingClockMinutes += minutes;
+    return gameTime;
+}
+
+var pendingClockMinutes = 0;
+
+// suma al reloj los minutos de la jugada que acaba de terminar; true si cambió el período
+function flushPendingClock() {
+    if (!pendingClockMinutes) {
+        return false;
+    }
+    var minutes = pendingClockMinutes;
+    pendingClockMinutes = 0;
+    if (matchStartPending || halftimePending || matchController.isMatchFinished()) {
+        return false;
+    }
     var displayTime = advanceMatchClock(minutes);
     if (clockElement) {
         clockElement.textContent = displayTime;
     }
-
     showFunctionResult("passingTime", displayTime);
-    if (halftimePending) {
-        options(currentSelection.attacker || defaultAttacker);
-    }
-    return gameTime;
+    return true;
 }
 
 function pass(attacker) {

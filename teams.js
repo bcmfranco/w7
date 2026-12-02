@@ -1503,7 +1503,7 @@ window.gameTeams = [
     },
     {
         id: "manutd",
-        name: "Man United",
+        name: "M United",
         region: "club",
         jersey: {
             "home-kit": ["hsl(358, 84%, 24%)", "hsl(0, 0%, 94%)"],
