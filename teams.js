@@ -575,17 +575,17 @@ window.gameTeams = [
         name: "Croatia",
         region: "europa2",
         jersey: {
-            "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 80%, 26%)"],
+            "home-kit": ["hsl(0, 0%, 96%)", "hsl(219, 36%, 18%)"],
             "away-kit": ["hsl(219, 36%, 18%)", "hsl(0, 0%, 96%)"]
         },
         strategy: "3-5-2",
         lineup: [
             { key: "pletikosa", name: "Pletikosa", position: "Q", energy: 7 },
             { key: "simic", name: "Simic", position: "D", energy: 7 },
-            { key: "kovacr", name: "Kovac R", position: "D", energy: 7 },
-            { key: "tudor", name: "Tudor", position: "D", energy: 8 },
+            { key: "kovacr", name: "Kovac R", position: "D", energy: 8 },
+            { key: "tudor", name: "Tudor", position: "D", energy: 9 },
             { key: "srna", name: "Srna", position: "M", energy: 6 },
-            { key: "kovacn", name: "Kovac N", position: "M", energy: 8 },
+            { key: "kovacn", name: "Kovac N", position: "M", energy: 9 },
             { key: "prosinecki", name: "Prosinecki", position: "M", energy: 7 },
             { key: "rapaic", name: "Rapaic", position: "M", energy: 7 },
             { key: "jarni", name: "Jarni", position: "M", energy: 7 },
@@ -1766,7 +1766,7 @@ window.gameTeams = [
         substitutes: [
             { key: "carini", name: "Carini", position: "Q", energy: 7 },
             { key: "iuliano", name: "Iuliano", position: "D", energy: 6 },
-            { key: "tudor", name: "Tudor", position: "D", energy: 8 },
+            { key: "tudor", name: "Tudor", position: "D", energy: 9 },
             { key: "maresca", name: "Maresca", position: "M", energy: 6 },
             { key: "salas", name: "Salas", position: "A", energy: 9 },
         ]
@@ -1885,7 +1885,7 @@ window.gameTeams = [
         ],
         substitutes: [
             { key: "dreher", name: "Dreher", position: "Q", energy: 6 },
-            { key: "rkovac", name: "Kovac R", position: "D", energy: 7 },
+            { key: "rkovac", name: "Kovac R", position: "D", energy: 8 },
             { key: "hargreaves", name: "Hargreaves", position: "M", energy: 7 },
             { key: "santacruz", name: "Santa Cruz", position: "A", energy: 9 },
             { key: "jancker", name: "Jancker", position: "A", energy: 8 },

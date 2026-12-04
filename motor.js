@@ -10408,19 +10408,11 @@ function corner_kick(attacker, attackerDice, defenderDice) {
         result.outcome = "Turnover";
         result.summary = playerKey(resolvedDefender) + " wins and the first midfielder gets the ball";
         recieverPlayer = firstMidfielder;
-    } else if (difference === -2) {
+    } else {
+        // -1 y -2: gana el defensor y se queda con la pelota
         result.outcome = "Turnover";
         result.summary = playerKey(resolvedDefender) + " wins and keeps the ball";
         recieverPlayer = resolvedDefender;
-    } else {
-        result.outcome = "Turnover";
-        result.summary = playerKey(resolvedDefender) + " wins narrowly and the ball is contested by the first midfielder and his marker";
-        recieverPlayer = null;
-        var midIndex = defendingTeam.lineup.indexOf(firstMidfielder);
-        result.contested = {
-            defender: firstMidfielder,
-            attacker: midIndex === -1 ? null : attackingTeam.lineup[attackingTeam.lineup.length - midIndex] || null
-        };
     }
 
     result.recieverPlayer = recieverPlayer;
