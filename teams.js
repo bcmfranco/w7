@@ -1069,7 +1069,7 @@ window.gameTeams = [
         { key: "serna", name: "Serna", position: "M", energy: 8 },
         { key: "vargasf", name: "Vargas F", position: "M", energy: 7 },
         { key: "aristizabal", name: "Aristizabal", position: "M", energy: 8 },
-        { key: "angel", name: "angel", position: "M", energy: 9 },
+        { key: "angel", name: "Angel", position: "M", energy: 9 },
         { key: "asprilla", name: "Asprilla", position: "A", energy: 8 },
         { key: "montano", name: "Montano", position: "A", energy: 6 }
     ],
@@ -1768,7 +1768,7 @@ window.gameTeams = [
             { key: "iuliano", name: "Iuliano", position: "D", energy: 6 },
             { key: "tudor", name: "Tudor", position: "D", energy: 9 },
             { key: "maresca", name: "Maresca", position: "M", energy: 6 },
-            { key: "salas", name: "Salas", position: "A", energy: 9 },
+            { key: "salas", name: "Salas", position: "A", energy: 9 },  
         ]
     },
     {

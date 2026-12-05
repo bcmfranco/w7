@@ -3582,7 +3582,12 @@ wizardBackButton.addEventListener("click", function() {
         renderPreMatchWizard();
         return;
     }
-    wizardStep = wizardStep === 5 ? 6 : wizardStep === 7 || wizardStep === 8 ? 0 : Math.max(0, wizardStep - 1);
+    // desde la lista de copas, el Vault o Save / Load, Back vuelve a la home
+    if (wizardStep === 6) {
+        pendingNewCupId = null;
+        selectedCompetitionId = tournamentConfig.competitions.friendly.id;
+    }
+    wizardStep = wizardStep === 5 ? 6 : wizardStep === 6 || wizardStep === 7 || wizardStep === 8 ? 0 : Math.max(0, wizardStep - 1);
     pendingLineupSwap = null;
     renderPreMatchWizard();
 });
