@@ -1755,6 +1755,21 @@
             }
         }
 
+        /* League: selector de liga (más chico que las pestañas del panel) y nota de las otras ligas */
+        .story-league-tabs {
+            margin-bottom: 12px;
+        }
+
+        .story-league-tabs .wizard-cup-tab {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+
+        .story-league-note {
+            margin: 0 0 8px;
+            color: var(--muted);
+        }
+
         /* League: la fila del equipo de P1 marcada con el acento */
         .story-league-table {
             width: 100%;
@@ -1766,6 +1781,11 @@
 
         .story-league-table tr.is-story-team td {
             font-weight: 700;
+        }
+
+        /* Calendar: días reservados para una competencia que P1 no juega */
+        .story-calendar-table tr.is-reserved-day td {
+            color: var(--muted);
         }
 
         /* Calendar: número y resultado angostos, competencia corta, rival ocupa el resto */

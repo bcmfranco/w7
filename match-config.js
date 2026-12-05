@@ -64,7 +64,7 @@ window.tournamentConfig = Object.freeze({
             format: tournamentFormats.roundRobin,
             teamCount: 8,
             // solo clubes
-            regions: Object.freeze(["argentina", "brasil", "inglaterra", "francia", "alemania", "italia"])
+            regions: Object.freeze(["argentina", "brasil", "inglaterra", "francia", "alemania", "italia", "espana", "japon"])
         }),
         kirinCup: Object.freeze({
             id: "kirin-cup",
@@ -72,7 +72,7 @@ window.tournamentConfig = Object.freeze({
             format: tournamentFormats.elimination,
             teamCount: 8,
             // solo selecciones nacionales (ni clubes ni especiales)
-            regions: Object.freeze(["argentina", "brasil", "inglaterra", "francia", "alemania", "italia"])
+            regions: Object.freeze(["argentina", "brasil", "inglaterra", "francia", "alemania", "italia", "espana", "japon"])
         }),
         // copas continentales: eliminación directa, solo con selecciones de las regiones indicadas
         europeCup: Object.freeze({
@@ -80,7 +80,7 @@ window.tournamentConfig = Object.freeze({
             name: "Europe Cup",
             format: tournamentFormats.elimination,
             teamCount: 16,
-            regions: Object.freeze(["inglaterra", "francia", "alemania", "italia"])
+            regions: Object.freeze(["inglaterra", "francia", "alemania", "italia", "espana"])
         }),
         americaCup: Object.freeze({
             id: "america-cup",
@@ -101,7 +101,7 @@ window.tournamentConfig = Object.freeze({
             name: "Asia Cup",
             format: tournamentFormats.elimination,
             teamCount: 8,
-            regions: Object.freeze(["inglaterra", "alemania"]) // provisorio: no hay equipos asiáticos
+            regions: Object.freeze(["japon"])
         })
     })
 });

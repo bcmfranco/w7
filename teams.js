@@ -1,5 +1,5 @@
 // teams.js
-// Paper Soccer 2: 6 ligas de 8 clubes (region = país), planteles 2026.
+// Paper Soccer 2: 8 ligas de 8 clubes (region = país), planteles 2026.
 window.gameTeams = [
         {
             id: "boca",
@@ -287,7 +287,7 @@ window.gameTeams = [
                 { key: "murilo", name: "Murilo", position: "D", energy: 7 },
                 { key: "piquerez", name: "Piquerez", position: "D", energy: 8 },
                 { key: "marlonfreitas", name: "Marlon Freitas", position: "M", energy: 7 },
-                { key: "andreas", name: "Andreas", position: "M", energy: 8 },
+                { key: "pereiraa", name: "Pereira A", position: "M", energy: 8 },
                 { key: "mauricio", name: "Mauricio", position: "M", energy: 7 },
                 { key: "arias", name: "Arias", position: "A", energy: 8 },
                 { key: "lopezj", name: "Lopez J", position: "A", energy: 8 },
@@ -321,7 +321,7 @@ window.gameTeams = [
                 { key: "garro", name: "Garro", position: "M", energy: 8 },
                 { key: "carrillo", name: "Carrillo", position: "A", energy: 7 },
                 { key: "yurialberto", name: "Yuri Alberto", position: "A", energy: 8 },
-                { key: "memphis", name: "Memphis", position: "A", energy: 8 }
+                { key: "depay", name: "Depay", position: "A", energy: 8 }
             ],
             substitutes: [
                 { key: "longo", name: "Longo", position: "Q", energy: 5 },
@@ -380,7 +380,7 @@ window.gameTeams = [
                 { key: "oliva", name: "Oliva", position: "M", energy: 6 },
                 { key: "coutinho", name: "Coutinho", position: "M", energy: 7 },
                 { key: "rollheiser", name: "Rollheiser", position: "A", energy: 7 },
-                { key: "gabigol", name: "Gabigol", position: "A", energy: 7 },
+                { key: "gabrielb", name: "Gabriel B", position: "A", energy: 7 },
                 { key: "neymar", name: "Neymar", position: "A", energy: 9 }
             ],
             substitutes: [
@@ -501,7 +501,7 @@ window.gameTeams = [
                 { key: "fernandes", name: "Fernandes", position: "M", energy: 9 },
                 { key: "mbeumo", name: "Mbeumo", position: "A", energy: 8 },
                 { key: "cunha", name: "Cunha", position: "A", energy: 8 },
-                { key: "amad", name: "Amad", position: "A", energy: 7 }
+                { key: "diallo", name: "Diallo", position: "A", energy: 7 }
             ],
             substitutes: [
                 { key: "darlow", name: "Darlow", position: "Q", energy: 5 },
@@ -838,7 +838,7 @@ window.gameTeams = [
                 { key: "salisu", name: "Salisu", position: "D", energy: 6 },
                 { key: "coulibaly", name: "Coulibaly", position: "M", energy: 6 },
                 { key: "minamino", name: "Minamino", position: "M", energy: 7 },
-                { key: "ansufati", name: "Ansu Fati", position: "A", energy: 7 }
+                { key: "fati", name: "Fati", position: "A", energy: 7 }
             ]
         },
         {
@@ -1250,7 +1250,7 @@ window.gameTeams = [
                 { key: "calhanoglu", name: "Calhanoglu", position: "M", energy: 8 },
                 { key: "sucic", name: "Sucic", position: "M", energy: 7 },
                 { key: "dimarco", name: "Dimarco", position: "M", energy: 8 },
-                { key: "lautaro", name: "Lautaro", position: "A", energy: 9 },
+                { key: "martinezl", name: "Martinez L", position: "A", energy: 9 },
                 { key: "thuram", name: "Thuram", position: "A", energy: 8 }
             ],
             substitutes: [
@@ -1439,6 +1439,486 @@ window.gameTeams = [
                 { key: "brescianini", name: "Brescianini", position: "M", energy: 6 },
                 { key: "atta", name: "Atta", position: "M", energy: 6 },
                 { key: "gnonto", name: "Gnonto", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "realmadrid",
+            name: "R Madrid",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(0, 0%, 96%)", "hsl(45, 80%, 55%)"],
+                "away-kit": ["hsl(225, 50%, 20%)", "hsl(0, 0%, 96%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "courtois", name: "Courtois", position: "Q", energy: 9 },
+                { key: "alexandera", name: "Alexander A", position: "D", energy: 8 },
+                { key: "huijsen", name: "Huijsen", position: "D", energy: 8 },
+                { key: "konate", name: "Konate", position: "D", energy: 8 },
+                { key: "cucurella", name: "Cucurella", position: "D", energy: 8 },
+                { key: "valverde", name: "Valverde", position: "M", energy: 9 },
+                { key: "tchouameni", name: "Tchouameni", position: "M", energy: 8 },
+                { key: "bellingham", name: "Bellingham", position: "M", energy: 9 },
+                { key: "guler", name: "Guler", position: "A", energy: 8 },
+                { key: "mbappe", name: "Mbappe", position: "A", energy: 9 },
+                { key: "vinicius", name: "Vinicius", position: "A", energy: 9 }
+            ],
+            substitutes: [
+                { key: "lunin", name: "Lunin", position: "Q", energy: 7 },
+                { key: "rudiger", name: "Rudiger", position: "D", energy: 8 },
+                { key: "camavinga", name: "Camavinga", position: "M", energy: 8 },
+                { key: "silvab", name: "Silva B", position: "M", energy: 8 },
+                { key: "diomande", name: "Diomande", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "barcelona",
+            name: "Barcelona",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(345, 65%, 30%)", "hsl(220, 70%, 30%)"],
+                "away-kit": ["hsl(50, 90%, 60%)", "hsl(345, 65%, 30%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "garciaj", name: "Garcia J", position: "Q", energy: 8 },
+                { key: "kounde", name: "Kounde", position: "D", energy: 8 },
+                { key: "cubarsi", name: "Cubarsi", position: "D", energy: 8 },
+                { key: "garciae", name: "Garcia E", position: "D", energy: 7 },
+                { key: "marting", name: "Martin G", position: "D", energy: 7 },
+                { key: "pedri", name: "Pedri", position: "M", energy: 9 },
+                { key: "rodri", name: "Rodri", position: "M", energy: 9 },
+                { key: "olmo", name: "Olmo", position: "M", energy: 8 },
+                { key: "yamal", name: "Yamal", position: "A", energy: 9 },
+                { key: "gordon", name: "Gordon", position: "A", energy: 8 },
+                { key: "raphinha", name: "Raphinha", position: "A", energy: 9 }
+            ],
+            substitutes: [
+                { key: "szczesny", name: "Szczesny", position: "Q", energy: 7 },
+                { key: "cancelo", name: "Cancelo", position: "D", energy: 7 },
+                { key: "lopezf", name: "Lopez F", position: "M", energy: 8 },
+                { key: "gavi", name: "Gavi", position: "M", energy: 7 },
+                { key: "adeyemi", name: "Adeyemi", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "atletico",
+            name: "Atletico M",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(0, 80%, 45%)", "hsl(0, 0%, 96%)"],
+                "away-kit": ["hsl(220, 60%, 25%)", "hsl(0, 80%, 45%)"]
+            },
+            strategy: "4-4-2",
+            lineup: [
+                { key: "oblak", name: "Oblak", position: "Q", energy: 8 },
+                { key: "pubill", name: "Pubill", position: "D", energy: 7 },
+                { key: "romero", name: "Romero", position: "D", energy: 8 },
+                { key: "hancko", name: "Hancko", position: "D", energy: 8 },
+                { key: "grimaldo", name: "Grimaldo", position: "D", energy: 8 },
+                { key: "llorente", name: "Llorente", position: "M", energy: 8 },
+                { key: "hjulmand", name: "Hjulmand", position: "M", energy: 7 },
+                { key: "barrios", name: "Barrios", position: "M", energy: 7 },
+                { key: "baena", name: "Baena", position: "M", energy: 8 },
+                { key: "alvarez", name: "Alvarez", position: "A", energy: 9 },
+                { key: "lookman", name: "Lookman", position: "A", energy: 8 }
+            ],
+            substitutes: [
+                { key: "musso", name: "Musso", position: "Q", energy: 6 },
+                { key: "lenormand", name: "Le Normand", position: "D", energy: 7 },
+                { key: "koke", name: "Koke", position: "M", energy: 7 },
+                { key: "lee", name: "Lee", position: "M", energy: 7 },
+                { key: "simeone", name: "Simeone", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "athletic",
+            name: "Athletic C",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(0, 80%, 45%)", "hsl(0, 0%, 96%)"],
+                "away-kit": ["hsl(0, 0%, 10%)", "hsl(0, 80%, 45%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "simon", name: "Simon", position: "Q", energy: 8 },
+                { key: "areso", name: "Areso", position: "D", energy: 7 },
+                { key: "paredes", name: "Paredes", position: "D", energy: 7 },
+                { key: "laporte", name: "Laporte", position: "D", energy: 7 },
+                { key: "berchiche", name: "Berchiche", position: "D", energy: 6 },
+                { key: "galarreta", name: "Galarreta", position: "M", energy: 7 },
+                { key: "jauregizar", name: "Jauregizar", position: "M", energy: 7 },
+                { key: "sancet", name: "Sancet", position: "M", energy: 8 },
+                { key: "williamsi", name: "Williams I", position: "A", energy: 8 },
+                { key: "berenguer", name: "Berenguer", position: "A", energy: 7 },
+                { key: "williamsn", name: "Williams N", position: "A", energy: 8 }
+            ],
+            substitutes: [
+                { key: "padilla", name: "Padilla", position: "Q", energy: 6 },
+                { key: "vivian", name: "Vivian", position: "D", energy: 7 },
+                { key: "navarro", name: "Navarro", position: "M", energy: 6 },
+                { key: "canales", name: "Canales", position: "M", energy: 6 },
+                { key: "guruzeta", name: "Guruzeta", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "realsociedad",
+            name: "R Sociedad",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(215, 70%, 40%)", "hsl(0, 0%, 96%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(215, 70%, 40%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "remiro", name: "Remiro", position: "Q", energy: 7 },
+                { key: "aramburu", name: "Aramburu", position: "D", energy: 7 },
+                { key: "martin", name: "Martin", position: "D", energy: 7 },
+                { key: "zubeldia", name: "Zubeldia", position: "D", energy: 7 },
+                { key: "gomez", name: "Gomez", position: "D", energy: 7 },
+                { key: "herrera", name: "Herrera", position: "M", energy: 7 },
+                { key: "soler", name: "Soler", position: "M", energy: 7 },
+                { key: "sucic", name: "Sucic", position: "M", energy: 7 },
+                { key: "kubo", name: "Kubo", position: "A", energy: 8 },
+                { key: "oyarzabal", name: "Oyarzabal", position: "A", energy: 8 },
+                { key: "guedes", name: "Guedes", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "marrero", name: "Marrero", position: "Q", energy: 5 },
+                { key: "munoz", name: "Munoz", position: "D", energy: 6 },
+                { key: "turrientes", name: "Turrientes", position: "M", energy: 6 },
+                { key: "zakharyan", name: "Zakharyan", position: "M", energy: 6 },
+                { key: "oskarsson", name: "Oskarsson", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "sevilla",
+            name: "Sevilla",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 80%, 45%)"],
+                "away-kit": ["hsl(0, 80%, 45%)", "hsl(0, 0%, 96%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "vlachodimos", name: "Vlachodimos", position: "Q", energy: 6 },
+                { key: "iglesias", name: "Iglesias", position: "D", energy: 6 },
+                { key: "salas", name: "Salas", position: "D", energy: 6 },
+                { key: "castrin", name: "Castrin", position: "D", energy: 6 },
+                { key: "suazo", name: "Suazo", position: "D", energy: 7 },
+                { key: "agoume", name: "Agoume", position: "M", energy: 7 },
+                { key: "fofana", name: "Fofana", position: "M", energy: 7 },
+                { key: "vargas", name: "Vargas", position: "M", energy: 7 },
+                { key: "correia", name: "Correia", position: "A", energy: 6 },
+                { key: "romero", name: "Romero", position: "A", energy: 7 },
+                { key: "ejuke", name: "Ejuke", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "gonzalezf", name: "Gonzalez F", position: "Q", energy: 5 },
+                { key: "sangante", name: "Sangante", position: "D", energy: 6 },
+                { key: "kochorashvili", name: "Kochorashvili", position: "M", energy: 6 },
+                { key: "guridi", name: "Guridi", position: "M", energy: 6 },
+                { key: "ure", name: "Ure", position: "A", energy: 6 }
+            ]
+        },
+        {
+            id: "valencia",
+            name: "Valencia",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(0, 0%, 96%)", "hsl(0, 0%, 10%)"],
+                "away-kit": ["hsl(30, 90%, 55%)", "hsl(0, 0%, 10%)"]
+            },
+            strategy: "4-4-2",
+            lineup: [
+                { key: "dimitrievski", name: "Dimitrievski", position: "Q", energy: 7 },
+                { key: "maffeo", name: "Maffeo", position: "D", energy: 6 },
+                { key: "tarrega", name: "Tarrega", position: "D", energy: 7 },
+                { key: "diakhaby", name: "Diakhaby", position: "D", energy: 6 },
+                { key: "gaya", name: "Gaya", position: "D", energy: 7 },
+                { key: "pepelu", name: "Pepelu", position: "M", energy: 7 },
+                { key: "guerra", name: "Guerra", position: "M", energy: 7 },
+                { key: "rodriguez", name: "Rodriguez", position: "M", energy: 7 },
+                { key: "ugrinic", name: "Ugrinic", position: "M", energy: 6 },
+                { key: "danjuma", name: "Danjuma", position: "A", energy: 7 },
+                { key: "duro", name: "Duro", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "rivero", name: "Rivero", position: "Q", energy: 5 },
+                { key: "vazquez", name: "Vazquez", position: "D", energy: 6 },
+                { key: "elliott", name: "Elliott", position: "M", energy: 7 },
+                { key: "dieng", name: "Dieng", position: "M", energy: 6 },
+                { key: "sadiq", name: "Sadiq", position: "A", energy: 6 }
+            ]
+        },
+        {
+            id: "betis",
+            name: "R Betis",
+            region: "espana",
+            jersey: {
+                "home-kit": ["hsl(145, 65%, 35%)", "hsl(0, 0%, 96%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(145, 65%, 35%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "valles", name: "Valles", position: "Q", energy: 7 },
+                { key: "bellerin", name: "Bellerin", position: "D", energy: 7 },
+                { key: "natan", name: "Natan", position: "D", energy: 7 },
+                { key: "bartra", name: "Bartra", position: "D", energy: 6 },
+                { key: "garciaf", name: "Garcia F", position: "D", energy: 7 },
+                { key: "roca", name: "Roca", position: "M", energy: 7 },
+                { key: "fornals", name: "Fornals", position: "M", energy: 7 },
+                { key: "isco", name: "Isco", position: "M", energy: 8 },
+                { key: "antony", name: "Antony", position: "A", energy: 8 },
+                { key: "hernandez", name: "Hernandez", position: "A", energy: 7 },
+                { key: "ezzalzouli", name: "Ezzalzouli", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "conde", name: "Conde", position: "Q", energy: 6 },
+                { key: "llorente", name: "Llorente", position: "D", energy: 7 },
+                { key: "locelso", name: "Lo Celso", position: "M", energy: 7 },
+                { key: "deossa", name: "Deossa", position: "M", energy: 6 },
+                { key: "parrott", name: "Parrott", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "kashima",
+            name: "Kashima A",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(350, 75%, 32%)", "hsl(0, 0%, 10%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(350, 75%, 32%)"]
+            },
+            strategy: "4-4-2",
+            lineup: [
+                { key: "hayakawa", name: "Hayakawa", position: "Q", energy: 7 },
+                { key: "ueda", name: "Ueda", position: "D", energy: 7 },
+                { key: "sekigawa", name: "Sekigawa", position: "D", energy: 7 },
+                { key: "kim", name: "Kim", position: "D", energy: 6 },
+                { key: "anzai", name: "Anzai", position: "D", energy: 7 },
+                { key: "misao", name: "Misao", position: "M", energy: 7 },
+                { key: "bueno", name: "Bueno", position: "M", energy: 7 },
+                { key: "matsumura", name: "Matsumura", position: "M", energy: 7 },
+                { key: "shibasaki", name: "Shibasaki", position: "M", energy: 7 },
+                { key: "suzuki", name: "Suzuki", position: "A", energy: 8 },
+                { key: "leopereira", name: "Leo Pereira", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "kajikawa", name: "Kajikawa", position: "Q", energy: 5 },
+                { key: "tsukui", name: "Tsukui", position: "D", energy: 6 },
+                { key: "hayashi", name: "Hayashi", position: "M", energy: 6 },
+                { key: "higuchi", name: "Higuchi", position: "M", energy: 6 },
+                { key: "cavric", name: "Cavric", position: "A", energy: 6 }
+            ]
+        },
+        {
+            id: "urawa",
+            name: "Urawa Reds",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(355, 85%, 45%)", "hsl(0, 0%, 10%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(355, 85%, 45%)"]
+            },
+            strategy: "4-4-2",
+            lineup: [
+                { key: "nishikawa", name: "Nishikawa", position: "Q", energy: 7 },
+                { key: "hayashi", name: "Hayashi", position: "D", energy: 6 },
+                { key: "boza", name: "Boza", position: "D", energy: 7 },
+                { key: "miyamoto", name: "Miyamoto", position: "D", energy: 6 },
+                { key: "nemoto", name: "Nemoto", position: "D", energy: 6 },
+                { key: "savio", name: "Savio", position: "M", energy: 8 },
+                { key: "yasui", name: "Yasui", position: "M", energy: 6 },
+                { key: "watanabe", name: "Watanabe", position: "M", energy: 7 },
+                { key: "kaneko", name: "Kaneko", position: "M", energy: 7 },
+                { key: "minamino", name: "Minamino", position: "A", energy: 7 },
+                { key: "komori", name: "Komori", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "fukui", name: "Fukui", position: "Q", energy: 5 },
+                { key: "yamane", name: "Yamane", position: "D", energy: 6 },
+                { key: "gustafsson", name: "Gustafsson", position: "M", energy: 7 },
+                { key: "naganuma", name: "Naganuma", position: "M", energy: 6 },
+                { key: "onaiwu", name: "Onaiwu", position: "A", energy: 6 }
+            ]
+        },
+        {
+            id: "yokohama",
+            name: "Yokohama FM",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(225, 70%, 35%)", "hsl(0, 0%, 96%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(225, 70%, 35%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "iikura", name: "Iikura", position: "Q", energy: 6 },
+                { key: "inoue", name: "Inoue", position: "D", energy: 6 },
+                { key: "quinones", name: "Quinones", position: "D", energy: 7 },
+                { key: "suwama", name: "Suwama", position: "D", energy: 6 },
+                { key: "tsunoda", name: "Tsunoda", position: "D", energy: 6 },
+                { key: "yamane", name: "Yamane", position: "M", energy: 7 },
+                { key: "amano", name: "Amano", position: "M", energy: 7 },
+                { key: "matsumura", name: "Matsumura", position: "M", energy: 6 },
+                { key: "miyaichi", name: "Miyaichi", position: "A", energy: 6 },
+                { key: "tanimura", name: "Tanimura", position: "A", energy: 7 },
+                { key: "kondo", name: "Kondo", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "blanco", name: "Blanco", position: "Q", energy: 6 },
+                { key: "fujii", name: "Fujii", position: "D", energy: 6 },
+                { key: "suzuki", name: "Suzuki", position: "M", energy: 6 },
+                { key: "kida", name: "Kida", position: "M", energy: 6 },
+                { key: "araujo", name: "Araujo", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "kawasaki",
+            name: "Kawasaki F",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(200, 80%, 50%)", "hsl(0, 0%, 10%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(200, 80%, 50%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "brodersen", name: "Brodersen", position: "Q", energy: 7 },
+                { key: "yamahara", name: "Yamahara", position: "D", energy: 6 },
+                { key: "taniguchi", name: "Taniguchi", position: "D", energy: 7 },
+                { key: "romano", name: "Romano", position: "D", energy: 6 },
+                { key: "sasaki", name: "Sasaki", position: "D", energy: 7 },
+                { key: "tachibanada", name: "Tachibanada", position: "M", energy: 7 },
+                { key: "yamamoto", name: "Yamamoto", position: "M", energy: 7 },
+                { key: "wakisaka", name: "Wakisaka", position: "M", energy: 8 },
+                { key: "ito", name: "Ito", position: "A", energy: 7 },
+                { key: "lacerda", name: "Lacerda", position: "A", energy: 7 },
+                { key: "marcinho", name: "Marcinho", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "lazar", name: "Lazar", position: "Q", energy: 5 },
+                { key: "uremovic", name: "Uremovic", position: "D", energy: 7 },
+                { key: "ozeki", name: "Ozeki", position: "M", energy: 6 },
+                { key: "kawahara", name: "Kawahara", position: "M", energy: 6 },
+                { key: "kobayashi", name: "Kobayashi", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "gamba",
+            name: "Gamba Osaka",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(220, 70%, 35%)", "hsl(0, 0%, 10%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(220, 70%, 35%)"]
+            },
+            strategy: "4-4-2",
+            lineup: [
+                { key: "ichimori", name: "Ichimori", position: "Q", energy: 6 },
+                { key: "handa", name: "Handa", position: "D", energy: 6 },
+                { key: "nakatani", name: "Nakatani", position: "D", energy: 7 },
+                { key: "fukuoka", name: "Fukuoka", position: "D", energy: 6 },
+                { key: "hatsuse", name: "Hatsuse", position: "D", energy: 7 },
+                { key: "abe", name: "Abe", position: "M", energy: 6 },
+                { key: "mito", name: "Mito", position: "M", energy: 7 },
+                { key: "okunuki", name: "Okunuki", position: "M", energy: 6 },
+                { key: "meshino", name: "Meshino", position: "M", energy: 7 },
+                { key: "jebali", name: "Jebali", position: "A", energy: 7 },
+                { key: "usami", name: "Usami", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "higashiguchi", name: "Higashiguchi", position: "Q", energy: 6 },
+                { key: "kishimoto", name: "Kishimoto", position: "D", energy: 6 },
+                { key: "suzuki", name: "Suzuki", position: "M", energy: 6 },
+                { key: "kurata", name: "Kurata", position: "M", energy: 6 },
+                { key: "yamashita", name: "Yamashita", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "nagoya",
+            name: "Nagoya G",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(355, 80%, 45%)", "hsl(30, 90%, 55%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(355, 80%, 45%)"]
+            },
+            strategy: "3-4-3",
+            lineup: [
+                { key: "schmidt", name: "Schmidt", position: "Q", energy: 7 },
+                { key: "hara", name: "Hara", position: "D", energy: 6 },
+                { key: "fujii", name: "Fujii", position: "D", energy: 7 },
+                { key: "nogami", name: "Nogami", position: "D", energy: 6 },
+                { key: "nakayama", name: "Nakayama", position: "M", energy: 6 },
+                { key: "inagaki", name: "Inagaki", position: "M", energy: 7 },
+                { key: "takamine", name: "Takamine", position: "M", energy: 6 },
+                { key: "izumi", name: "Izumi", position: "M", energy: 6 },
+                { key: "morishima", name: "Morishima", position: "A", energy: 7 },
+                { key: "kimura", name: "Kimura", position: "A", energy: 7 },
+                { key: "yamagishi", name: "Yamagishi", position: "A", energy: 7 }
+            ],
+            substitutes: [
+                { key: "pisano", name: "Pisano", position: "Q", energy: 6 },
+                { key: "sato", name: "Sato", position: "D", energy: 6 },
+                { key: "uchida", name: "Uchida", position: "M", energy: 6 },
+                { key: "koda", name: "Koda", position: "M", energy: 6 },
+                { key: "nagai", name: "Nagai", position: "A", energy: 6 }
+            ]
+        },
+        {
+            id: "sanfrecce",
+            name: "Sanfrecce H",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(270, 50%, 35%)", "hsl(0, 0%, 96%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(270, 50%, 35%)"]
+            },
+            strategy: "3-4-3",
+            lineup: [
+                { key: "osako", name: "Osako", position: "Q", energy: 7 },
+                { key: "arai", name: "Arai", position: "D", energy: 6 },
+                { key: "araki", name: "Araki", position: "D", energy: 7 },
+                { key: "sasaki", name: "Sasaki", position: "D", energy: 7 },
+                { key: "nakano", name: "Nakano", position: "M", energy: 6 },
+                { key: "kawabe", name: "Kawabe", position: "M", energy: 7 },
+                { key: "matsumoto", name: "Matsumoto", position: "M", energy: 6 },
+                { key: "higashi", name: "Higashi", position: "M", energy: 7 },
+                { key: "kato", name: "Kato", position: "A", energy: 7 },
+                { key: "haller", name: "Haller", position: "A", energy: 7 },
+                { key: "suzuki", name: "Suzuki", position: "A", energy: 6 }
+            ],
+            substitutes: [
+                { key: "ouchi", name: "Ouchi", position: "Q", energy: 5 },
+                { key: "kim", name: "Kim", position: "D", energy: 6 },
+                { key: "suga", name: "Suga", position: "M", energy: 6 },
+                { key: "kawamura", name: "Kawamura", position: "M", energy: 6 },
+                { key: "asano", name: "Asano", position: "A", energy: 7 }
+            ]
+        },
+        {
+            id: "vissel",
+            name: "Vissel Kobe",
+            region: "japon",
+            jersey: {
+                "home-kit": ["hsl(345, 60%, 30%)", "hsl(0, 0%, 10%)"],
+                "away-kit": ["hsl(0, 0%, 96%)", "hsl(345, 60%, 30%)"]
+            },
+            strategy: "4-3-3",
+            lineup: [
+                { key: "gonda", name: "Gonda", position: "Q", energy: 7 },
+                { key: "sakai", name: "Sakai", position: "D", energy: 7 },
+                { key: "thuler", name: "Thuler", position: "D", energy: 7 },
+                { key: "yamakawa", name: "Yamakawa", position: "D", energy: 6 },
+                { key: "nagato", name: "Nagato", position: "D", energy: 6 },
+                { key: "ideguchi", name: "Ideguchi", position: "M", energy: 7 },
+                { key: "goke", name: "Goke", position: "M", energy: 6 },
+                { key: "ogihara", name: "Ogihara", position: "M", energy: 6 },
+                { key: "muto", name: "Muto", position: "A", energy: 7 },
+                { key: "osako", name: "Osako", position: "A", energy: 7 },
+                { key: "komatsu", name: "Komatsu", position: "A", energy: 6 }
+            ],
+            substitutes: [
+                { key: "maekawa", name: "Maekawa", position: "Q", energy: 6 },
+                { key: "iino", name: "Iino", position: "D", energy: 6 },
+                { key: "iwamoto", name: "Iwamoto", position: "M", energy: 6 },
+                { key: "takahashi", name: "Takahashi", position: "M", energy: 6 },
+                { key: "erik", name: "Erik", position: "A", energy: 6 }
             ]
         },
         {
