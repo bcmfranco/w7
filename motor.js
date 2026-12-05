@@ -94,8 +94,11 @@ var storyTeamId = null;
 var storyActiveTab = "my-team";
 // League: puntos de cada equipo de la liga (todos contra todos, ida y vuelta; todavía no se juega)
 var storyLeaguePoints = {};
-// Calendar: 32 fechas { competition: "L", opponentId, result: "W" | "T" | "L" }; null = fecha sin asignar
+// Calendar: 32 días { competition: "L", opponentId, result: "W" | "T" | "L" }; null = fecha sin asignar
 var storyCalendar = [];
+// temporada y día en curso de la historia: arrancan en 1 y avanzan con advanceStoryDay()
+var storyCurrentSeason = 1;
+var storyCurrentDay = 1;
 // Home Cup: los 8 equipos de la liga en eliminación directa a partido único (cuadro de la copa)
 var storyHomeCupRounds = [];
 // Champions Cup: grupos { name: "A", teamIds: [4] } (filas fijas), points por equipo + cuadro de eliminación; sin equipos hasta definir la clasificación
@@ -858,16 +861,61 @@ function renderStoryMyTeam(panel) {
     // Stats: vacío por ahora
 }
 
-// Calendar: 32 fechas. Columnas: número, competencia (ej. "L" liga), rival y resultado (W / T / L).
+// Calendar: 32 días. Columnas: día, competencia (ej. "L" liga), rival y resultado (W / T / L).
 // Por ahora solo los números: el resto se llena cuando exista el calendario de la historia.
 var STORY_CALENDAR_SLOTS = 32;
+
+// días fijos del calendario (32 días por temporada, sin rival todavía):
+//   F amistosos: 1, 2
+//   H Home Cup: 3, 13, 23 (cuartos, semis, final)
+//   L liga: 4, 6, 8 ... 30, día por medio sin cortes (14 fechas)
+//   C copa internacional (Champions y Constellation el mismo día): 7, 9, 11 grupos (la primera
+//     ronda de la Constellation cae en uno de estos), 17 cuartos, 21 semis, 27 final
+//   T mercado de pases: 31, 32
+//   libres: 5, 15, 19, 25, 29
+var STORY_FRIENDLY_DAYS = [1, 2];
+var STORY_HOME_CUP_DAYS = [3, 13, 23];
+var STORY_LEAGUE_DAYS = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30];
+var STORY_CONTINENTAL_CUP_DAYS = [7, 9, 11, 17, 21, 27];
+var STORY_TRANSFER_DAYS = [31, 32];
+
+function getStoryDayCompetition(day) {
+    var codes = storyCompetitionCodes;
+    if (STORY_FRIENDLY_DAYS.indexOf(day) !== -1) {
+        return codes.friendly;
+    }
+    if (STORY_HOME_CUP_DAYS.indexOf(day) !== -1) {
+        return codes.homeCup;
+    }
+    if (STORY_LEAGUE_DAYS.indexOf(day) !== -1) {
+        return codes.league;
+    }
+    if (STORY_CONTINENTAL_CUP_DAYS.indexOf(day) !== -1) {
+        return codes.internationalCup;
+    }
+    if (STORY_TRANSFER_DAYS.indexOf(day) !== -1) {
+        return codes.transferMarket;
+    }
+    return null;
+}
+
+function createStoryCalendar() {
+    var calendar = [];
+    for (var day = 1; day <= STORY_CALENDAR_SLOTS; day++) {
+        var competition = getStoryDayCompetition(day);
+        calendar.push(competition
+            ? { competition: competition, opponentId: null, result: null }
+            : null);
+    }
+    return calendar;
+}
 
 function renderStoryCalendar(panel) {
     var table = document.createElement("table");
     table.className = "wizard-cup-table story-calendar-table";
     var header = document.createElement("thead");
     var headerRow = document.createElement("tr");
-    ["#", "Comp.", "Opponent", "Res."].forEach(function(label) {
+    ["Day", "Comp.", "Opponent", "Res."].forEach(function(label) {
         var cell = document.createElement("th");
         cell.scope = "col";
         cell.textContent = label;
@@ -1161,14 +1209,18 @@ function createStoryNextMatchBar() {
     return bar;
 }
 
-// Story: temporada y semana del calendario para el subtítulo, en minúsculas ("season 1, week 2").
-// La semana es la fecha del próximo partido sin resultado; la temporada todavía no existe en el
-// estado, así que por ahora es siempre 1.
-function getStorySeasonWeekLabel() {
-    var season = 1;
-    var nextFixture = getStoryNextFixture();
-    var week = nextFixture ? storyCalendar.indexOf(nextFixture) + 1 : STORY_CALENDAR_SLOTS;
-    return "season " + season + ", week " + week;
+// Story: temporada y día en curso para el subtítulo, debajo del nombre del club ("season 1, day 2")
+function getStorySeasonDayLabel() {
+    return "season " + storyCurrentSeason + ", day " + storyCurrentDay;
+}
+
+// pasa al día siguiente; después del último del calendario empieza otra temporada
+function advanceStoryDay() {
+    storyCurrentDay++;
+    if (storyCurrentDay > STORY_CALENDAR_SLOTS) {
+        storyCurrentDay = 1;
+        storyCurrentSeason++;
+    }
 }
 
 function getStoryTeamName() {
@@ -1199,6 +1251,9 @@ function renderStorySelection(list) {
     startStoryButton.addEventListener("click", function() {
         if (previewTeam) {
             storyTeamId = previewTeam.id;
+            storyCurrentSeason = 1;
+            storyCurrentDay = 1;
+            storyCalendar = createStoryCalendar();
             storyHomeCupRounds = createStoryHomeCup();
             storyChampionsCup = createStoryChampionsCup();
             storyLetdownCupRounds = createStoryLetdownCup();
@@ -3752,7 +3807,7 @@ function renderPreMatchWizard() {
         wizardContent.appendChild(list);
     }
     wizardSubtitle.textContent = isStoryPanel
-        ? getStorySeasonWeekLabel()
+        ? getStorySeasonDayLabel()
         : isStorySelection
         ? "One team, one player."
         : isSaveLoad

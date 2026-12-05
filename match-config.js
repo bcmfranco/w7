@@ -105,3 +105,31 @@ window.tournamentConfig = Object.freeze({
         })
     })
 });
+
+// ---- Story: código de una letra de cada competencia (columna "Comp." del calendario) ----
+window.storyCompetitionCodes = Object.freeze({
+    friendly: "F",
+    league: "L",
+    homeCup: "H",
+    // Champions Cup y Constellation Cup (copas internacionales) comparten la C
+    internationalCup: "C",
+    transferMarket: "T"
+});
+
+// ---- Story: clasificación a las copas (todavía no se aplica en el motor) ----
+// Al terminar la liga de cada país:
+//   - 1.º y 2.º -> Champions Cup (fase de grupos)
+//   - 3.º       -> Constellation Cup (primera ronda)
+// Al terminar la fase de grupos de la Champions Cup:
+//   - 1.º y 2.º de cada grupo -> cuartos de la Champions Cup (1A-2B, 1B-2A, 1C-2D, 1D-2C)
+//   - 3.º de cada grupo       -> segunda ronda (cuartos) de la Constellation Cup
+window.storyQualification = Object.freeze({
+    league: Object.freeze({
+        championsCup: Object.freeze([1, 2]),
+        constellationCupFirstRound: Object.freeze([3])
+    }),
+    championsCupGroups: Object.freeze({
+        championsCupKnockout: Object.freeze([1, 2]),
+        constellationCupSecondRound: Object.freeze([3])
+    })
+});
