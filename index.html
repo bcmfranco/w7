@@ -1672,6 +1672,97 @@
             overflow-x: auto;
         }
 
+        /* Story: siete pestañas en una fila que se desliza de costado en mobile */
+        .story-tabs {
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .story-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .story-tabs .wizard-cup-tab {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
+        .story-section-heading {
+            margin: 20px 0 8px;
+            font-size: 1rem;
+        }
+
+        .story-section-heading:first-child {
+            margin-top: 0;
+        }
+
+        .story-squad-group th {
+            color: var(--muted);
+        }
+
+        /* Story: barra del próximo partido, pegada abajo mientras se scrollea el panel */
+        .story-next-match {
+            position: sticky;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 20px;
+            padding: 12px 0;
+            border-top: 1px solid var(--line);
+            background: var(--surface);
+        }
+
+        .story-next-match-info {
+            min-width: 0;
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--ink);
+        }
+
+        .story-next-match .wizard-nav-button {
+            flex: 0 0 auto;
+        }
+
+        /* League: la fila del equipo de P1 marcada con el acento */
+        .story-league-table {
+            width: 100%;
+        }
+
+        .story-league-table tr.is-story-team td:first-child {
+            box-shadow: inset 4px 0 0 var(--accent);
+        }
+
+        .story-league-table tr.is-story-team td {
+            font-weight: 700;
+        }
+
+        /* Calendar: número y resultado angostos, competencia corta, rival ocupa el resto */
+        .story-calendar-table {
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .story-calendar-table th:nth-child(1),
+        .story-calendar-table td:nth-child(1) {
+            width: 3em;
+        }
+
+        .story-calendar-table th:nth-child(2),
+        .story-calendar-table td:nth-child(2) {
+            width: 4.5em;
+        }
+
+        .story-calendar-table th:nth-child(4),
+        .story-calendar-table td:nth-child(4) {
+            width: 3.5em;
+            text-align: center;
+        }
+
         .wizard-cup-table {
             width: 100%;
             border-collapse: collapse;
@@ -4457,15 +4548,32 @@
         }
 
         /* ---- branding: pantalla 0 y footer ---- */
+        /* tokens del velo sobre la foto de la pantalla 0 */
+        :root {
+            --title-veil-strong: rgba(242, 242, 242, 0.96);
+            --title-veil-mid: rgba(242, 242, 242, 0.80);
+            --title-veil-soft: rgba(242, 242, 242, 0.62);
+        }
+
+        :root[data-theme="dark"] {
+            --title-veil-strong: rgba(18, 18, 18, 0.96);
+            --title-veil-mid: rgba(18, 18, 18, 0.70);
+            --title-veil-soft: rgba(18, 18, 18, 0.42);
+        }
+
         #title-screen {
             position: fixed;
             inset: 0;
             z-index: 80;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 16px;
-            background: var(--surface);
+            flex-direction: column;
+            padding: clamp(28px, 6vh, 48px) clamp(24px, 5vw, 64px);
+            background-color: var(--surface);
+            background-image:
+                linear-gradient(90deg, var(--title-veil-strong) 22%, var(--title-veil-mid) 52%, var(--title-veil-soft)),
+                url("img/title-crowd.jpg");
+            background-position: center;
+            background-size: cover;
             color: var(--ink);
         }
 
@@ -4473,29 +4581,54 @@
             display: none;
         }
 
+        .title-screen-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.3em;
+        }
+
         .title-screen-inner {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
             gap: clamp(24px, 5vh, 48px);
-            width: 100%;
-            max-width: 760px;
+            margin: auto 0;
+        }
+
+        .title-screen-heading {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .title-screen-eyebrow {
+            color: var(--muted);
+            font-size: clamp(1rem, 2vw, 1.375rem);
+            font-weight: 300;
         }
 
         #title-screen-name {
-            margin: 0;
-            font-size: clamp(3rem, 11vw, 7rem);
-            font-weight: 300;
-            line-height: 0.95;
-            letter-spacing: -0.06em;
-        }
-
-        .title-screen-accent {
-            color: var(--accent);
+            margin: 0 0 0 -0.02em;
+            font-size: clamp(4rem, 15vw, 12.5rem);
+            font-weight: 800;
+            line-height: 0.88;
+            letter-spacing: -0.05em;
         }
 
         #title-start {
             min-width: 200px;
+            min-height: 64px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .title-screen-version {
+            color: var(--muted);
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
         }
 
         #brand-footer {
@@ -4860,10 +4993,18 @@
 <body>
     <!-- pantalla 0: nombre del juego y Start -->
     <section id="title-screen" aria-labelledby="title-screen-name">
+        <div class="title-screen-brand">
+            <img src="favicon.svg" width="22" height="22" alt="">
+            <span>PS ARGENTINA</span>
+        </div>
         <div class="title-screen-inner">
-            <h1 id="title-screen-name">Paper <span class="title-screen-accent">Soccer</span></h1>
+            <div class="title-screen-heading">
+                <span class="title-screen-eyebrow">paper soccer</span>
+                <h1 id="title-screen-name">argentina</h1>
+            </div>
             <button type="button" id="title-start" class="wizard-nav-button primary">Start</button>
         </div>
+        <span class="title-screen-version">v2</span>
     </section>
     <footer id="brand-footer" aria-hidden="true">paper soccer</footer>
     <section id="pre-match" aria-labelledby="pre-match-title">

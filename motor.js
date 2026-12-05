@@ -88,6 +88,23 @@ var wizardStep = 0;
 var selectedCompetitionId = null;
 var cupTeamSlots = [];
 var cupPlayerTeamId = null;
+// Story: el único equipo que maneja P1 (todavía no se guarda ni se juega)
+var storyTeamId = null;
+// Story: pestaña abierta del panel (se recuerda al volver)
+var storyActiveTab = "my-team";
+// League: puntos de cada equipo de la liga (todos contra todos, ida y vuelta; todavía no se juega)
+var storyLeaguePoints = {};
+// Calendar: 32 fechas { competition: "L", opponentId, result: "W" | "T" | "L" }; null = fecha sin asignar
+var storyCalendar = [];
+var STORY_TABS = [
+    { id: "my-team", label: "My Team" },
+    { id: "calendar", label: "Calendar" },
+    { id: "league", label: "League" },
+    { id: "home-cup", label: "Home Cup" },
+    { id: "champions-cup", label: "Champions Cup" },
+    { id: "constelation-cup", label: "Constelation Cup" },
+    { id: "transfers", label: "Transfers" }
+];
 var cupStarted = false;
 var cupActiveTab = "standings";
 var cupMatches = [];
@@ -700,26 +717,327 @@ function renderSaveLoad(list) {
     list.appendChild(status);
 }
 
-function renderVault(list) {
-    getCupCompetitions().forEach(function(cup) {
-        var unlocked = Boolean(vaultUnlockedCups[cup.id]);
-        var card = document.createElement("div");
-        card.className = "vault-card" + (unlocked ? " is-unlocked" : "");
-        card.setAttribute("role", "listitem");
-        var status = document.createElement("span");
-        status.className = "vault-card-status";
-        status.textContent = unlocked ? "Won" : "Locked";
-        // oculta: solo "Locked"; descubierta: el nombre de la copa y "Won"
-        if (unlocked) {
-            var name = document.createElement("strong");
-            name.className = "vault-card-name";
-            name.textContent = cup.name;
-            card.appendChild(name);
+// Story: elegir el único equipo de P1, con la misma grilla y vista previa que la copa.
+// "Start story" todavía no arranca nada: el modo está sin armar.
+// panel de la historia: pestañas arriba; al tocar una, el contenido cambia abajo sin salir de la pantalla
+function renderStoryPanel() {
+    var dashboard = document.createElement("section");
+    dashboard.className = "wizard-cup-dashboard story-dashboard";
+    dashboard.setAttribute("aria-label", "Story");
+
+    var tabs = document.createElement("div");
+    tabs.className = "wizard-cup-tabs story-tabs";
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "Sections of the story");
+    var activeButton = null;
+    STORY_TABS.forEach(function(tab) {
+        var isActive = storyActiveTab === tab.id;
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "wizard-cup-tab";
+        button.id = "story-tab-" + tab.id;
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", isActive ? "true" : "false");
+        button.setAttribute("aria-controls", "story-tab-panel");
+        button.tabIndex = isActive ? 0 : -1;
+        button.textContent = tab.label;
+        button.addEventListener("click", function() {
+            storyActiveTab = tab.id;
+            renderPreMatchWizard();
+        });
+        if (isActive) {
+            activeButton = button;
         }
-        card.appendChild(status);
-        card.setAttribute("aria-label", unlocked ? cup.name + ": won" : "Locked cup");
-        list.appendChild(card);
+        tabs.appendChild(button);
     });
+    dashboard.appendChild(tabs);
+
+    var panel = document.createElement("div");
+    panel.id = "story-tab-panel";
+    panel.className = "wizard-cup-tab-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", "story-tab-" + storyActiveTab);
+    // contenido de cada apartado: por ahora solo My Team tiene algo
+    if (storyActiveTab === "my-team") {
+        renderStoryMyTeam(panel);
+    } else if (storyActiveTab === "calendar") {
+        renderStoryCalendar(panel);
+    } else if (storyActiveTab === "league") {
+        renderStoryLeague(panel);
+    }
+    dashboard.appendChild(panel);
+    dashboard.appendChild(createStoryNextMatchBar());
+    wizardContent.appendChild(dashboard);
+
+    // en mobile la fila se desliza: centrar la pestaña activa
+    if (activeButton) {
+        tabs.scrollLeft = activeButton.offsetLeft - (tabs.clientWidth - activeButton.offsetWidth) / 2;
+    }
+}
+
+// My Team: la plantilla (titulares y suplentes) y abajo Stats, vacío por ahora
+function renderStoryMyTeam(panel) {
+    var team = tournamentTeams.find(function(candidate) {
+        return candidate.id === storyTeamId;
+    });
+    if (!team) {
+        return;
+    }
+
+    var squadHeading = document.createElement("h3");
+    squadHeading.className = "story-section-heading";
+    squadHeading.textContent = "Squad";
+    panel.appendChild(squadHeading);
+
+    var table = document.createElement("table");
+    table.className = "wizard-cup-table story-squad-table";
+    var header = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    ["Pos.", "Player", "Energy"].forEach(function(label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+    });
+    header.appendChild(headerRow);
+    table.appendChild(header);
+
+    var body = document.createElement("tbody");
+    var groups = [
+        { label: "Starters", players: team.lineup || [] },
+        { label: "Substitutes", players: team.substitutes || [] }
+    ];
+    groups.forEach(function(group) {
+        if (!group.players.length) {
+            return;
+        }
+        var groupRow = document.createElement("tr");
+        groupRow.className = "story-squad-group";
+        var groupCell = document.createElement("th");
+        groupCell.scope = "colgroup";
+        groupCell.colSpan = 3;
+        groupCell.textContent = group.label;
+        groupRow.appendChild(groupCell);
+        body.appendChild(groupRow);
+
+        group.players.forEach(function(player) {
+            var row = document.createElement("tr");
+            [getPositionLabel(player.position), player.name, player.energy].forEach(function(value, columnIndex) {
+                var cell = document.createElement("td");
+                cell.textContent = String(value);
+                if (columnIndex === 1) {
+                    cell.className = "wizard-cup-team-name";
+                }
+                row.appendChild(cell);
+            });
+            body.appendChild(row);
+        });
+    });
+    table.appendChild(body);
+    panel.appendChild(table);
+
+    var statsHeading = document.createElement("h3");
+    statsHeading.className = "story-section-heading";
+    statsHeading.textContent = "Stats";
+    panel.appendChild(statsHeading);
+    // Stats: vacío por ahora
+}
+
+// Calendar: 32 fechas. Columnas: número, competencia (ej. "L" liga), rival y resultado (W / T / L).
+// Por ahora solo los números: el resto se llena cuando exista el calendario de la historia.
+var STORY_CALENDAR_SLOTS = 32;
+
+function renderStoryCalendar(panel) {
+    var table = document.createElement("table");
+    table.className = "wizard-cup-table story-calendar-table";
+    var header = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    ["#", "Comp.", "Opponent", "Res."].forEach(function(label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+    });
+    header.appendChild(headerRow);
+    table.appendChild(header);
+
+    var body = document.createElement("tbody");
+    for (var slot = 1; slot <= STORY_CALENDAR_SLOTS; slot++) {
+        var row = document.createElement("tr");
+        var fixture = storyCalendar[slot - 1] || null;
+        var opponent = fixture && getStoryTeam(fixture.opponentId);
+        [
+            String(slot),
+            fixture ? fixture.competition || "" : "",
+            opponent ? opponent.name : "",
+            fixture ? fixture.result || "" : ""
+        ].forEach(function(value, columnIndex) {
+            var cell = document.createElement("td");
+            cell.textContent = value;
+            if (columnIndex === 2) {
+                cell.className = "wizard-cup-team-name";
+            }
+            row.appendChild(cell);
+        });
+        body.appendChild(row);
+    }
+    table.appendChild(body);
+    panel.appendChild(table);
+}
+
+// League: tabla de la liga del país del equipo de P1 (misma region), ordenada por puntos.
+// Solo posición, equipo y puntos: sin diferencia de gol. A igual puntaje, el orden de teams.js.
+function renderStoryLeague(panel) {
+    var storyTeam = tournamentTeams.find(function(candidate) {
+        return candidate.id === storyTeamId;
+    });
+    if (!storyTeam) {
+        return;
+    }
+    var standings = tournamentTeams.filter(function(team) {
+        return team.region === storyTeam.region;
+    }).map(function(team, index) {
+        return { team: team, points: storyLeaguePoints[team.id] || 0, index: index };
+    }).sort(function(first, second) {
+        return second.points - first.points || first.index - second.index;
+    });
+
+    var table = document.createElement("table");
+    table.className = "wizard-cup-table story-league-table";
+    var header = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    ["Pos.", "Team", "Pts"].forEach(function(label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+    });
+    header.appendChild(headerRow);
+    table.appendChild(header);
+
+    var body = document.createElement("tbody");
+    standings.forEach(function(standing, position) {
+        var row = document.createElement("tr");
+        if (standing.team.id === storyTeam.id) {
+            row.className = "is-story-team";
+        }
+        [position + 1, standing.team.name, standing.points].forEach(function(value, columnIndex) {
+            var cell = document.createElement("td");
+            cell.textContent = String(value);
+            if (columnIndex === 1) {
+                cell.className = "wizard-cup-team-name";
+            }
+            row.appendChild(cell);
+        });
+        body.appendChild(row);
+    });
+    table.appendChild(body);
+    panel.appendChild(table);
+}
+
+function getStoryTeam(teamId) {
+    return tournamentTeams.find(function(candidate) {
+        return candidate.id === teamId;
+    }) || null;
+}
+
+// próximo partido: la primera fecha del calendario con rival y sin resultado
+function getStoryNextFixture() {
+    for (var index = 0; index < storyCalendar.length; index++) {
+        var fixture = storyCalendar[index];
+        if (fixture && fixture.opponentId && !fixture.result) {
+            return fixture;
+        }
+    }
+    return null;
+}
+
+// barra fija abajo del panel: el próximo rival a la izquierda y "Next match" a la derecha
+function createStoryNextMatchBar() {
+    var bar = document.createElement("div");
+    bar.className = "story-next-match";
+    var fixture = getStoryNextFixture();
+    var opponent = fixture && getStoryTeam(fixture.opponentId);
+
+    var info = document.createElement("p");
+    info.className = "story-next-match-info";
+    info.textContent = opponent
+        ? (fixture.competition ? fixture.competition + " · " : "") + "vs " + opponent.name
+        : "No matches scheduled";
+    bar.appendChild(info);
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "wizard-nav-button primary";
+    button.textContent = "Next match";
+    button.disabled = !opponent;
+    // jugar el partido: todavía sin armar
+    bar.appendChild(button);
+    return bar;
+}
+
+function getStoryTeamName() {
+    var team = tournamentTeams.find(function(candidate) {
+        return candidate.id === storyTeamId;
+    });
+    return team ? team.name : "";
+}
+
+function renderStorySelection(list) {
+    var previewTeam = tournamentTeams.find(function(team) {
+        return team.id === previewTeamId;
+    });
+    var preview = document.createElement("section");
+    preview.className = "wizard-team-slot wizard-cup-preview" + (previewTeam ? "" : " is-empty");
+    var previewName = document.createElement("strong");
+    previewName.textContent = previewTeam ? previewTeam.name : "Pick a team";
+    preview.appendChild(previewName);
+    preview.appendChild(createTeamEnergy(previewTeam || null));
+    var startStoryButton = document.createElement("button");
+    startStoryButton.type = "button";
+    startStoryButton.className = "wizard-nav-button primary";
+    startStoryButton.textContent = "Start story";
+    startStoryButton.disabled = !previewTeam;
+    startStoryButton.classList.toggle("is-reserved", !previewTeam);
+    startStoryButton.setAttribute("aria-hidden", previewTeam ? "false" : "true");
+    startStoryButton.tabIndex = previewTeam ? 0 : -1;
+    startStoryButton.addEventListener("click", function() {
+        if (previewTeam) {
+            storyTeamId = previewTeam.id;
+            previewTeamId = null;
+            wizardStep = 10;
+            renderPreMatchWizard();
+        }
+    });
+    preview.appendChild(startStoryButton);
+    wizardContent.appendChild(preview);
+
+    var storyWarning = document.createElement("div");
+    storyWarning.className = "wizard-cup-warning";
+    var warningText = document.createElement("p");
+    warningText.textContent = "Starting a new story may overwrite your saved story.";
+    storyWarning.appendChild(warningText);
+    wizardContent.appendChild(storyWarning);
+
+    list.className = "wizard-team-list";
+    wizardContent.appendChild(list);
+    renderWizardTeamGrid(
+        list,
+        function(team) {
+            return team.id === previewTeamId;
+        },
+        function() {
+            return false;
+        },
+        function(team) {
+            previewTeamId = team.id;
+            renderPreMatchWizard();
+        }
+    );
+}
+
+function renderVault(list) {
+    // versión 2: el Vault queda vacío hasta definir qué va adentro
 }
 
 function renderCupStandings(panel) {
@@ -2701,9 +3019,11 @@ function renderPreMatchWizard() {
     var isTournamentSelection = wizardStep === 6;
     var isVault = wizardStep === 7;
     var isSaveLoad = wizardStep === 8;
+    var isStorySelection = wizardStep === 9;
+    var isStoryPanel = wizardStep === 10;
     var selectedCupCompetition = getSelectedCup();
     var isCupSelection = wizardStep === 5 && selectedCupCompetition !== null;
-    wizardProgress.classList.toggle("hidden", isTournamentSelection || isVault || isSaveLoad);
+    wizardProgress.classList.toggle("hidden", isTournamentSelection || isVault || isSaveLoad || isStorySelection || isStoryPanel);
     footer.classList.remove("hidden");
     var progressStep = isCupSelection ? 2 : isTournamentSelection ? 1 : Math.min(wizardStep + 1, 4);
     var progressMax = isCupSelection ? 2 : 4;
@@ -2716,11 +3036,15 @@ function renderPreMatchWizard() {
     // en los paneles de la pantalla previa solo está "Done", que vuelve a la pantalla previa
     wizardBackButton.classList.toggle("hidden", wizardStep === 0 || isPreMatchPanel);
     document.getElementById("wizard-start").classList.add("hidden");
-    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection || isPreMatchHub || isVault || isSaveLoad);
+    wizardNextButton.classList.toggle("hidden", wizardStep <= 1 || isCupSelection || isTournamentSelection || isPreMatchHub || isVault || isSaveLoad || isStorySelection || isStoryPanel);
 
     var heading = document.createElement("h2");
     heading.className = "wizard-step-heading";
-    heading.textContent = isSaveLoad
+    heading.textContent = isStoryPanel
+        ? "Story"
+        : isStorySelection
+        ? "Choose your team"
+        : isSaveLoad
         ? "Save / Load"
         : isVault
         ? "Vault"
@@ -2753,6 +3077,10 @@ function renderPreMatchWizard() {
         list.className = "wizard-save-load";
         renderSaveLoad(list);
         wizardContent.appendChild(list);
+    } else if (isStoryPanel) {
+        renderStoryPanel();
+    } else if (isStorySelection) {
+        renderStorySelection(list);
     } else if (isVault) {
         list.className = "vault-grid";
         list.setAttribute("role", "list");
@@ -2771,15 +3099,18 @@ function renderPreMatchWizard() {
         list.appendChild(friendlyButton);
         list.classList.add("wizard-competition-list");
 
-        var tournamentButton = document.createElement("button");
-        tournamentButton.type = "button";
-        tournamentButton.className = "wizard-choice wizard-match-type";
-        tournamentButton.textContent = "Cup";
-        tournamentButton.addEventListener("click", function() {
-            wizardStep = 6;
+        // Story: modo nuevo de la versión 2; por ahora solo la elección del equipo
+        var storyButton = document.createElement("button");
+        storyButton.type = "button";
+        storyButton.className = "wizard-choice wizard-match-type";
+        storyButton.textContent = "Story";
+        storyButton.addEventListener("click", function() {
+            previewTeamId = null;
+            teamGridPage = 0;
+            wizardStep = 9;
             renderPreMatchWizard();
         });
-        list.appendChild(tournamentButton);
+        list.appendChild(storyButton);
 
         var vaultButton = document.createElement("button");
         vaultButton.type = "button";
@@ -2790,16 +3121,6 @@ function renderPreMatchWizard() {
             renderPreMatchWizard();
         });
         list.appendChild(vaultButton);
-
-        var saveLoadButton = document.createElement("button");
-        saveLoadButton.type = "button";
-        saveLoadButton.className = "wizard-choice wizard-match-type";
-        saveLoadButton.textContent = "Save / Load";
-        saveLoadButton.addEventListener("click", function() {
-            wizardStep = 8;
-            renderPreMatchWizard();
-        });
-        list.appendChild(saveLoadButton);
 
         var themeButton = document.createElement("button");
         themeButton.type = "button";
@@ -3221,7 +3542,11 @@ function renderPreMatchWizard() {
     if (wizardStep === 3) {
         wizardContent.appendChild(list);
     }
-    wizardSubtitle.textContent = isSaveLoad
+    wizardSubtitle.textContent = isStoryPanel
+        ? getStoryTeamName()
+        : isStorySelection
+        ? "One team, one player."
+        : isSaveLoad
         ? "Your progress."
         : isVault
         ? "Your trophies."
@@ -3586,7 +3911,7 @@ wizardBackButton.addEventListener("click", function() {
         pendingNewCupId = null;
         selectedCompetitionId = tournamentConfig.competitions.friendly.id;
     }
-    wizardStep = wizardStep === 5 ? 6 : wizardStep === 6 || wizardStep === 7 || wizardStep === 8 ? 0 : Math.max(0, wizardStep - 1);
+    wizardStep = wizardStep === 10 ? 9 : wizardStep === 5 ? 6 : wizardStep === 6 || wizardStep === 7 || wizardStep === 8 || wizardStep === 9 ? 0 : Math.max(0, wizardStep - 1);
     pendingLineupSwap = null;
     renderPreMatchWizard();
 });
