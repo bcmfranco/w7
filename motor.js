@@ -76,13 +76,12 @@ var lastLineupChange = null;
 var teamGridPage = 0;
 var teamsPerPage = 16;
 var teamGridRegionOrder = [
-    "europa1",
-    "europa2",
-    "america1",
-    "america2",
-    "africa",
-    "asia",
-    "club",
+    "argentina",
+    "brasil",
+    "inglaterra",
+    "francia",
+    "alemania",
+    "italia",
     "especial"
 ];
 var wizardStep = 0;

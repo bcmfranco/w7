@@ -47,7 +47,7 @@ window.tournamentConfig = Object.freeze({
             format: tournamentFormats.roundRobin,
             teamCount: 8,
             // solo clubes
-            regions: Object.freeze(["club"])
+            regions: Object.freeze(["argentina", "brasil", "inglaterra", "francia", "alemania", "italia"])
         }),
         kirinCup: Object.freeze({
             id: "kirin-cup",
@@ -55,7 +55,7 @@ window.tournamentConfig = Object.freeze({
             format: tournamentFormats.elimination,
             teamCount: 8,
             // solo selecciones nacionales (ni clubes ni especiales)
-            regions: Object.freeze(["europa1", "europa2", "america1", "america2", "asia", "africa"])
+            regions: Object.freeze(["argentina", "brasil", "inglaterra", "francia", "alemania", "italia"])
         }),
         // copas continentales: eliminación directa, solo con selecciones de las regiones indicadas
         europeCup: Object.freeze({
@@ -63,28 +63,28 @@ window.tournamentConfig = Object.freeze({
             name: "Europe Cup",
             format: tournamentFormats.elimination,
             teamCount: 16,
-            regions: Object.freeze(["europa1", "europa2"])
+            regions: Object.freeze(["inglaterra", "francia", "alemania", "italia"])
         }),
         americaCup: Object.freeze({
             id: "america-cup",
             name: "America Cup",
             format: tournamentFormats.elimination,
             teamCount: 16,
-            regions: Object.freeze(["america1", "america2"])
+            regions: Object.freeze(["argentina", "brasil"])
         }),
         africaCup: Object.freeze({
             id: "africa-cup",
             name: "Africa Cup",
             format: tournamentFormats.elimination,
             teamCount: 8,
-            regions: Object.freeze(["africa"])
+            regions: Object.freeze(["francia", "italia"]) // provisorio: no hay equipos africanos
         }),
         asiaCup: Object.freeze({
             id: "asia-cup",
             name: "Asia Cup",
             format: tournamentFormats.elimination,
             teamCount: 8,
-            regions: Object.freeze(["asia"])
+            regions: Object.freeze(["inglaterra", "alemania"]) // provisorio: no hay equipos asiáticos
         })
     })
 });

@@ -57,4 +57,48 @@ Vanilla JS, sin build ni dependencias. Se abre `index.html` directo.
 - **Equipos:** _(completar)_
 - **Modos de torneo:** _(completar)_
 - **Complejidad:** _(completar: reglas nuevas, más o menos acciones, etc.)_
-- **Estilo visual:** _(completar)_
+- **Estilo visual:** Metro minimalista con fotos tenues de fondo en menús; ver "Guía de estilo v2".
+
+## Guía de estilo v2 (menús y pantallas fuera del partido)
+
+Alcance: todo lo previo y posterior al partido (pantalla 0, wizard, hub, alineaciones, copas, Vault,
+Save / Load, campeón). **La cancha y la pantalla de partido no cambian por ahora**; se ajustan de a poco
+y aparte. Referencia visual: el lienzo "PS Argentina, bocetos de estética v2" (direcciones A y B).
+
+**Base: Metro minimalista + fotos tenues de fondo**
+- Plano: sin sombras, sin degradés decorativos, sin bordes redondeados (salvo los dados). Nada de
+  Material Design: ni elevación, ni ripples, ni botones flotantes, ni tarjetas con sombra.
+- Cada pantalla de menú puede tener **una** imagen de fondo (estadio, hinchada, cancha), siempre
+  atenuada: en gris o casi gris, tapada por un velo del color del fondo para que se vea entre un 10 y un
+  25 %. La imagen es ambiente, nunca información: el texto se tiene que leer igual sin ella.
+- El velo va con un `linear-gradient` del token de fondo con alfa sobre la imagen; la zona donde hay
+  texto queda más tapada que el resto. Contraste mínimo 4.5:1 sobre el peor punto de la foto.
+- Las imágenes son locales (carpeta del repo), livianas (JPG, ancho ~1600 px) y sin build.
+
+**Tipografía: mucho texto limpio**
+- Una sola familia sans (la del sistema: Segoe UI / Helvetica / Arial); monoespaciada solo en la crónica.
+- Jerarquía por tamaño y peso, no por color ni cajas: títulos grandes y livianos (300) o muy pesados
+  (800) en minúscula, al estilo panorama de Metro; rótulos chicos en mayúscula con espaciado (`.15em`).
+- Escala de referencia: título 84-128 px, nombre en tile 30-34 px, cuerpo 15-18 px, rótulo 13 px.
+- Alinear todo a la izquierda sobre una grilla; aire generoso (padding de pantalla 48-64 px, gap 8 px
+  entre tiles, 32-36 px entre bloques).
+
+**Tiles y botones**
+- Tiles rectangulares planos con fondo de superficie semitransparente (que deje ver apenas la foto):
+  rótulo arriba, dato fuerte abajo. Un tile destacado puede ir invertido (fondo tinta, texto papel).
+- Botones **autodescriptivos**: el texto dice exactamente qué pasa (`Kick off`, `Continue cup`,
+  `Edit lineups`, `Load save code`), nunca `OK`, `Go` o solo un ícono. Si hay ícono, acompaña al texto.
+- Un solo botón principal por pantalla, en verde de acento con texto oscuro y en mayúscula; los demás
+  en superficie elevada. Altura mínima 44 px (táctil), principal 56-64 px.
+- Navegación de secciones como texto plano, con la sección activa subrayada en verde.
+
+**Color**
+- Base en blanco y negro (tokens actuales de `:root` y modo noche). Verde `#b3d334` solo para la acción
+  principal, la sección activa y los indicadores (minuto, estado "In progress").
+- Los colores de cada equipo solo como franja (borde superior o lateral de su tile), nunca de fondo
+  completo en menús.
+- Modo día y noche se mantienen: cada token nuevo (velo, superficie translúcida) necesita ambos valores.
+
+**Idioma**
+- La interfaz va toda en **inglés**, en sentence case para botones y textos; mayúscula solo para el
+  botón principal y los rótulos chicos.
