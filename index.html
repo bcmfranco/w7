@@ -1728,6 +1728,33 @@
             flex: 0 0 auto;
         }
 
+        /* Champions Cup: grupos de a dos por fila; uno debajo del otro en mobile */
+        .story-group-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .story-group-table {
+            width: 100%;
+        }
+
+        .story-group-table caption {
+            padding-bottom: 6px;
+            text-align: left;
+            font-weight: 700;
+        }
+
+        .story-group-table tr.is-story-team td:first-child {
+            box-shadow: inset 4px 0 0 var(--accent);
+        }
+
+        @media (max-width: 560px) {
+            .story-group-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
         /* League: la fila del equipo de P1 marcada con el acento */
         .story-league-table {
             width: 100%;
@@ -3586,6 +3613,12 @@
         #pre-match-subtitle,
         #pre-match #theme-toggle {
             display: none;
+        }
+
+        /* Story: el subtítulo vuelve, con temporada y semana en minúsculas */
+        #pre-match.is-story-panel #pre-match-subtitle {
+            display: block;
+            text-transform: lowercase;
         }
 
         /* ---- alineaciones antes del partido: la formación, un selector simple ---- */

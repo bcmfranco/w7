@@ -33,6 +33,23 @@ window.tournamentConfig = Object.freeze({
             advance: "winner",
             extraTime: true,
             penalties: true
+        }),
+        // grupos + eliminación (Champions Cup de Story): 4 grupos de 4, todos contra todos a una rueda;
+        // pasan los 2 primeros y se cruzan 1A-2B, 1B-2A, 1C-2D, 1D-2C, después eliminación directa
+        "round-elimination": Object.freeze({
+            schedule: "groups-then-single-elimination",
+            groupCount: 4,
+            teamsPerGroup: 4,
+            qualifiersPerGroup: 2,
+            groupMatchesPerPair: 1,
+            knockoutPairs: Object.freeze([
+                Object.freeze(["1A", "2B"]),
+                Object.freeze(["1B", "2A"]),
+                Object.freeze(["1C", "2D"]),
+                Object.freeze(["1D", "2C"])
+            ]),
+            extraTime: true,
+            penalties: true
         })
     }),
     competitions: Object.freeze({

@@ -96,6 +96,12 @@ var storyActiveTab = "my-team";
 var storyLeaguePoints = {};
 // Calendar: 32 fechas { competition: "L", opponentId, result: "W" | "T" | "L" }; null = fecha sin asignar
 var storyCalendar = [];
+// Home Cup: los 8 equipos de la liga en eliminación directa a partido único (cuadro de la copa)
+var storyHomeCupRounds = [];
+// Champions Cup: grupos { name: "A", teamIds: [4] } (filas fijas), points por equipo + cuadro de eliminación; sin equipos hasta definir la clasificación
+var storyChampionsCup = null;
+// Letdown Cup: eliminación directa con una ronda extra donde entran los que vienen de la Champions Cup
+var storyLetdownCupRounds = [];
 var STORY_TABS = [
     { id: "my-team", label: "My Team" },
     { id: "calendar", label: "Calendar" },
@@ -410,7 +416,10 @@ function startCupSelection(cup) {
     renderPreMatchWizard();
 }
 
-function createKirinBracket() {
+// slots y playerTeamId opcionales: sin argumentos usa la copa; Story pasa los suyos (Home Cup)
+function createKirinBracket(slots, playerTeamId) {
+    var cupTeamSlots = slots || window.cupTeamSlots;
+    var cupPlayerTeamId = slots ? playerTeamId : window.cupPlayerTeamId;
     var roundCount = Math.log2(cupTeamSlots.length);
     var rounds = [];
     var roundNames = ["Round of 16", "Quarter-finals", "Semi-finals", "Final"];
@@ -764,6 +773,12 @@ function renderStoryPanel() {
         renderStoryCalendar(panel);
     } else if (storyActiveTab === "league") {
         renderStoryLeague(panel);
+    } else if (storyActiveTab === "home-cup") {
+        renderStoryHomeCup(panel);
+    } else if (storyActiveTab === "champions-cup") {
+        renderStoryChampionsCup(panel);
+    } else if (storyActiveTab === "constelation-cup") {
+        renderKirinBracket(panel, storyLetdownCupRounds, storyTeamId, "Constelation Cup");
     }
     dashboard.appendChild(panel);
     dashboard.appendChild(createStoryNextMatchBar());
@@ -935,6 +950,176 @@ function renderStoryLeague(panel) {
     panel.appendChild(table);
 }
 
+// Home Cup: los equipos de la liga de P1 en orden aleatorio, así P1 cae en un lugar al azar del cuadro.
+// Necesita 8 equipos (potencia de 2); si la liga no los tiene (ej. un especial), no hay copa.
+var STORY_HOME_CUP_TEAMS = 8;
+
+function createStoryHomeCup() {
+    var storyTeam = getStoryTeam(storyTeamId);
+    if (!storyTeam) {
+        return [];
+    }
+    var slots = tournamentTeams.filter(function(team) {
+        return team.region === storyTeam.region;
+    }).map(function(team) {
+        return team.id;
+    });
+    if (slots.length !== STORY_HOME_CUP_TEAMS) {
+        return [];
+    }
+    for (var index = slots.length - 1; index > 0; index--) {
+        var swapIndex = Math.floor(Math.random() * (index + 1));
+        var swapTeamId = slots[index];
+        slots[index] = slots[swapIndex];
+        slots[swapIndex] = swapTeamId;
+    }
+    return createKirinBracket(slots, storyTeam.id);
+}
+
+function renderStoryHomeCup(panel) {
+    if (!storyHomeCupRounds.length) {
+        var empty = document.createElement("p");
+        empty.className = "wizard-cup-empty-state";
+        empty.textContent = "No Home Cup for this team.";
+        panel.appendChild(empty);
+        return;
+    }
+    renderKirinBracket(panel, storyHomeCupRounds, storyTeamId, "Home Cup");
+}
+
+// Champions Cup: formato "round-elimination" de match-config.js. Los grupos quedan vacíos
+// hasta definir cómo se clasifica; los cuartos se arman con los cruces 1A-2B, 1B-2A...
+function createStoryChampionsCup() {
+    var rules = tournamentConfig.formatRules[tournamentConfig.formats.roundElimination];
+    var groups = [];
+    for (var groupIndex = 0; groupIndex < rules.groupCount; groupIndex++) {
+        var teamIds = [];
+        for (var slot = 0; slot < rules.teamsPerGroup; slot++) {
+            teamIds.push(null);
+        }
+        groups.push({ name: String.fromCharCode(65 + groupIndex), teamIds: teamIds });
+    }
+    var knockoutSlots = [];
+    rules.knockoutPairs.forEach(function() {
+        knockoutSlots.push(null, null);
+    });
+    var rounds = createKirinBracket(knockoutSlots, storyTeamId);
+    rounds[0].matches.forEach(function(match, matchIndex) {
+        match.seedLabels = rules.knockoutPairs[matchIndex].slice();
+    });
+    return { groups: groups, points: {}, rounds: rounds };
+}
+
+function renderStoryChampionsCup(panel) {
+    if (!storyChampionsCup) {
+        return;
+    }
+    var groupsHeading = document.createElement("h3");
+    groupsHeading.className = "story-section-heading";
+    groupsHeading.textContent = "Group stage";
+    panel.appendChild(groupsHeading);
+
+    var groupGrid = document.createElement("div");
+    groupGrid.className = "story-group-grid";
+    storyChampionsCup.groups.forEach(function(group) {
+        var table = document.createElement("table");
+        table.className = "wizard-cup-table story-group-table";
+        var caption = document.createElement("caption");
+        caption.textContent = "Group " + group.name;
+        table.appendChild(caption);
+        var header = document.createElement("thead");
+        var headerRow = document.createElement("tr");
+        // sin columna de posición: cada equipo queda fijo en su fila (orden del sorteo) y suma puntos ahí,
+        // así se ve claro quién jugó con quién
+        ["Team", "Pts"].forEach(function(label) {
+            var cell = document.createElement("th");
+            cell.scope = "col";
+            cell.textContent = label;
+            headerRow.appendChild(cell);
+        });
+        header.appendChild(headerRow);
+        table.appendChild(header);
+        var body = document.createElement("tbody");
+        group.teamIds.forEach(function(teamId) {
+            var team = teamId ? getStoryTeam(teamId) : null;
+            var row = document.createElement("tr");
+            if (team && team.id === storyTeamId) {
+                row.className = "is-story-team";
+            }
+            var points = team ? storyChampionsCup.points[team.id] || 0 : "";
+            [team ? team.name : "", String(points)].forEach(function(value, columnIndex) {
+                var cell = document.createElement("td");
+                cell.textContent = value;
+                if (columnIndex === 0) {
+                    cell.className = "wizard-cup-team-name";
+                }
+                row.appendChild(cell);
+            });
+            body.appendChild(row);
+        });
+        table.appendChild(body);
+        groupGrid.appendChild(table);
+    });
+    panel.appendChild(groupGrid);
+
+    var knockoutHeading = document.createElement("h3");
+    knockoutHeading.className = "story-section-heading";
+    knockoutHeading.textContent = "Knockout stage";
+    panel.appendChild(knockoutHeading);
+    renderKirinBracket(panel, storyChampionsCup.rounds, storyTeamId, "Champions Cup");
+}
+
+// Letdown Cup: 8 equipos en la primera ronda (quedan 4); a esos 4 se suman los 4 terceros de grupo
+// de la Champions Cup y se juegan cuartos; después semis y final. Todo a partido único.
+// Mismo formato de rondas que createKirinBracket, así lo dibuja renderKirinBracket.
+// Por ahora sin equipos: falta definir quiénes juegan la primera ronda.
+var STORY_LETDOWN_FIRST_ROUND_TEAMS = 8;
+var STORY_LETDOWN_CHAMPIONS_ENTRANTS = 4;
+
+function createStoryLetdownCup() {
+    var rounds = [];
+    var firstRound = { name: "First round", matches: [] };
+    for (var index = 0; index < STORY_LETDOWN_FIRST_ROUND_TEAMS / 2; index++) {
+        firstRound.matches.push({
+            id: "round-1-match-" + (index + 1), round: 1,
+            homeTeamId: null, awayTeamId: null, sourceMatchIndexes: null, result: null
+        });
+    }
+    rounds.push(firstRound);
+
+    // segunda ronda: ganador de cada cruce de la primera contra un equipo que viene de la Champions
+    var secondRound = { name: "Quarter-finals", matches: [] };
+    for (var entrant = 0; entrant < STORY_LETDOWN_CHAMPIONS_ENTRANTS; entrant++) {
+        secondRound.matches.push({
+            id: "round-2-match-" + (entrant + 1), round: 2,
+            homeTeamId: null, awayTeamId: null,
+            sourceMatchIndexes: [entrant, null],
+            seedLabels: [
+                "Winner first round " + (entrant + 1),
+                "3rd Group " + String.fromCharCode(65 + entrant)
+            ],
+            result: null
+        });
+    }
+    rounds.push(secondRound);
+
+    ["Semi-finals", "Final"].forEach(function(name) {
+        var previous = rounds[rounds.length - 1];
+        var round = { name: name, matches: [] };
+        for (var matchIndex = 0; matchIndex < previous.matches.length / 2; matchIndex++) {
+            round.matches.push({
+                id: "round-" + (rounds.length + 1) + "-match-" + (matchIndex + 1),
+                round: rounds.length + 1,
+                homeTeamId: null, awayTeamId: null,
+                sourceMatchIndexes: [matchIndex * 2, matchIndex * 2 + 1],
+                result: null
+            });
+        }
+        rounds.push(round);
+    });
+    return rounds;
+}
+
 function getStoryTeam(teamId) {
     return tournamentTeams.find(function(candidate) {
         return candidate.id === teamId;
@@ -976,6 +1161,16 @@ function createStoryNextMatchBar() {
     return bar;
 }
 
+// Story: temporada y semana del calendario para el subtítulo, en minúsculas ("season 1, week 2").
+// La semana es la fecha del próximo partido sin resultado; la temporada todavía no existe en el
+// estado, así que por ahora es siempre 1.
+function getStorySeasonWeekLabel() {
+    var season = 1;
+    var nextFixture = getStoryNextFixture();
+    var week = nextFixture ? storyCalendar.indexOf(nextFixture) + 1 : STORY_CALENDAR_SLOTS;
+    return "season " + season + ", week " + week;
+}
+
 function getStoryTeamName() {
     var team = tournamentTeams.find(function(candidate) {
         return candidate.id === storyTeamId;
@@ -1004,6 +1199,9 @@ function renderStorySelection(list) {
     startStoryButton.addEventListener("click", function() {
         if (previewTeam) {
             storyTeamId = previewTeam.id;
+            storyHomeCupRounds = createStoryHomeCup();
+            storyChampionsCup = createStoryChampionsCup();
+            storyLetdownCupRounds = createStoryLetdownCup();
             previewTeamId = null;
             wizardStep = 10;
             renderPreMatchWizard();
@@ -1081,13 +1279,17 @@ function renderCupStandings(panel) {
     panel.appendChild(table);
 }
 
-function renderKirinBracket(panel) {
+// rounds, playerTeamId y cupName opcionales: sin ellos dibuja la copa; Story pasa la Home Cup
+function renderKirinBracket(panel, rounds, playerTeamId, cupName) {
+    var kirinRounds = rounds || window.kirinRounds;
+    var cupPlayerTeamId = rounds ? playerTeamId : window.cupPlayerTeamId;
+    var bracketName = cupName || (getSelectedCup() ? getSelectedCup().name : "the cup");
     var bracket = document.createElement("div");
     bracket.className = "wizard-kirin-bracket";
     // cantidad de columnas según las rondas: 3 con 8 equipos, 4 con 16
     bracket.style.gridTemplateColumns = "repeat(" + kirinRounds.length + ", minmax(200px, 1fr))";
     bracket.style.minWidth = (kirinRounds.length * 215) + "px";
-    bracket.setAttribute("aria-label", "Knockout bracket of " + (getSelectedCup() ? getSelectedCup().name : "the cup"));
+    bracket.setAttribute("aria-label", "Knockout bracket of " + bracketName);
 
     kirinRounds.forEach(function(round, roundIndex) {
         var roundColumn = document.createElement("section");
@@ -1118,6 +1320,8 @@ function renderKirinBracket(panel) {
                 if (team) {
                     teamName.textContent = team.name +
                         (team.id === cupPlayerTeamId ? " · P1" : " · COM");
+                } else if (match.seedLabels) {
+                    teamName.textContent = match.seedLabels[teamIndex];
                 } else if (sourceMatches) {
                     teamName.textContent = "Winner " +
                         (kirinRounds[roundIndex - 1].name.toLowerCase()) +
@@ -1161,7 +1365,7 @@ function renderKirinBracket(panel) {
         champion.className = "wizard-kirin-champion";
         champion.textContent = championTeam
             ? "Champion: " + championTeam.name
-            : (getSelectedCup() ? getSelectedCup().name : "The cup") + " finished.";
+            : bracketName + " finished.";
         panel.appendChild(champion);
     }
 }
@@ -3021,6 +3225,11 @@ function renderPreMatchWizard() {
     var isSaveLoad = wizardStep === 8;
     var isStorySelection = wizardStep === 9;
     var isStoryPanel = wizardStep === 10;
+    // Story: el título grande es el nombre del equipo y el subtítulo, temporada y semana
+    document.getElementById("pre-match").classList.toggle("is-story-panel", isStoryPanel);
+    if (isStoryPanel) {
+        title.textContent = getStoryTeamName();
+    }
     var selectedCupCompetition = getSelectedCup();
     var isCupSelection = wizardStep === 5 && selectedCupCompetition !== null;
     wizardProgress.classList.toggle("hidden", isTournamentSelection || isVault || isSaveLoad || isStorySelection || isStoryPanel);
@@ -3543,7 +3752,7 @@ function renderPreMatchWizard() {
         wizardContent.appendChild(list);
     }
     wizardSubtitle.textContent = isStoryPanel
-        ? getStoryTeamName()
+        ? getStorySeasonWeekLabel()
         : isStorySelection
         ? "One team, one player."
         : isSaveLoad
