@@ -114,6 +114,8 @@ var storyCurrentSeason = 1;
 var storyCurrentDay = 1;
 // fecha del calendario que se está jugando (null fuera de un partido de Story)
 var storyCurrentFixture = null;
+// el DT está eligiendo club nuevo en el mercado (días 31-32): el picker de Story cambia de equipo sin reiniciar la historia
+var storyChangingClub = false;
 // Home Cup: los 8 equipos de la liga en eliminación directa a partido único (cuadro de la copa)
 var storyHomeCupRounds = [];
 // Champions Cup: grupos { name: "A", teamIds: [4] } (filas fijas), points por equipo + cuadro de eliminación; sin equipos hasta definir la clasificación
@@ -987,7 +989,9 @@ function renderStoryLeague(panel) {
     // solo la liga que juega P1 (las demás ligas no se muestran), con su nombre arriba
     var leagueHeading = document.createElement("h3");
     leagueHeading.className = "story-section-heading";
-    leagueHeading.textContent = getStoryLeagueName(storyTeam.region);
+    // la liga en juego (tras un cambio de club en el mercado, sigue siendo la del club anterior hasta el sorteo)
+    var leagueTeam = storyLeague && storyLeague.teamIds && getStoryTeam(storyLeague.teamIds[0]);
+    leagueHeading.textContent = getStoryLeagueName((leagueTeam || storyTeam).region);
     panel.appendChild(leagueHeading);
     var standings = getStoryLeagueStandings();
     // desde el día 31 la tabla es final: se marca a qué copa va cada uno
@@ -1662,7 +1666,9 @@ function simulateStoryLeagueOrder(region) {
 // la liga de P1 usa su tabla real de la temporada anterior; en la temporada 1, el orden simulado
 function getStoryQualifyingOrder(region) {
     var storyTeam = getStoryTeam(storyTeamId);
-    if (storyTeam && region === storyTeam.region && storyPreviousLeagueOrder) {
+    // la tabla jugada vale para su propia liga (si el DT cambió de club, la de su liga anterior)
+    var playedTeam = storyPreviousLeagueOrder && getStoryTeam(storyPreviousLeagueOrder[0]);
+    if (storyTeam && playedTeam && region === playedTeam.region) {
         return storyPreviousLeagueOrder;
     }
     return storyLeagueOrders[region] || [];
@@ -1873,8 +1879,36 @@ function createStoryNextMatchBar() {
             startStoryMatch(fixture);
         }
     });
+    // mercado de pases: el DT puede irse a otro club (sigue la misma temporada y el mismo día)
+    if (isMarketDay) {
+        var changeClubButton = document.createElement("button");
+        changeClubButton.type = "button";
+        changeClubButton.className = "wizard-nav-button";
+        changeClubButton.textContent = "Change club";
+        changeClubButton.addEventListener("click", function() {
+            storyChangingClub = true;
+            previewTeamId = null;
+            teamGridPage = 0;
+            wizardStep = 9;
+            renderPreMatchWizard();
+        });
+        bar.appendChild(changeClubButton);
+    }
     bar.appendChild(button);
     return bar;
+}
+
+// el DT se va a otro club en el mercado: misma temporada y mismo día; la temporada siguiente se sortea
+// con la liga del club nuevo (si el sorteo del día 32 ya estaba hecho, se rehace)
+function changeStoryClub(teamId) {
+    if (!getStoryTeam(teamId) || teamId === storyTeamId) {
+        return;
+    }
+    storyTeamId = teamId;
+    storyLeagueView = null;
+    if (storyNextSeason) {
+        storyNextSeason = buildStorySeason();
+    }
 }
 
 // Story: temporada y día en curso para el subtítulo, debajo del nombre del club ("season 1, day 2")
@@ -2361,13 +2395,19 @@ function renderStorySelection(list) {
     var startStoryButton = document.createElement("button");
     startStoryButton.type = "button";
     startStoryButton.className = "wizard-nav-button primary";
-    startStoryButton.textContent = "Start story";
+    startStoryButton.textContent = storyChangingClub ? "Join club" : "Start story";
     startStoryButton.disabled = !previewTeam;
     startStoryButton.classList.toggle("is-reserved", !previewTeam);
     startStoryButton.setAttribute("aria-hidden", previewTeam ? "false" : "true");
     startStoryButton.tabIndex = previewTeam ? 0 : -1;
     startStoryButton.addEventListener("click", function() {
-        if (previewTeam) {
+        if (previewTeam && storyChangingClub) {
+            changeStoryClub(previewTeam.id);
+            storyChangingClub = false;
+            previewTeamId = null;
+            wizardStep = 10;
+            renderPreMatchWizard();
+        } else if (previewTeam) {
             storyTeamId = previewTeam.id;
             storyCurrentSeason = 1;
             storyCurrentDay = 1;
@@ -2388,7 +2428,9 @@ function renderStorySelection(list) {
     var storyWarning = document.createElement("div");
     storyWarning.className = "wizard-cup-warning";
     var warningText = document.createElement("p");
-    warningText.textContent = "Starting a new story may overwrite your saved story.";
+    warningText.textContent = storyChangingClub
+        ? "You keep the season and the day. Next season you play in your new club's league."
+        : "Starting a new story may overwrite your saved story.";
     storyWarning.appendChild(warningText);
     wizardContent.appendChild(storyWarning);
 
@@ -2399,8 +2441,9 @@ function renderStorySelection(list) {
         function(team) {
             return team.id === previewTeamId;
         },
-        function() {
-            return false;
+        function(team) {
+            // cambio de club: el club actual no se puede elegir
+            return storyChangingClub && team.id === storyTeamId;
         },
         function(team) {
             previewTeamId = team.id;
@@ -5339,6 +5382,13 @@ wizardBackButton.addEventListener("click", function() {
     if (wizardStep === 6) {
         pendingNewCupId = null;
         selectedCompetitionId = tournamentConfig.competitions.friendly.id;
+    }
+    // cambio de club en el mercado: Back vuelve al panel de Story sin cambiar nada
+    if (wizardStep === 9 && storyChangingClub) {
+        storyChangingClub = false;
+        wizardStep = 10;
+        renderPreMatchWizard();
+        return;
     }
     wizardStep = wizardStep === 11 ? 10 : wizardStep === 10 ? 9 : wizardStep === 5 ? 6 : wizardStep === 6 || wizardStep === 7 || wizardStep === 8 || wizardStep === 9 ? 0 : Math.max(0, wizardStep - 1);
     pendingLineupSwap = null;
