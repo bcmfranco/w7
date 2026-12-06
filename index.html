@@ -5997,6 +5997,68 @@
 .cloud-account-button { width: auto; }
 .cloud-account-form { display: flex; gap: 8px; flex-basis: 100%; }
 .cloud-account-input { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 0; }
+        /* ===== sistema único de botones =====
+           1. principal: la columna lima (.action-column), una sola por pantalla
+           2. secundario (Back, Previous, Next...): borde fino, fondo transparente, letra fina en minúscula
+           3. opción elegible (equipos, competencias, casillas): el mismo borde; elegida = lima lleno */
+        #pre-match .wizard-nav-button:not(.primary):not(.action-column),
+        #pre-match .wizard-choice:not(.action-column),
+        #pre-match .controller-cell.controller-cell:not(:disabled) {
+            border: 1px solid var(--line) !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: var(--ink) !important;
+            box-shadow: none !important;
+            font-weight: 300 !important;
+            text-transform: lowercase;
+        }
+        #pre-match .wizard-nav-button:not(.primary):not(.action-column) {
+            min-height: 48px;
+            padding: 0 20px;
+            font-size: 1rem;
+            letter-spacing: 0;
+        }
+        #pre-match .wizard-choice:not(.action-column) {
+            padding: 16px 20px;
+            text-align: left;
+        }
+        #pre-match .wizard-nav-button:not(.primary):not(.action-column):hover:not(:disabled),
+        #pre-match .wizard-choice:not(.action-column):hover:not(:disabled),
+        #pre-match .controller-cell.controller-cell:not(:disabled):not(.is-active):hover {
+            border-color: var(--accent) !important;
+        }
+        #pre-match .wizard-choice[aria-pressed="true"]:not(.action-column),
+        #pre-match .controller-cell.controller-cell.is-active {
+            border-color: var(--accent) !important;
+            background: var(--accent) !important;
+            color: var(--btn-on-accent, #0f1a14) !important;
+        }
+        #pre-match .wizard-choice[aria-pressed="true"]:not(.action-column) * {
+            color: inherit !important;
+        }
+        #pre-match .wizard-team-card::before,
+        #pre-match .wizard-team-card::after { display: none !important; }
+        #pre-match .wizard-nav-button:disabled:not(.action-column) { opacity: .35; }
+
+        #pre-match .competition-tile.competition-tile:not(.action-column) {
+            display: block;
+            width: min(100%, 520px);
+            padding: 12px 24px !important;
+            margin-bottom: 8px;
+        }
+        #pre-match .wizard-team-card.wizard-team-card { text-transform: none !important; }
+        /* mobile: back y la paginación van al final de la lista, no flotan sobre ella */
+        @media (max-width: 760px) {
+            #pre-match.has-action-column .wizard-footer {
+                position: static !important;
+            }
+        }
+/* control por teclado y joystick (input.js): foco con acento y barra de ayudas abajo; se esconden con mouse o táctil */
+html.input-nav .nav-focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+html:not(.input-nav) .nav-focus { outline: none; }
+#input-hints { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; display: none; justify-content: center; flex-wrap: wrap; gap: 4px 18px; padding: 6px 12px; font-size: 0.8rem; color: var(--ink); background: var(--surface); border-top: 1px solid var(--line); pointer-events: none; }
+html.input-nav #input-hints:not(:empty) { display: flex; }
+#input-hints b { color: var(--accent); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -6131,6 +6193,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="cloud-config.js"></script>
     <script src="cloud-save.js"></script>
+    <script src="input.js"></script>
     <script>
         // 1: pelota en disputa, 2: pelota en control, 3: pelota parada, saque u otra situación especial.
         var ballControl = 3;

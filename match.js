@@ -343,6 +343,11 @@
                     }
                 },
 
+                // control con teclado / joystick: si se está eligiendo a quién pasarla
+                isPassReceiverPending: function() {
+                    return passReceiverSelectionPending;
+                },
+
                 beginPass: function(attacker, candidates) {
                     passReceiverSelectionPending = true;
                     passReceiverCandidates = candidates.slice();

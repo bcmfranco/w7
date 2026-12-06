@@ -1,0 +1,50 @@
+        /* ===== sistema único de botones =====
+           1. principal: la columna lima (.action-column), una sola por pantalla
+           2. secundario (Back, Previous, Next...): borde fino, fondo transparente, letra fina en minúscula
+           3. opción elegible (equipos, competencias, casillas): el mismo borde; elegida = lima lleno */
+        #pre-match .wizard-nav-button:not(.primary):not(.action-column),
+        #pre-match .wizard-choice:not(.action-column),
+        #pre-match .controller-cell.controller-cell:not(:disabled) {
+            border: 1px solid var(--line) !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: var(--ink) !important;
+            box-shadow: none !important;
+            font-weight: 300 !important;
+            text-transform: lowercase;
+        }
+        #pre-match .wizard-nav-button:not(.primary):not(.action-column) {
+            min-height: 48px;
+            padding: 0 20px;
+            font-size: 1rem;
+            letter-spacing: 0;
+        }
+        #pre-match .wizard-choice:not(.action-column) {
+            padding: 16px 20px;
+            text-align: left;
+        }
+        #pre-match .wizard-nav-button:not(.primary):not(.action-column):hover:not(:disabled),
+        #pre-match .wizard-choice:not(.action-column):hover:not(:disabled),
+        #pre-match .controller-cell.controller-cell:not(:disabled):not(.is-active):hover {
+            border-color: var(--accent) !important;
+        }
+        #pre-match .wizard-choice[aria-pressed="true"]:not(.action-column),
+        #pre-match .controller-cell.controller-cell.is-active {
+            border-color: var(--accent) !important;
+            background: var(--accent) !important;
+            color: var(--btn-on-accent, #0f1a14) !important;
+        }
+        #pre-match .wizard-choice[aria-pressed="true"]:not(.action-column) * {
+            color: inherit !important;
+        }
+        #pre-match .wizard-team-card::before,
+        #pre-match .wizard-team-card::after { display: none !important; }
+        #pre-match .wizard-nav-button:disabled:not(.action-column) { opacity: .35; }
+
+        #pre-match .competition-tile.competition-tile:not(.action-column) {
+            display: block;
+            width: min(100%, 520px);
+            padding: 12px 24px !important;
+            margin-bottom: 8px;
+        }
+        #pre-match .wizard-team-card.wizard-team-card { text-transform: none !important; }
