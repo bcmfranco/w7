@@ -21,6 +21,19 @@ La energía de cada jugador no se escribe a mano: sale de su **rol** (`tier`) y 
 | `suplente` | 6 | Suplente común, en cualquier liga. Es el valor por defecto de `substitutes`. |
 | `relleno` | 5 | Solo en equipos chicos (hoy no hay ninguno). |
 
+### Figuras en ligas menores
+
+En las ligas menores (hoy Argentina, Brasil y Japón) el 8 es raro. Solo es `figura`:
+
+- quien volvió de Europa después de haber sido muy bueno allá (Paredes, Di María, Ángel Correa,
+  Muslera, Paquetá, Depay, Lucas Moura, Haller; también los veteranos Otamendi, Montiel, Acuña,
+  Ascacibar, Thiago Silva, Hulk, Jorginho, Alex Sandro, Danilo, Coutinho, Felipe Anderson y Tolói), o
+- un caso excepcional para su contexto, del tipo Riquelme en Boca o Neymar en Santos antes de irse
+  a Europa (hoy Arrascaeta y Neymar).
+
+La figura "normal" de un club de liga menor (por ejemplo Campaz en Central) es `titular` (7).
+En las ligas europeas, la figura de cada club sí es `figura`.
+
 El 4 queda para el motor: un titular lesionado o fuera de su posición juega con 4.
 
 ## Cómo se marca en `teams.js`

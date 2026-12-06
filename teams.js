@@ -16,11 +16,11 @@ window.gameTeams = [
                 { key: "dilollo", name: "Di Lollo", position: "D" },
                 { key: "pellegrinomar", name: "Pellegrino Mar", position: "D" },
                 { key: "blancol", name: "Blanco L", position: "D" },
-                { key: "ascacibar", name: "Ascacibar", position: "M" },
+                { key: "ascacibar", name: "Ascacibar", position: "M", tier: "figura" },
                 { key: "paredesl", name: "Paredes L", position: "M", tier: "figura" },
                 { key: "delgado", name: "Delgado", position: "M" },
                 { key: "villa", name: "Villa", position: "A" },
-                { key: "merentiel", name: "Merentiel", position: "A", tier: "figura" },
+                { key: "merentiel", name: "Merentiel", position: "A" },
                 { key: "floresl", name: "Flores L", position: "A" }
             ],
             substitutes: [
@@ -42,13 +42,13 @@ window.gameTeams = [
             strategy: "4-3-3",
             lineup: [
                 { key: "beltrans", name: "Beltran S", position: "Q" },
-                { key: "montielg", name: "Montiel G", position: "D" },
-                { key: "otamendi", name: "Otamendi", position: "D" },
+                { key: "montielg", name: "Montiel G", position: "D", tier: "figura" },
+                { key: "otamendi", name: "Otamendi", position: "D", tier: "figura" },
                 { key: "martinezq", name: "Martinez Q", position: "D" },
-                { key: "acuna", name: "Acuna", position: "D" },
+                { key: "acuna", name: "Acuna", position: "D", tier: "figura" },
                 { key: "moreno", name: "Moreno", position: "M" },
                 { key: "arambarri", name: "Arambarri", position: "M" },
-                { key: "almada", name: "Almada", position: "M", tier: "figura" },
+                { key: "almada", name: "Almada", position: "M" },
                 { key: "correaa", name: "Correa A", position: "A", tier: "figura" },
                 { key: "borre", name: "Borre", position: "A" },
                 { key: "driussi", name: "Driussi", position: "A" }
@@ -80,7 +80,7 @@ window.gameTeams = [
                 { key: "zaracho", name: "Zaracho", position: "M" },
                 { key: "lodico", name: "Lodico", position: "M" },
                 { key: "carboni", name: "Carboni", position: "A" },
-                { key: "martineza", name: "Martinez A", position: "A", tier: "figura" },
+                { key: "martineza", name: "Martinez A", position: "A" },
                 { key: "diazla", name: "Diaz La", position: "A" }
             ],
             substitutes: [
@@ -110,7 +110,7 @@ window.gameTeams = [
                 { key: "perezmateo", name: "Perez Mateo", position: "M" },
                 { key: "cabral", name: "Cabral", position: "M" },
                 { key: "montiels", name: "Montiel S", position: "A" },
-                { key: "avilal", name: "Avila L", position: "A", tier: "figura" },
+                { key: "avilal", name: "Avila L", position: "A" },
                 { key: "abaldo", name: "Abaldo", position: "A" }
             ],
             substitutes: [
@@ -199,7 +199,7 @@ window.gameTeams = [
                 { key: "ibarra", name: "Ibarra", position: "M" },
                 { key: "pizarro", name: "Pizarro", position: "M" },
                 { key: "dimaria", name: "Di Maria", position: "M", tier: "figura" },
-                { key: "campaz", name: "Campaz", position: "A", tier: "figura" },
+                { key: "campaz", name: "Campaz", position: "A" },
                 { key: "copetti", name: "Copetti", position: "A" },
                 { key: "cantizano", name: "Cantizano", position: "A" }
             ],
@@ -255,8 +255,8 @@ window.gameTeams = [
                 { key: "varela", name: "Varela", position: "D" },
                 { key: "leoortiz", name: "Leo Ortiz", position: "D" },
                 { key: "leopereira", name: "Leo Pereira", position: "D" },
-                { key: "alexsandro", name: "Alex Sandro", position: "D" },
-                { key: "jorginho", name: "Jorginho", position: "M" },
+                { key: "alexsandro", name: "Alex Sandro", position: "D", tier: "figura" },
+                { key: "jorginho", name: "Jorginho", position: "M", tier: "figura" },
                 { key: "paqueta", name: "Paqueta", position: "M", tier: "figura" },
                 { key: "arrascaeta", name: "Arrascaeta", position: "M", tier: "figura" },
                 { key: "lino", name: "Lino", position: "A" },
@@ -265,7 +265,7 @@ window.gameTeams = [
             ],
             substitutes: [
                 { key: "andrew", name: "Andrew", position: "Q" },
-                { key: "danilo", name: "Danilo", position: "D" },
+                { key: "danilo", name: "Danilo", position: "D", tier: "figura" },
                 { key: "pulgar", name: "Pulgar", position: "M" },
                 { key: "carrascal", name: "Carrascal", position: "M" },
                 { key: "brunohenrique", name: "Bruno Henrique", position: "A" }
@@ -289,15 +289,15 @@ window.gameTeams = [
                 { key: "marlonfreitas", name: "Marlon Freitas", position: "M" },
                 { key: "pereiraa", name: "Pereira A", position: "M" },
                 { key: "mauricio", name: "Mauricio", position: "M" },
-                { key: "ariasj", name: "Arias J", position: "A", tier: "figura" },
-                { key: "lopezj", name: "Lopez J", position: "A", tier: "figura" },
+                { key: "ariasj", name: "Arias J", position: "A" },
+                { key: "lopezj", name: "Lopez J", position: "A" },
                 { key: "vitorroque", name: "Vitor Roque", position: "A" }
             ],
             substitutes: [
                 { key: "lomba", name: "Lomba", position: "Q" },
                 { key: "barboza", name: "Barboza", position: "D" },
                 { key: "evangelista", name: "Evangelista", position: "M" },
-                { key: "felipeanderson", name: "Felipe Anderson", position: "M" },
+                { key: "felipeanderson", name: "Felipe Anderson", position: "M", tier: "figura" },
                 { key: "sosar", name: "Sosa R", position: "A" }
             ]
         },
@@ -318,7 +318,7 @@ window.gameTeams = [
                 { key: "bidu", name: "Bidu", position: "D" },
                 { key: "raniele", name: "Raniele", position: "M" },
                 { key: "bidon", name: "Bidon", position: "M" },
-                { key: "garro", name: "Garro", position: "M", tier: "figura" },
+                { key: "garro", name: "Garro", position: "M" },
                 { key: "carrilloa", name: "Carrillo A", position: "A" },
                 { key: "yurialberto", name: "Yuri Alberto", position: "A" },
                 { key: "depay", name: "Depay", position: "A", tier: "figura" }
@@ -355,7 +355,7 @@ window.gameTeams = [
             ],
             substitutes: [
                 { key: "coronelc", name: "Coronel C", position: "Q" },
-                { key: "toloi", name: "Toloi", position: "D" },
+                { key: "toloi", name: "Toloi", position: "D", tier: "figura" },
                 { key: "danielzinho", name: "Danielzinho", position: "M" },
                 { key: "cauly", name: "Cauly", position: "M" },
                 { key: "ferreira", name: "Ferreira", position: "A" }
@@ -378,7 +378,7 @@ window.gameTeams = [
                 { key: "escobarg", name: "Escobar G", position: "D" },
                 { key: "arao", name: "Arao", position: "M" },
                 { key: "oliva", name: "Oliva", position: "M" },
-                { key: "coutinho", name: "Coutinho", position: "M" },
+                { key: "coutinho", name: "Coutinho", position: "M", tier: "figura" },
                 { key: "rollheiser", name: "Rollheiser", position: "A" },
                 { key: "gabrielb", name: "Gabriel B", position: "A" },
                 { key: "neymar", name: "Neymar", position: "A", tier: "figura" }
@@ -403,14 +403,14 @@ window.gameTeams = [
             lineup: [
                 { key: "fabio", name: "Fabio", position: "Q" },
                 { key: "samuelxavier", name: "Samuel Xavier", position: "D" },
-                { key: "thiagosilva", name: "Thiago Silva", position: "D" },
+                { key: "thiagosilva", name: "Thiago Silva", position: "D", tier: "figura" },
                 { key: "freytes", name: "Freytes", position: "D" },
                 { key: "arana", name: "Arana", position: "D" },
                 { key: "martinelli", name: "Martinelli", position: "M" },
                 { key: "hercules", name: "Hercules", position: "M" },
-                { key: "acosta", name: "Acosta", position: "M", tier: "figura" },
+                { key: "acosta", name: "Acosta", position: "M" },
                 { key: "canobbio", name: "Canobbio", position: "A" },
-                { key: "hulk", name: "Hulk", position: "A" },
+                { key: "hulk", name: "Hulk", position: "A", tier: "figura" },
                 { key: "serna", name: "Serna", position: "A" }
             ],
             substitutes: [
@@ -436,7 +436,7 @@ window.gameTeams = [
                 { key: "balbuena", name: "Balbuena", position: "D" },
                 { key: "kannemann", name: "Kannemann", position: "D" },
                 { key: "marlon", name: "Marlon", position: "D" },
-                { key: "villasanti", name: "Villasanti", position: "M", tier: "figura" },
+                { key: "villasanti", name: "Villasanti", position: "M" },
                 { key: "noriega", name: "Noriega", position: "M" },
                 { key: "nardoni", name: "Nardoni", position: "M" },
                 { key: "amuzu", name: "Amuzu", position: "A" },
@@ -468,7 +468,7 @@ window.gameTeams = [
                 { key: "bernabei", name: "Bernabei", position: "D" },
                 { key: "villagra", name: "Villagra", position: "M" },
                 { key: "brunogomes", name: "Bruno Gomes", position: "M" },
-                { key: "alanpatrick", name: "Alan Patrick", position: "M", tier: "figura" },
+                { key: "alanpatrick", name: "Alan Patrick", position: "M" },
                 { key: "carbonero", name: "Carbonero", position: "A" },
                 { key: "alerrandro", name: "Alerrandro", position: "A" },
                 { key: "vitinho", name: "Vitinho", position: "A" }
@@ -1700,7 +1700,7 @@ window.gameTeams = [
                 { key: "bueno", name: "Bueno", position: "M" },
                 { key: "matsumuray", name: "Matsumura Y", position: "M" },
                 { key: "shibasaki", name: "Shibasaki", position: "M" },
-                { key: "suzukiy", name: "Suzuki Y", position: "A", tier: "figura" },
+                { key: "suzukiy", name: "Suzuki Y", position: "A" },
                 { key: "pereiral", name: "Pereira L", position: "A" }
             ],
             substitutes: [
@@ -1726,7 +1726,7 @@ window.gameTeams = [
                 { key: "boza", name: "Boza", position: "D" },
                 { key: "miyamoto", name: "Miyamoto", position: "D" },
                 { key: "nemoto", name: "Nemoto", position: "D" },
-                { key: "savio", name: "Savio", position: "M", tier: "figura" },
+                { key: "savio", name: "Savio", position: "M" },
                 { key: "yasui", name: "Yasui", position: "M" },
                 { key: "watanabe", name: "Watanabe", position: "M" },
                 { key: "kaneko", name: "Kaneko", position: "M" },
@@ -1788,7 +1788,7 @@ window.gameTeams = [
                 { key: "sasakia", name: "Sasaki A", position: "D" },
                 { key: "tachibanada", name: "Tachibanada", position: "M" },
                 { key: "yamamoto", name: "Yamamoto", position: "M" },
-                { key: "wakisaka", name: "Wakisaka", position: "M", tier: "figura" },
+                { key: "wakisaka", name: "Wakisaka", position: "M" },
                 { key: "ito", name: "Ito", position: "A" },
                 { key: "lacerda", name: "Lacerda", position: "A" },
                 { key: "marcinho", name: "Marcinho", position: "A" }
@@ -1910,7 +1910,7 @@ window.gameTeams = [
                 { key: "goke", name: "Goke", position: "M" },
                 { key: "ogihara", name: "Ogihara", position: "M" },
                 { key: "muto", name: "Muto", position: "A" },
-                { key: "osakoy", name: "Osako Y", position: "A", tier: "figura" },
+                { key: "osakoy", name: "Osako Y", position: "A" },
                 { key: "komatsu", name: "Komatsu", position: "A" }
             ],
             substitutes: [
