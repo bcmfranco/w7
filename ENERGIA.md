@@ -9,6 +9,9 @@ La energía de cada jugador no se escribe a mano: sale de su **rol** (`tier`) y 
 - La diferencia entre equipos está en **cuántas figuras y estrellas** tienen, no en el piso.
 - La masa (titulares y suplentes comunes) es **igual en todas las ligas**: un mitad de tabla de
   España y uno de Argentina quedan casi parejos.
+- Dentro de cada plantel tiene que haber mezcla (8/7/6/5) para que los cambios importen: en cada
+  equipo, unos 3 a 6 titulares flojos son `rotacion` (6), y en ligas menores el banco flojo es
+  `relleno` (5).
 - Referencia: Boca o River le ganan al Real Madrid más o menos 2 de cada 10 partidos.
 
 ## Roles
@@ -17,9 +20,9 @@ La energía de cada jugador no se escribe a mano: sale de su **rol** (`tier`) y 
 |---|---|---|
 | `estrella` | 9 | Estrella mundial. Muy pocas en todo el juego (hoy 13). |
 | `figura` | 8 | La figura de su club. Boca, River o Flamengo tienen 1 o 2; los grandes de Europa, varias además de sus estrellas. |
-| `titular` | 7 | Titular común, en cualquier liga. Es el valor por defecto de `lineup`. |
-| `suplente` | 6 | Suplente común, en cualquier liga. Es el valor por defecto de `substitutes`. |
-| `relleno` | 5 | Solo en equipos chicos (hoy no hay ninguno). |
+| `titular` | 7 | Titular que pesa en su equipo, en cualquier liga. Es el valor por defecto de `lineup`. |
+| `rotacion` | 6 | Suplente común o titular flojo. Es el valor por defecto de `substitutes`. |
+| `relleno` | 5 | Relleno del banco, solo en ligas menores (Argentina, Brasil, Japón). En Europa no se usa. |
 
 ### Figuras en ligas menores
 
@@ -38,9 +41,9 @@ El 4 queda para el motor: un titular lesionado o fuera de su posición juega con
 
 ## Cómo se marca en `teams.js`
 
-- Un jugador **sin** `tier` toma el rol por defecto de su grupo (`titular` o `suplente`).
-- Solo se escribe `tier` en las excepciones: `tier: "estrella"`, `"figura"` o `"relleno"`
-  (también se puede forzar `"titular"` en un suplente fuerte o `"suplente"` en un titular flojo).
+- Un jugador **sin** `tier` toma el rol por defecto de su grupo (`titular` o `rotacion`).
+- Solo se escribe `tier` en las excepciones: `"estrella"`, `"figura"`, `"rotacion"` en un titular
+  flojo, `"relleno"` en el banco flojo o `"titular"` en un suplente fuerte.
 - Los equipos de región `especial` (Sega) no usan roles: conservan su `energy` fija.
 
 ## Ajustes posibles sin tocar jugadores
