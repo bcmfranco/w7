@@ -5990,6 +5990,11 @@
             }
             #pre-match .controller-cell.controller-cell { height: 72px; font-size: 1.5rem; }
         }
+/* cuenta de Google para el guardado en la nube (pantalla de inicio) */
+.cloud-account { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cloud-account-text, .cloud-account-status { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.cloud-account-status { flex-basis: 100%; }
+.cloud-account-button { width: auto; }
 </style>
 </head>
 <body>
@@ -6120,6 +6125,10 @@
     <script src="match-config.js"></script>
     <script src="match.js"></script>
     <script src="motor.js"></script>
+    <!-- guardado en la nube: Supabase por CDN (sin conexión no carga y queda solo el guardado local) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="cloud-config.js"></script>
+    <script src="cloud-save.js"></script>
     <script>
         // 1: pelota en disputa, 2: pelota en control, 3: pelota parada, saque u otra situación especial.
         var ballControl = 3;

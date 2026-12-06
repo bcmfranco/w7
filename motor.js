@@ -748,6 +748,7 @@ function renderSaveLoad(list) {
 // "Start story" todavía no arranca nada: el modo está sin armar.
 // panel de la historia: pestañas arriba; al tocar una, el contenido cambia abajo sin salir de la pantalla
 function renderStoryPanel() {
+    saveStoryProgress();
     var dashboard = document.createElement("section");
     dashboard.className = "wizard-cup-dashboard story-dashboard";
     dashboard.setAttribute("aria-label", "Story");
@@ -2015,6 +2016,108 @@ function returnToStory() {
         advanceStoryToNextFixtureDay();
     }
     leaveStoryMatch();
+}
+
+// ---- guardado de la Story: JSON versionado en localStorage (caché offline); cloud-save.js lo sube a Supabase ----
+var STORY_SAVE_KEY = "w7.story";
+var STORY_SAVE_VERSION = 1;
+// contenido del último guardado (sin savedAt), para no reescribir ni subir lo mismo en cada render
+var lastStorySaveContent = null;
+
+function createStorySnapshot() {
+    if (!storyTeamId) {
+        return null;
+    }
+    return {
+        version: STORY_SAVE_VERSION,
+        savedAt: Date.now(),
+        teamId: storyTeamId,
+        season: storyCurrentSeason,
+        day: storyCurrentDay,
+        activeTab: storyActiveTab,
+        league: storyLeague,
+        previousLeagueOrder: storyPreviousLeagueOrder,
+        leagueOrders: storyLeagueOrders,
+        leagueOrdersSeason: storyLeagueOrdersSeason,
+        leaguesClosedSeason: storyLeaguesClosedSeason,
+        nextSeason: storyNextSeason,
+        calendar: storyCalendar,
+        homeCup: storyHomeCupRounds,
+        champions: storyChampionsCup,
+        letdown: storyLetdownCupRounds
+    };
+}
+
+function getStorySnapshotContent(snapshot) {
+    var copy = Object.assign({}, snapshot);
+    delete copy.savedAt;
+    return JSON.stringify(copy);
+}
+
+function isValidStorySnapshot(snapshot) {
+    return !!snapshot && snapshot.version === STORY_SAVE_VERSION && !!getStoryTeam(snapshot.teamId) &&
+        Array.isArray(snapshot.calendar) && !!snapshot.league;
+}
+
+function readStorySave() {
+    try {
+        var snapshot = JSON.parse(window.localStorage.getItem(STORY_SAVE_KEY) || "null");
+        return isValidStorySnapshot(snapshot) ? snapshot : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+// guarda una Story ya armada (también la que baja de la nube) sin tocar el estado en memoria
+function storeStorySaveLocally(snapshot) {
+    try {
+        window.localStorage.setItem(STORY_SAVE_KEY, JSON.stringify(snapshot));
+        lastStorySaveContent = getStorySnapshotContent(snapshot);
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
+
+// guarda la Story en curso si cambió desde el último guardado y avisa a la nube
+function saveStoryProgress() {
+    var snapshot = createStorySnapshot();
+    if (!snapshot || storyCurrentFixture) {
+        return;
+    }
+    var content = getStorySnapshotContent(snapshot);
+    if (content === lastStorySaveContent) {
+        return;
+    }
+    if (storeStorySaveLocally(snapshot) && window.cloudSave) {
+        window.cloudSave.onStorySaved(snapshot);
+    }
+}
+
+// carga una Story guardada en el estado del motor; las fechas sin jugar se vuelven a enlazar con syncStoryCalendar
+function applyStorySnapshot(snapshot) {
+    if (!isValidStorySnapshot(snapshot)) {
+        return false;
+    }
+    storyTeamId = snapshot.teamId;
+    storyCurrentSeason = snapshot.season;
+    storyCurrentDay = snapshot.day;
+    storyActiveTab = snapshot.activeTab || "my-team";
+    storyLeague = snapshot.league;
+    storyPreviousLeagueOrder = snapshot.previousLeagueOrder || null;
+    storyLeagueOrders = snapshot.leagueOrders || {};
+    storyLeagueOrdersSeason = snapshot.leagueOrdersSeason || 0;
+    storyLeaguesClosedSeason = snapshot.leaguesClosedSeason || 0;
+    storyNextSeason = snapshot.nextSeason || null;
+    storyCalendar = snapshot.calendar;
+    storyHomeCupRounds = snapshot.homeCup || [];
+    storyChampionsCup = snapshot.champions || null;
+    storyLetdownCupRounds = snapshot.letdown || [];
+    storyLeagueView = null;
+    storyCurrentFixture = null;
+    syncStoryCalendar();
+    lastStorySaveContent = getStorySnapshotContent(snapshot);
+    return true;
 }
 
 // estética v2: posición de la foto de fondo de los menús (panorama) y tinte del club en Story
@@ -4403,8 +4506,24 @@ function renderPreMatchWizard() {
     } else if (wizardStep === 0) {
         // elegir la competencia: tiles con rótulo, nombre y qué hace; Story primero y destacado
         list.classList.add("wizard-competition-list");
-        var storyButton = createCompetitionTile("Career", "story", "One club, season after season. League, cups and transfers.");
-        storyButton.classList.add("is-featured");
+        // Story guardada (en este dispositivo o bajada de la nube): seguirla desde donde quedó
+        var savedStory = readStorySave();
+        if (savedStory) {
+            var continueStoryButton = createCompetitionTile("Continue", getStoryTeam(savedStory.teamId).name,
+                "Season " + savedStory.season + ", day " + savedStory.day + ".");
+            continueStoryButton.classList.add("is-featured");
+            continueStoryButton.addEventListener("click", function() {
+                if (applyStorySnapshot(readStorySave())) {
+                    wizardStep = 10;
+                    renderPreMatchWizard();
+                }
+            });
+            list.appendChild(continueStoryButton);
+        }
+        var storyButton = createCompetitionTile("Career", savedStory ? "new story" : "story", "One club, season after season. League, cups and transfers.");
+        if (!savedStory) {
+            storyButton.classList.add("is-featured");
+        }
         storyButton.addEventListener("click", function() {
             previewTeamId = null;
             teamGridPage = 0;
@@ -4429,6 +4548,10 @@ function renderPreMatchWizard() {
         list.appendChild(vaultButton);
         // el botón de día / noche ya no está: los menús van en modo noche
         wizardContent.appendChild(list);
+        // cuenta de Google para guardar la Story en la nube (cloud-save.js; no aparece si no está configurado)
+        if (window.cloudSave) {
+            window.cloudSave.renderAccount(wizardContent);
+        }
         wizardNextButton.disabled = true;
     } else if (isTournamentSelection) {
         var savedCupName = getProfileCupName();
