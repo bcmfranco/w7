@@ -963,6 +963,10 @@ function renderStoryCalendar(panel) {
             if (columnIndex === 2) {
                 cell.className = "wizard-cup-team-name";
             }
+            // resultado W / T / L como dato, para pintarlo desde el CSS
+            if (columnIndex === 3 && value) {
+                cell.setAttribute("data-result", value);
+            }
             row.appendChild(cell);
         });
         body.appendChild(row);
@@ -979,33 +983,11 @@ function renderStoryLeague(panel) {
     if (!storyTeam) {
         return;
     }
-    // selector: la liga de P1 primero, después las demás
-    var viewRegion = storyLeagueView || storyTeam.region;
-    var regions = [storyTeam.region].concat(getStoryLeagueRegions().filter(function(region) {
-        return region !== storyTeam.region;
-    }));
-    var switcher = document.createElement("div");
-    switcher.className = "wizard-cup-tabs story-tabs story-league-tabs";
-    switcher.setAttribute("role", "tablist");
-    switcher.setAttribute("aria-label", "Leagues");
-    regions.forEach(function(region) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "wizard-cup-tab";
-        button.setAttribute("role", "tab");
-        button.setAttribute("aria-selected", region === viewRegion ? "true" : "false");
-        button.textContent = getStoryLeagueName(region);
-        button.addEventListener("click", function() {
-            storyLeagueView = region === storyTeam.region ? null : region;
-            renderPreMatchWizard();
-        });
-        switcher.appendChild(button);
-    });
-    panel.appendChild(switcher);
-    if (viewRegion !== storyTeam.region) {
-        renderStoryOtherLeague(panel, viewRegion);
-        return;
-    }
+    // solo la liga que juega P1 (las demás ligas no se muestran), con su nombre arriba
+    var leagueHeading = document.createElement("h3");
+    leagueHeading.className = "story-section-heading";
+    leagueHeading.textContent = getStoryLeagueName(storyTeam.region);
+    panel.appendChild(leagueHeading);
     var standings = getStoryLeagueStandings();
     // desde el día 31 la tabla es final: se marca a qué copa va cada uno
     var isClosed = storyLeaguesClosedSeason === storyCurrentSeason;
@@ -1167,19 +1149,16 @@ function renderStoryChampionsCup(panel) {
     cup.groups.forEach(function(group) {
         var table = document.createElement("table");
         table.className = "wizard-cup-table story-group-table";
-        var caption = document.createElement("caption");
-        caption.textContent = "Group " + group.name;
-        table.appendChild(caption);
+        // encabezado: solo el nombre del grupo (sin "Team" / "Pts"); cada equipo queda fijo en su fila
+        // (orden del sorteo) y suma puntos ahí, así se ve claro quién jugó con quién
         var header = document.createElement("thead");
         var headerRow = document.createElement("tr");
-        // sin columna de posición: cada equipo queda fijo en su fila (orden del sorteo) y suma puntos ahí,
-        // así se ve claro quién jugó con quién
-        ["Team", "Pts"].forEach(function(label) {
-            var cell = document.createElement("th");
-            cell.scope = "col";
-            cell.textContent = label;
-            headerRow.appendChild(cell);
-        });
+        var groupCell = document.createElement("th");
+        groupCell.scope = "colgroup";
+        groupCell.colSpan = 2;
+        groupCell.className = "story-group-name";
+        groupCell.textContent = "Group " + group.name;
+        headerRow.appendChild(groupCell);
         header.appendChild(headerRow);
         table.appendChild(header);
         var body = document.createElement("tbody");
@@ -2036,6 +2015,227 @@ function returnToStory() {
         advanceStoryToNextFixtureDay();
     }
     leaveStoryMatch();
+}
+
+// estética v2: posición de la foto de fondo de los menús (panorama) y tinte del club en Story
+var MENU_PANO_BY_STEP = { 0: "0%", 1: "20%", 2: "30%", 5: "30%", 6: "30%", 9: "40%", 3: "55%", 4: "55%", 7: "45%", 8: "45%", 10: "90%", 11: "90%" };
+
+function setMenuBackdrop(panoX, teamId) {
+    var section = document.getElementById("pre-match");
+    if (!section) {
+        return;
+    }
+    section.style.setProperty("--menu-pano-x", panoX);
+    var team = teamId ? getStoryTeam(teamId) : null;
+    var kit = team && team.jersey && team.jersey["home-kit"];
+    var teamProps = ["--menu-tint", "--menu-team", "--menu-team-ink", "--menu-team2", "--menu-team2-ink"];
+    if (kit && kit[0]) {
+        // el color con más saturación manda (camisetas negras o blancas con un detalle de color)
+        var primary = kit[0];
+        var secondary = kit[1] || kit[0];
+        if (getColorSaturation(secondary) > getColorSaturation(primary) + 0.15) {
+            primary = kit[1];
+            secondary = kit[0];
+        }
+        section.style.setProperty("--menu-tint", primary);
+        section.style.setProperty("--menu-team", primary);
+        section.style.setProperty("--menu-team-ink", getReadableInk(primary));
+        section.style.setProperty("--menu-team2", secondary);
+        section.style.setProperty("--menu-team2-ink", getReadableInk(secondary));
+    } else {
+        teamProps.forEach(function(name) {
+            section.style.removeProperty(name);
+        });
+    }
+}
+
+// saturación (0 a 1) de un color #rrggbb, para elegir el color principal del club
+function getColorSaturation(color) {
+    var rgb = parseCssColor(color);
+    if (!rgb) {
+        return 0;
+    }
+    var values = rgb.map(function(part) {
+        return part / 255;
+    });
+    var max = Math.max.apply(null, values);
+    var min = Math.min.apply(null, values);
+    return max === 0 ? 0 : (max - min) / max;
+}
+
+// cualquier color CSS (hsl, #hex, rgb, nombre) a [r, g, b] de 0 a 255; null si no se entiende
+function parseCssColor(color) {
+    if (!color) {
+        return null;
+    }
+    var probe = document.createElement("span");
+    probe.style.color = "";
+    probe.style.color = color;
+    if (!probe.style.color) {
+        return null;
+    }
+    document.body.appendChild(probe);
+    var computed = getComputedStyle(probe).color;
+    probe.remove();
+    var parts = computed.match(/[\d.]+/g);
+    return parts && parts.length >= 3 ? [Number(parts[0]), Number(parts[1]), Number(parts[2])] : null;
+}
+
+// texto negro o blanco según qué tan claro es el color (cualquier color CSS)
+function getReadableInk(hex) {
+    var rgb = parseCssColor(hex);
+    if (!rgb) {
+        return "#ffffff";
+    }
+    // luminancia relativa (WCAG): gana la tinta con más contraste
+    var channels = rgb.map(function(part) {
+        var value = part / 255;
+        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    });
+    var luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    var contrastWithWhite = 1.05 / (luminance + 0.05);
+    var contrastWithBlack = (luminance + 0.05) / (0.0067 + 0.05);
+    return contrastWithBlack > contrastWithWhite ? "#111111" : "#ffffff";
+}
+
+// Story: navegar las pestañas sin pad: flechas a los lados (pestaña anterior / siguiente),
+// rueda del mouse en horizontal, teclas ← → y deslizar el dedo sobre el panel en mobile
+function enhanceStoryTabs() {
+    var strip = document.querySelector("#pre-match .story-tabs:not(.story-league-tabs)");
+    if (!strip || strip.parentElement.classList.contains("story-tabs-nav")) {
+        return;
+    }
+    var tabs = Array.prototype.slice.call(strip.querySelectorAll(".wizard-cup-tab"));
+    var activeIndex = tabs.findIndex(function(tab) {
+        return tab.getAttribute("aria-selected") === "true";
+    });
+    function goTo(index) {
+        if (index >= 0 && index < tabs.length && index !== activeIndex) {
+            tabs[index].click();
+        }
+    }
+    var nav = document.createElement("div");
+    nav.className = "story-tabs-nav";
+    strip.parentElement.insertBefore(nav, strip);
+    [["prev", "Previous section", "\u2039", -1], ["next", "Next section", "\u203A", 1]].forEach(function(spec) {
+        var arrow = document.createElement("button");
+        arrow.type = "button";
+        arrow.className = "story-tabs-arrow story-tabs-" + spec[0];
+        arrow.setAttribute("aria-label", spec[1]);
+        arrow.textContent = spec[2];
+        arrow.disabled = activeIndex + spec[3] < 0 || activeIndex + spec[3] >= tabs.length;
+        arrow.addEventListener("click", function() {
+            goTo(activeIndex + spec[3]);
+        });
+        if (spec[0] === "prev") {
+            nav.appendChild(arrow);
+            nav.appendChild(strip);
+        } else {
+            nav.appendChild(arrow);
+        }
+    });
+    // rueda vertical del mouse: desliza la fila de costado
+    strip.addEventListener("wheel", function(event) {
+        if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && strip.scrollWidth > strip.clientWidth) {
+            strip.scrollLeft += event.deltaY;
+            event.preventDefault();
+        }
+    }, { passive: false });
+    // teclado: ← → cambian de pestaña
+    strip.addEventListener("keydown", function(event) {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            goTo(activeIndex + (event.key === "ArrowRight" ? 1 : -1));
+            requestAnimationFrame(function() {
+                var focused = document.querySelector("#pre-match .story-tabs:not(.story-league-tabs) .wizard-cup-tab[aria-selected=\"true\"]");
+                if (focused) {
+                    focused.focus();
+                }
+            });
+        }
+    });
+    // mobile: deslizar el dedo sobre el panel pasa a la pestaña de al lado (como el pivot de Metro)
+    var panel = document.getElementById("story-tab-panel");
+    if (panel) {
+        var touchStart = null;
+        panel.addEventListener("touchstart", function(event) {
+            var touch = event.touches[0];
+            touchStart = { x: touch.clientX, y: touch.clientY };
+        }, { passive: true });
+        panel.addEventListener("touchend", function(event) {
+            if (!touchStart) {
+                return;
+            }
+            var touch = event.changedTouches[0];
+            var dx = touch.clientX - touchStart.x;
+            var dy = touch.clientY - touchStart.y;
+            touchStart = null;
+            // solo gestos claramente horizontales, y no sobre una tabla que se desliza sola
+            if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && !event.target.closest(".wizard-cup-tab-panel table")) {
+                goTo(activeIndex + (dx < 0 ? 1 : -1));
+            }
+        }, { passive: true });
+    }
+}
+
+// tile de la pantalla de elegir competencia: rótulo chico, nombre grande y fino, una línea de qué hace
+function createCompetitionTile(label, name, description) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "wizard-choice wizard-match-type competition-tile";
+    [["competition-tile-label", label], ["competition-tile-name", name], ["competition-tile-text", description]].forEach(function(part) {
+        var span = document.createElement("span");
+        span.className = part[0];
+        span.textContent = part[1];
+        button.appendChild(span);
+    });
+    return button;
+}
+
+// marca el botón principal visible de la pantalla para mostrarlo como columna lima (como "start" en la pantalla 0)
+function markActionColumn(enabled) {
+    var section = document.getElementById("pre-match");
+    if (!section) {
+        return;
+    }
+    Array.prototype.forEach.call(section.querySelectorAll(".action-column"), function(element) {
+        element.classList.remove("action-column");
+    });
+    section.classList.remove("has-action-button");
+    if (!enabled) {
+        return;
+    }
+    var candidates = section.querySelectorAll(".competition-tile.is-featured, #wizard-step-content .wizard-nav-button.primary, #wizard-step-content .wizard-team-slot .wizard-nav-button, #wizard-start, #wizard-next");
+    // se muestra aunque esté deshabilitado (todavía no elegiste equipo): así el botón siempre está a la vista
+    var action = Array.prototype.find.call(candidates, function(element) {
+        return !element.classList.contains("hidden") && element.getClientRects().length > 0;
+    });
+    if (action) {
+        action.classList.add("action-column");
+        section.classList.add("has-action-button");
+        // un botón reservado (Start story sin equipo) queda visible pero deshabilitado
+        if (action.classList.contains("is-reserved")) {
+            action.removeAttribute("aria-hidden");
+        }
+    }
+    // si el contenido cambia sin volver a dibujar la pantalla (elegir equipo, confirmar), se vuelve a marcar
+    if (!section.dataset.actionObserver) {
+        section.dataset.actionObserver = "true";
+        var pending = false;
+        new MutationObserver(function() {
+            if (pending || !section.classList.contains("has-action-column")) {
+                return;
+            }
+            pending = true;
+            requestAnimationFrame(function() {
+                pending = false;
+                var current = section.querySelector(".action-column");
+                if (!current || current.classList.contains("hidden") || !current.isConnected) {
+                    markActionColumn(true);
+                }
+            });
+        }).observe(section, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "disabled"] });
+    }
 }
 
 function getStoryTeamName() {
@@ -4085,6 +4285,7 @@ function renderPreMatchWizard() {
             : "Round robin · 8 teams.";
         wizardProgress.classList.add("hidden");
         footer.classList.add("hidden");
+        setMenuBackdrop("75%", null);
         renderCupDashboard();
         lastRenderedWizardStep = null;
         return;
@@ -4100,8 +4301,30 @@ function renderPreMatchWizard() {
     var isStoryOpponentPicker = wizardStep === 11;
     // Story: el título grande es el nombre del equipo y el subtítulo, temporada y semana
     document.getElementById("pre-match").classList.toggle("is-story-panel", isStoryPanel);
+    document.getElementById("pre-match").classList.toggle("is-competition-step", wizardStep === 0);
+    document.getElementById("pre-match").classList.toggle("is-story-selection", isStorySelection);
+    // lenguaje de la pantalla 0: la acción principal de la pantalla es una columna lima a todo el alto
+    var usesActionColumn = !isStoryPanel && !isVault && !isSaveLoad;
+    document.getElementById("pre-match").classList.toggle("has-action-column", usesActionColumn);
+    requestAnimationFrame(function() {
+        markActionColumn(usesActionColumn);
+    });
+    setMenuBackdrop(MENU_PANO_BY_STEP[wizardStep] || "30%", isStoryPanel || isStoryOpponentPicker ? storyTeamId : isStorySelection ? previewTeamId : null);
     if (isStoryPanel) {
         title.textContent = getStoryTeamName();
+        eyebrow.textContent = "Story";
+        // la pestaña activa siempre entera a la vista (la fila se desliza de costado)
+        requestAnimationFrame(function() {
+            enhanceStoryTabs();
+            var activeTab = document.querySelector("#pre-match .story-tabs:not(.story-league-tabs) .wizard-cup-tab[aria-selected=\"true\"]");
+            if (activeTab && activeTab.parentElement) {
+                var strip = activeTab.parentElement;
+                var left = activeTab.offsetLeft - strip.offsetLeft;
+                if (left < strip.scrollLeft || left + activeTab.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+                    strip.scrollLeft = Math.max(0, left - 8);
+                }
+            }
+        });
     }
     var selectedCupCompetition = getSelectedCup();
     var isCupSelection = wizardStep === 5 && selectedCupCompetition !== null;
@@ -4173,23 +4396,10 @@ function renderPreMatchWizard() {
         renderVault(list);
         wizardContent.appendChild(list);
     } else if (wizardStep === 0) {
-        var friendlyButton = document.createElement("button");
-        friendlyButton.type = "button";
-        friendlyButton.className = "wizard-choice wizard-match-type";
-        friendlyButton.textContent = tournamentConfig.competitions.friendly.name;
-        friendlyButton.addEventListener("click", function() {
-            selectedCompetitionId = tournamentConfig.competitions.friendly.id;
-            wizardStep = 1;
-            renderPreMatchWizard();
-        });
-        list.appendChild(friendlyButton);
+        // elegir la competencia: tiles con rótulo, nombre y qué hace; Story primero y destacado
         list.classList.add("wizard-competition-list");
-
-        // Story: modo nuevo de la versión 2; por ahora solo la elección del equipo
-        var storyButton = document.createElement("button");
-        storyButton.type = "button";
-        storyButton.className = "wizard-choice wizard-match-type";
-        storyButton.textContent = "Story";
+        var storyButton = createCompetitionTile("Career", "story", "One club, season after season. League, cups and transfers.");
+        storyButton.classList.add("is-featured");
         storyButton.addEventListener("click", function() {
             previewTeamId = null;
             teamGridPage = 0;
@@ -4198,26 +4408,21 @@ function renderPreMatchWizard() {
         });
         list.appendChild(storyButton);
 
-        var vaultButton = document.createElement("button");
-        vaultButton.type = "button";
-        vaultButton.className = "wizard-choice wizard-match-type";
-        vaultButton.textContent = "Vault";
+        var friendlyButton = createCompetitionTile("One match", tournamentConfig.competitions.friendly.name.toLowerCase(), "Two teams, play now.");
+        friendlyButton.addEventListener("click", function() {
+            selectedCompetitionId = tournamentConfig.competitions.friendly.id;
+            wizardStep = 1;
+            renderPreMatchWizard();
+        });
+        list.appendChild(friendlyButton);
+
+        var vaultButton = createCompetitionTile("Trophies", "vault", "Every cup you won.");
         vaultButton.addEventListener("click", function() {
             wizardStep = 7;
             renderPreMatchWizard();
         });
         list.appendChild(vaultButton);
-
-        var themeButton = document.createElement("button");
-        themeButton.type = "button";
-        themeButton.className = "wizard-choice wizard-match-type";
-        themeButton.textContent = themeToggleButton.textContent;
-        themeButton.addEventListener("click", function() {
-            setDarkMode(themeToggleButton.getAttribute("aria-pressed") !== "true");
-            writeProfile();
-            themeButton.textContent = themeToggleButton.textContent;
-        });
-        list.appendChild(themeButton);
+        // el botón de día / noche ya no está: los menús van en modo noche
         wizardContent.appendChild(list);
         wizardNextButton.disabled = true;
     } else if (isTournamentSelection) {

@@ -5041,7 +5041,956 @@
                 outline-offset: 2px;
             }
         }
-    </style>
+        /* ===== estética v2 "Recorrido jugado": solo menús y pantallas fuera del partido =====
+           una sola foto (img/title-crowd.jpg, en gris) teñida con --menu-tint por mezcla de luminosidad;
+           motor.js corre la foto según la pantalla (--menu-pano-x) y en Story la tiñe con el color del club.
+           La cancha y la pantalla de partido no cambian. */
+        :root {
+            --menu-base: #efece4;
+            --menu-ink: #17201a;
+            --menu-muted: #56604f;
+            --menu-line: #d6d1c3;
+            --menu-raised: #e4e0d4;
+            --menu-raised-hover: #d9d4c6;
+            --menu-veil: rgba(239, 236, 228, 0.95);
+            --menu-veil-soft: rgba(239, 236, 228, 0.72);
+            --menu-tint-default: #c9d3b0;
+        }
+
+        :root[data-theme="dark"] {
+            --menu-base: #0f1a14;
+            --menu-ink: #e9efe6;
+            --menu-muted: #9fb39a;
+            --menu-line: #2b3d31;
+            --menu-raised: #1d2d23;
+            --menu-raised-hover: #26392d;
+            --menu-veil: rgba(15, 26, 20, 0.93);
+            --menu-veil-soft: rgba(15, 26, 20, 0.6);
+            --menu-tint-default: #3f6b2a;
+        }
+
+        #title-screen,
+        #pre-match,
+        #cup-title-screen {
+            --ink: var(--menu-ink);
+            --muted: var(--menu-muted);
+            --surface: var(--menu-base);
+            --paper: var(--menu-base);
+            --line: var(--menu-line);
+            --raised: var(--menu-raised);
+            --raised-hover: var(--menu-raised-hover);
+        }
+
+        #title-screen,
+        #pre-match {
+            background-color: var(--menu-tint, var(--menu-tint-default));
+            background-image:
+                linear-gradient(0deg, var(--menu-veil) 30%, var(--menu-veil-soft)),
+                url("img/title-crowd.jpg");
+            background-size: cover, auto 130%;
+            background-position: center, var(--menu-pano-x, 0%) center;
+            background-repeat: no-repeat;
+            background-blend-mode: normal, luminosity;
+            transition: background-position 0.6s ease;
+        }
+
+        #title-screen {
+            background-image:
+                linear-gradient(90deg, var(--menu-veil) 25%, var(--menu-veil-soft)),
+                url("img/title-crowd.jpg");
+        }
+
+        #cup-title-screen {
+            background: var(--menu-base);
+        }
+
+        /* pantalla 0: Start es una columna lima de alto completo a la derecha */
+        @media (min-width: 761px) {
+            #title-screen {
+                padding-right: calc(clamp(220px, 24vw, 320px) + 48px);
+            }
+
+            #title-start {
+                position: absolute;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                display: flex;
+                align-items: flex-end;
+                width: clamp(220px, 24vw, 320px);
+                min-width: 0;
+                padding: 48px 40px;
+                font-size: clamp(2.5rem, 5vw, 4rem);
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                text-transform: lowercase;
+            }
+
+            #title-screen-name {
+                font-size: clamp(4rem, 13vw, 12rem);
+            }
+        }
+
+        @media (max-width: 760px) {
+            #title-start {
+                align-self: stretch;
+            }
+        }
+
+        /* elegir la competencia: Story es el único tile pintado de lleno */
+        .wizard-competition-list .wizard-choice.is-featured {
+            background: var(--accent);
+            color: var(--btn-on-accent);
+        }
+
+        /* Story: el próximo partido es una franja sólida con el color del club */
+        #pre-match.is-story-panel .story-next-match {
+            padding: 16px 20px;
+            border-top: 0;
+            background: var(--menu-team, var(--raised));
+        }
+
+        #pre-match.is-story-panel .story-next-match-info {
+            color: var(--menu-team-ink, var(--ink));
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        /* ===== Story con el color del club: todo el panel se tiñe =====
+           --menu-team / --menu-team2 (y sus tintas legibles) los pone motor.js desde la camiseta */
+        #pre-match.is-story-panel {
+            /* Story va siempre en modo noche, aunque el resto esté en día */
+            color-scheme: dark;
+            --menu-ink: #f4efee;
+            --menu-muted: #c9bdb9;
+            --menu-base: color-mix(in srgb, var(--menu-team, #3f6b2a) 20%, #0a0d0b);
+            --menu-raised: color-mix(in srgb, var(--menu-team, #3f6b2a) 28%, #0f1411);
+            --menu-raised-hover: color-mix(in srgb, var(--menu-team, #3f6b2a) 38%, #0f1411);
+            --menu-line: color-mix(in srgb, var(--menu-team, #3f6b2a) 35%, #1c2620);
+            --menu-veil: color-mix(in srgb, var(--menu-base) 92%, transparent);
+            --menu-veil-soft: color-mix(in srgb, var(--menu-base) 60%, transparent);
+            --ink: var(--menu-ink);
+            --muted: var(--menu-muted);
+            --surface: var(--menu-base);
+            --paper: var(--menu-base);
+            --line: var(--menu-line);
+            --raised: var(--menu-raised);
+            --raised-hover: var(--menu-raised-hover);
+            font-weight: 300;
+        }
+
+
+        /* el rótulo de arriba del nombre, como chapa del club */
+        #pre-match.is-story-panel .pre-match-eyebrow {
+            align-self: flex-start;
+            padding: 6px 10px;
+            background: var(--menu-team, var(--accent));
+            color: var(--menu-team-ink, var(--btn-on-accent));
+            font-weight: 400;
+        }
+
+        #pre-match.is-story-panel #pre-match-title {
+            font-weight: 200;
+            letter-spacing: -0.05em;
+        }
+
+        #pre-match.is-story-panel #pre-match-subtitle {
+            color: var(--ink);
+            font-size: 1.15rem;
+            font-weight: 300;
+        }
+
+        /* pestañas: la activa es un bloque sólido del color del club */
+        #pre-match.is-story-panel .wizard-cup-tabs {
+            gap: 4px;
+            border-bottom: 3px solid var(--menu-team, var(--accent));
+        }
+
+        #pre-match.is-story-panel .wizard-cup-tab[aria-selected="true"] {
+            border-bottom-color: transparent;
+            background: var(--menu-team, var(--accent));
+            color: var(--menu-team-ink, var(--btn-on-accent));
+            font-weight: 400;
+        }
+
+        #pre-match.is-story-panel .story-league-tabs {
+            border-bottom-width: 1px;
+        }
+
+        #pre-match.is-story-panel .story-league-tabs .wizard-cup-tab[aria-selected="true"] {
+            background: var(--menu-team2, var(--raised));
+            color: var(--menu-team2-ink, var(--ink));
+        }
+
+        /* tablas: encabezado y fila propia en el color del club */
+        #pre-match.is-story-panel .wizard-cup-table th {
+            background: var(--raised);
+            color: var(--ink);
+            font-weight: 400;
+            letter-spacing: 0.08em;
+        }
+
+        #pre-match.is-story-panel .story-squad-group th {
+            background: transparent;
+            color: var(--menu-team, var(--muted));
+            filter: brightness(1.25);
+        }
+
+        #pre-match.is-story-panel tr.is-story-team td {
+            background: var(--menu-team, var(--accent));
+            color: var(--menu-team-ink, var(--btn-on-accent));
+        }
+
+        #pre-match.is-story-panel tr.is-story-team td:first-child {
+            box-shadow: none;
+        }
+
+        /* calendario: resultados como fichas (ganado en verde de acento, perdido en el segundo color) */
+        #pre-match.is-story-panel .story-calendar-table td[data-result] {
+            font-weight: 200;
+        }
+
+        #pre-match.is-story-panel .story-calendar-table td[data-result="W"] {
+            background: var(--accent);
+            color: var(--btn-on-accent);
+        }
+
+        #pre-match.is-story-panel .story-calendar-table td[data-result="T"] {
+            background: var(--raised-hover);
+        }
+
+        #pre-match.is-story-panel .story-calendar-table td[data-result="L"] {
+            background: var(--menu-team2, var(--raised));
+            color: var(--menu-team2-ink, var(--ink));
+        }
+
+        /* próximo partido: franja grande del club con el botón en verde */
+        #pre-match.is-story-panel .story-next-match {
+            padding: 20px 24px;
+        }
+
+        #pre-match.is-story-panel .story-next-match-info {
+            font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+            font-weight: 200;
+            letter-spacing: -0.01em;
+        }
+
+        #pre-match.is-story-panel .story-next-match .wizard-nav-button {
+            min-height: 56px;
+            padding: 0 28px;
+            text-transform: lowercase;
+            font-size: 1.15rem;
+            font-weight: 200;
+        }
+        /* variante A: pestañas pivot, palabras grandes y finas en minúscula; se deslizan de costado */
+        #pre-match.is-story-panel .story-tabs:not(.story-league-tabs) {
+            gap: clamp(20px, 3vw, 40px);
+            border-bottom: 0;
+        }
+
+        #pre-match.is-story-panel .story-tabs:not(.story-league-tabs) .wizard-cup-tab {
+            padding: 6px 0 10px;
+            border-bottom: 3px solid transparent;
+            background: transparent;
+            color: color-mix(in srgb, var(--ink) 35%, transparent);
+            font-size: clamp(1.9rem, 4.2vw, 3.4rem);
+            font-weight: 200;
+            letter-spacing: -0.04em;
+            text-transform: lowercase;
+        }
+
+        #pre-match.is-story-panel .story-tabs:not(.story-league-tabs) .wizard-cup-tab[aria-selected="true"] {
+            border-bottom-color: var(--menu-team, var(--accent));
+            background: transparent;
+            color: var(--ink);
+            font-weight: 300;
+        }
+
+        #pre-match.is-story-panel .story-next-match .wizard-nav-button,
+        #pre-match.is-story-panel .wizard-nav-button {
+            font-weight: 400;
+        }
+
+        /* Story en noche aunque el tema sea día: los controles con fondo blanco fijo pasan a superficies oscuras
+           (evita letra clara sobre fondo blanco) */
+        #pre-match.is-story-panel .wizard-nav-button:not(.primary),
+        #pre-match.is-story-panel .wizard-choice,
+        #pre-match.is-story-panel .wizard-match-type[aria-pressed="true"]:not(:hover),
+        #pre-match.is-story-panel .wizard-lineup-player,
+        #pre-match.is-story-panel .wizard-formation-selector,
+        #pre-match.is-story-panel .wizard-team-card {
+            background: var(--raised);
+            color: var(--ink);
+        }
+
+        #pre-match.is-story-panel .wizard-choice:hover,
+        #pre-match.is-story-panel .wizard-kit-option:hover,
+        #pre-match.is-story-panel .wizard-nav-button:not(.primary):hover:not(:disabled) {
+            background: var(--raised-hover);
+            color: var(--ink);
+        }
+
+        #pre-match.is-story-panel .wizard-nav-button.primary {
+            background: var(--accent);
+            color: var(--btn-on-accent);
+        }
+
+        /* pestañas de Story siempre alineadas a la izquierda: si quedan centradas y desbordan,
+           la primera se corta y no se puede leer */
+        #pre-match .wizard-cup-tabs.story-tabs {
+            justify-content: flex-start;
+            align-self: stretch;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            margin-left: 0;
+            margin-right: 0;
+            text-align: left;
+        }
+
+        #pre-match .wizard-cup-tabs.story-tabs .wizard-cup-tab:first-child {
+            margin-left: 0;
+        }
+
+        /* tablas de Story: el encabezado de la columna de equipo alineado como los nombres */
+        #pre-match.is-story-panel .wizard-cup-table th:has(+ th),
+        #pre-match.is-story-panel .wizard-cup-table th {
+            text-align: center;
+        }
+
+        #pre-match.is-story-panel .story-group-table th:first-child,
+        #pre-match.is-story-panel .story-league-table th:nth-child(2),
+        #pre-match.is-story-panel .story-calendar-table th:nth-child(3),
+        #pre-match.is-story-panel .story-squad-table th:nth-child(2) {
+            text-align: left;
+        }
+
+        /* la fila propia: la tinta legible le gana a cualquier color heredado */
+        #pre-match.is-story-panel tr.is-story-team td,
+        #pre-match.is-story-panel tr.is-story-team td * {
+            color: var(--menu-team-ink, var(--btn-on-accent)) !important;
+        }
+
+        #pre-match.is-story-panel .story-next-match,
+        #pre-match.is-story-panel .story-next-match-info {
+            color: var(--menu-team-ink, var(--ink));
+        }
+
+        /* grupos: el encabezado es solo el nombre del grupo, a la izquierda */
+        .story-group-table th.story-group-name,
+        #pre-match.is-story-panel .story-group-table th.story-group-name {
+            text-align: left;
+            text-transform: none;
+            font-size: 1rem;
+            letter-spacing: 0;
+        }
+
+        /* Story: flechas finas a los lados de las pestañas (anterior / siguiente) */
+        #pre-match .story-tabs-nav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            margin-bottom: 20px;
+        }
+
+        #pre-match .story-tabs-nav .story-tabs {
+            flex: 1 1 auto;
+            margin-bottom: 0;
+        }
+
+        #pre-match .story-tabs-arrow {
+            flex: 0 0 auto;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 1px solid var(--line);
+            background: transparent;
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 2rem;
+            font-weight: 200;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        #pre-match .story-tabs-arrow:hover:not(:disabled) {
+            border-color: var(--menu-team, var(--accent));
+        }
+
+        #pre-match .story-tabs-arrow:disabled {
+            opacity: 0.25;
+            cursor: default;
+        }
+
+        #pre-match .story-tabs-arrow:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* ===== elegir la competencia (refresh): tiles finos, Story grande en lima, "play" en contorno detrás ===== */
+        #pre-match.is-competition-step {
+            --ink: #e9efe6;
+            --muted: #9fb39a;
+            --menu-veil: rgba(15, 26, 20, 0.95);
+            --menu-veil-soft: rgba(15, 26, 20, 0.6);
+            --menu-tint: #3f6b2a;
+            color: var(--ink);
+        }
+
+        #pre-match.is-competition-step::before {
+            content: "play";
+            position: absolute;
+            top: clamp(20px, 6vh, 60px);
+            left: -0.06em;
+            z-index: -1;
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(179, 211, 52, 0.35);
+            font-size: clamp(140px, 22vw, 300px);
+            font-weight: 200;
+            letter-spacing: -0.06em;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        #pre-match.is-competition-step {
+            isolation: isolate;
+        }
+
+        #pre-match.is-competition-step .wizard-step-heading {
+            font-weight: 200;
+            letter-spacing: -0.04em;
+        }
+
+        #pre-match .wizard-competition-list {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-rows: minmax(150px, auto);
+            gap: 8px;
+        }
+
+        #pre-match .wizard-choice.competition-tile {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 150px;
+            padding: 20px;
+            border: 0;
+            background: rgba(15, 26, 20, 0.8);
+            color: #e9efe6;
+            text-align: left;
+            font-weight: 300;
+        }
+
+        #pre-match .wizard-choice.competition-tile:hover {
+            background: rgba(29, 45, 35, 0.92);
+            color: #e9efe6;
+        }
+
+        #pre-match .competition-tile-label {
+            color: #9fb39a;
+            font-size: 0.75rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        #pre-match .competition-tile-name {
+            font-size: clamp(1.8rem, 3vw, 2.6rem);
+            font-weight: 200;
+            letter-spacing: -0.04em;
+            line-height: 1;
+        }
+
+        #pre-match .competition-tile-text {
+            margin-top: -10px;
+            color: #9fb39a;
+            font-size: 0.95rem;
+        }
+
+        /* con Story y dos modos más, los tiles chicos ocupan el alto completo junto a Story */
+        @media (min-width: 761px) {
+            #pre-match .wizard-choice.competition-tile:not(.is-featured) {
+                grid-row: span 2;
+            }
+        }
+
+        /* Story: la mitad de la grilla, en lima con texto oscuro */
+        #pre-match .wizard-choice.competition-tile.is-featured {
+            grid-column: span 2;
+            grid-row: span 2;
+            padding: 26px;
+            background: var(--accent);
+            color: #0f1a14;
+        }
+
+        #pre-match .wizard-choice.competition-tile.is-featured:hover {
+            background: var(--accent-hover);
+            color: #0f1a14;
+        }
+
+        #pre-match .competition-tile.is-featured .competition-tile-label,
+        #pre-match .competition-tile.is-featured .competition-tile-text {
+            color: #33421a;
+        }
+
+        #pre-match .competition-tile.is-featured .competition-tile-name {
+            font-size: clamp(3rem, 6vw, 4.5rem);
+        }
+
+        @media (max-width: 760px) {
+            #pre-match .wizard-competition-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-auto-rows: minmax(120px, auto);
+                gap: 6px;
+            }
+
+            #pre-match .wizard-choice.competition-tile.is-featured {
+                grid-row: span 1;
+                min-height: 190px;
+            }
+
+            #pre-match .wizard-choice.competition-tile {
+                min-height: 120px;
+                padding: 14px;
+            }
+        }
+
+        /* ===== elegir equipo de Story: noche, letra fina, equipos sin color; el color del club solo como acento en la vista previa ===== */
+        #pre-match.is-story-selection {
+            --menu-tint: #3f6b2a !important;
+            --ink: #e9efe6;
+            --muted: #9fb39a;
+            --raised: rgba(15, 26, 20, 0.8);
+            --raised-hover: rgba(29, 45, 35, 0.92);
+            --line: #2b3d31;
+            --menu-veil: rgba(15, 26, 20, 0.95);
+            --menu-veil-soft: rgba(15, 26, 20, 0.6);
+            color: var(--ink);
+        }
+
+        #pre-match.is-story-selection .wizard-step-heading {
+            font-weight: 200;
+            letter-spacing: -0.04em;
+        }
+
+        #pre-match.is-story-selection .wizard-team-card.wizard-choice {
+            border: 0;
+            background: var(--raised);
+            color: var(--ink);
+            font-weight: 300;
+        }
+
+        #pre-match.is-story-selection .wizard-team-card.wizard-choice:hover {
+            background: var(--raised-hover);
+            color: var(--ink);
+        }
+
+        /* el elegido: superficie un poco más clara y línea lima a la izquierda (sin colores del equipo) */
+        #pre-match.is-story-selection .wizard-team-card.wizard-choice[aria-pressed="true"] {
+            background: var(--raised-hover);
+            color: var(--ink);
+            box-shadow: inset 4px 0 0 var(--accent);
+        }
+
+        #pre-match.is-story-selection .wizard-team-card.is-locked,
+        #pre-match.is-story-selection .wizard-team-card.is-locked:hover {
+            background: rgba(15, 26, 20, 0.45);
+            box-shadow: none;
+        }
+
+        /* vista previa: neutra, con una línea del color del club arriba como único acento */
+        #pre-match.is-story-selection .wizard-cup-preview {
+            border-top: 6px solid var(--menu-team, var(--line));
+            background: rgba(15, 26, 20, 0.92);
+            color: var(--ink);
+        }
+
+        #pre-match.is-story-selection .wizard-cup-preview strong {
+            font-weight: 200;
+            letter-spacing: -0.04em;
+        }
+
+        #pre-match.is-story-selection .wizard-nav-button:not(.primary) {
+            background: var(--raised);
+            color: var(--ink);
+        }
+
+        #pre-match.is-story-selection .wizard-nav-button.primary {
+            background: var(--accent);
+            color: var(--btn-on-accent);
+            font-weight: 300;
+            text-transform: lowercase;
+        }
+
+        #pre-match.is-story-selection .wizard-cup-warning p {
+            color: var(--muted);
+        }
+
+        /* ===== lenguaje único (pantalla 0): columna lima de acción a todo el alto, letra fina, poco texto =====
+           vale para todas las pantallas previas menos el panel de Story, el Vault y Save / Load */
+        #pre-match.has-action-column {
+            --ink: #e9efe6;
+            --muted: #9fb39a;
+            --line: #2b3d31;
+            --raised: rgba(15, 26, 20, 0.8);
+            --raised-hover: rgba(29, 45, 35, 0.92);
+            color: var(--ink);
+            font-weight: 300;
+        }
+
+        #pre-match.has-action-column .pre-match-header,
+        #pre-match.has-action-column .pre-match-progress {
+            display: none;
+        }
+
+        #pre-match.has-action-column .pre-match-header,
+        #pre-match.has-action-column #wizard-step-content,
+        #pre-match.has-action-column .wizard-footer {
+            max-width: 1100px;
+            margin-left: 0;
+        }
+
+        #pre-match.has-action-column .wizard-step-heading {
+            margin: 0 0 clamp(20px, 5vh, 44px);
+            color: var(--ink);
+            font-size: clamp(2.6rem, 6vw, 5.5rem);
+            font-weight: 200;
+            letter-spacing: -0.05em;
+            line-height: 0.95;
+            text-transform: lowercase;
+        }
+
+        #pre-match.has-action-column .wizard-footer {
+            border-top: 0;
+        }
+
+        #pre-match.has-action-column .wizard-nav-button:not(.primary):not(.action-column) {
+            background: transparent;
+            border: 1px solid var(--line);
+            color: var(--ink);
+            font-weight: 300;
+        }
+
+        /* la columna: igual que "start" en la pantalla 0 */
+        #pre-match .action-column {
+            position: fixed;
+            z-index: 6;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-start;
+            width: clamp(220px, 24vw, 320px);
+            min-width: 0;
+            min-height: 0;
+            height: auto;
+            margin: 0;
+            padding: 48px 40px;
+            border: 0;
+            background: var(--accent);
+            color: var(--btn-on-accent);
+            font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+            font-weight: 200;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            text-align: left;
+            text-transform: lowercase;
+            box-shadow: none;
+        }
+
+        #pre-match .action-column:hover:not(:disabled) {
+            background: var(--accent-hover);
+            color: var(--btn-on-accent);
+        }
+
+        #pre-match .action-column:disabled {
+            opacity: 1;
+            background: color-mix(in srgb, var(--accent) 35%, #0f1a14);
+            color: rgba(17, 17, 17, 0.6);
+            cursor: not-allowed;
+        }
+
+        #pre-match.has-action-button {
+            padding-right: calc(clamp(220px, 24vw, 320px) + clamp(24px, 4vw, 64px));
+        }
+
+        /* elegir modo: solo palabras grandes y finas, sin rótulos ni frases; Story es la columna */
+        #pre-match.has-action-column .competition-tile-label,
+        #pre-match.has-action-column .competition-tile-text {
+            display: none;
+        }
+
+        #pre-match.has-action-column .wizard-competition-list {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        #pre-match.has-action-column .wizard-choice.competition-tile:not(.action-column) {
+            min-height: 0;
+            padding: 4px 0;
+            background: transparent;
+            color: var(--ink);
+        }
+
+        #pre-match.has-action-column .wizard-choice.competition-tile:not(.action-column):hover {
+            background: transparent;
+            color: var(--accent);
+        }
+
+        #pre-match.has-action-column .competition-tile:not(.action-column) .competition-tile-name {
+            font-size: clamp(2.4rem, 5vw, 4.2rem);
+        }
+
+        #pre-match .competition-tile.action-column .competition-tile-name {
+            font-size: inherit;
+        }
+
+        #pre-match.has-action-column::before {
+            display: none;
+        }
+
+        /* grillas de equipos (friendly y Story): solo nombres finos, el elegido con línea lima */
+        #pre-match.has-action-column .wizard-team-card.wizard-choice {
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            font-size: 1.15rem;
+            font-weight: 300;
+            text-align: left;
+        }
+
+        #pre-match.has-action-column .wizard-team-card.wizard-choice:hover {
+            background: var(--raised);
+            color: var(--ink);
+        }
+
+        #pre-match.has-action-column .wizard-team-card.wizard-choice[aria-pressed="true"] {
+            background: var(--raised-hover);
+            color: var(--ink);
+            box-shadow: inset 4px 0 0 var(--accent);
+        }
+
+        #pre-match.has-action-column .wizard-cup-preview {
+            border-left: 0;
+            background: transparent;
+        }
+
+        #pre-match.has-action-column .wizard-cup-preview strong {
+            font-size: clamp(2rem, 4vw, 3.4rem);
+            font-weight: 200;
+            letter-spacing: -0.04em;
+        }
+
+        #pre-match.has-action-column .wizard-cup-warning {
+            border-left-color: var(--line);
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        /* mobile: la columna pasa a ser una barra lima abajo, de ancho completo */
+        @media (max-width: 760px) {
+            #pre-match .action-column {
+                top: auto;
+                left: 0;
+                width: auto;
+                height: 72px;
+                align-items: center;
+                padding: 0 20px;
+                font-size: 1.8rem;
+            }
+
+            #pre-match.has-action-button {
+                padding-right: clamp(24px, 8vw, 120px);
+                padding-bottom: 96px;
+            }
+        }
+
+        /* geometría de la columna de acción: le gana a los estilos viejos de cada botón */
+        #pre-match .action-column.action-column {
+            position: fixed !important;
+            top: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-height: none !important;
+            flex-direction: column !important;
+            justify-content: flex-end !important;
+            align-items: flex-start !important;
+        }
+
+        @media (max-width: 760px) {
+            #pre-match .action-column.action-column {
+                top: auto !important;
+                left: 0 !important;
+                height: 72px !important;
+                justify-content: center !important;
+            }
+        }
+
+        /* el panel de Story ya muestra el nombre del club: sin el título "Story" repetido */
+        #pre-match.is-story-panel .wizard-step-heading {
+            display: none;
+        }
+
+        @media (max-width: 760px) {
+            #pre-match .action-column.action-column {
+                min-height: 0 !important;
+                max-height: 72px !important;
+            }
+
+            /* equipos en mobile: dos columnas, sin cortar los nombres a la mitad */
+            #pre-match.has-action-column .wizard-team-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+
+            #pre-match.has-action-column .wizard-team-card.wizard-choice {
+                overflow-wrap: normal;
+                word-break: normal;
+                hyphens: none;
+            }
+
+            /* pantalla 0 en mobile: el mismo botón lima de abajo que el resto */
+            #title-start {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 72px;
+                padding: 0 20px;
+                border: 0;
+                text-align: left;
+                font-size: 1.8rem;
+                font-weight: 200;
+                letter-spacing: -0.03em;
+                text-transform: lowercase;
+            }
+
+            #title-screen {
+                padding-bottom: 96px;
+            }
+        }
+
+        /* Story: los rótulos de grupo del plantel en tinta tenue (un azul oscuro no se leía) */
+        #pre-match.is-story-panel .story-squad-group th {
+            color: var(--muted);
+            filter: none;
+        }
+
+        /* Story mobile: la franja del próximo partido apila texto y botón, sin recortarse */
+        @media (max-width: 760px) {
+            #pre-match.is-story-panel .story-next-match {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                padding: 14px 16px;
+            }
+
+            #pre-match.is-story-panel .story-next-match-info {
+                white-space: normal;
+                font-size: 1.1rem;
+            }
+
+            #pre-match.is-story-panel .story-next-match .wizard-nav-button {
+                width: 100%;
+                min-height: 52px;
+            }
+        }
+
+        /* pantalla 0 con letra fina, igual que el resto */
+        #title-screen-name {
+            font-weight: 200;
+            letter-spacing: -0.06em;
+        }
+
+        #title-start {
+            font-weight: 200;
+        }
+
+        @media (max-width: 760px) {
+            #pre-match.is-story-panel .story-next-match {
+                min-height: 120px;
+                height: auto;
+                position: static;
+            }
+        }
+
+        /* columna de acción deshabilitada (todavía no elegiste): visible, apagada */
+        #pre-match .action-column.is-reserved,
+        #pre-match .action-column:disabled {
+            visibility: visible !important;
+            opacity: 1 !important;
+            background: color-mix(in srgb, var(--accent) 30%, #0f1a14) !important;
+            color: rgba(233, 239, 230, 0.55) !important;
+            cursor: not-allowed;
+        }
+
+    
+        /* Story: fondo negro como el resto; el color del club queda solo como acento */
+        #pre-match.is-story-panel.is-story-panel {
+            --menu-tint: #3f6b2a !important;
+            --menu-base: #0f1a14;
+            --menu-raised: #1d2d23;
+            --menu-raised-hover: #26392d;
+            --menu-line: #2b3d31;
+            --menu-ink: #e9efe6;
+            --menu-muted: #9fae9f;
+        }
+
+        /* controles: mismo lenguaje que la pantalla 0, letra fina y grande, sin negritas */
+        #pre-match .controller-board.controller-board {
+            grid-template-columns: auto repeat(3, minmax(0, 160px));
+            gap: 6px;
+            margin-top: 8px;
+        }
+        #pre-match .controller-head,
+        #pre-match .controller-row-label {
+            font-weight: 300;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
+            text-transform: lowercase;
+            color: var(--muted);
+        }
+        #pre-match .controller-row-label { padding-right: 20px; }
+        #pre-match .controller-cell.controller-cell {
+            height: 96px;
+            border: 1px solid var(--line);
+            background: transparent;
+            font-weight: 200;
+            font-size: 2rem;
+            letter-spacing: -0.03em;
+            text-transform: lowercase;
+        }
+        #pre-match .controller-cell.controller-cell:disabled {
+            border-color: transparent !important;
+            background: transparent !important;
+            opacity: 1;
+        }
+        #pre-match .controller-cell.controller-cell.is-active {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--btn-on-accent, #0f1a14);
+            font-weight: 200;
+        }
+        #pre-match .controller-summary.controller-summary {
+            margin-top: 40px;
+            font-weight: 200;
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            letter-spacing: -0.05em;
+            line-height: 1;
+            text-transform: lowercase;
+        }
+        #pre-match .controller-notice { font-weight: 300; color: var(--muted); }
+        @media (max-width: 760px) {
+            #pre-match .controller-board.controller-board {
+                grid-template-columns: auto repeat(3, minmax(0, 1fr));
+            }
+            #pre-match .controller-cell.controller-cell { height: 72px; font-size: 1.5rem; }
+        }
+</style>
 </head>
 <body>
     <!-- pantalla 0: nombre del juego y Start -->
