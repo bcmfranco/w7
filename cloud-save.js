@@ -7,11 +7,14 @@
     var PUSH_DELAY_MS = 1500;
     var client = null;
     var user = null;
+    // el usuario ya ingresó el código de invitación (tabla enabled_users); sin eso no se sube ni baja nada
+    var enabled = false;
+    var checking = false;
     var pushTimer = null;
     var pendingSnapshot = null;
     var status = "";
 
-    var enabled = !!(config.supabaseUrl && config.supabaseAnonKey && window.supabase && window.supabase.createClient);
+    var configured = !!(config.supabaseUrl && config.supabaseAnonKey && window.supabase && window.supabase.createClient);
 
     function rerenderHomeIfOpen() {
         if (typeof wizardStep !== "undefined" && wizardStep === 0 && typeof renderPreMatchWizard === "function") {
@@ -20,7 +23,7 @@
     }
 
     function push(snapshot) {
-        if (!client || !user || !snapshot) {
+        if (!client || !user || !enabled || !snapshot) {
             return Promise.resolve();
         }
         return client.from(TABLE).upsert({
@@ -54,8 +57,43 @@
         }).then(rerenderHomeIfOpen);
     }
 
+    function checkEnabled() {
+        checking = true;
+        return client.from("enabled_users").select("user_id").eq("user_id", user.id).maybeSingle().then(function(result) {
+            checking = false;
+            enabled = !result.error && !!result.data;
+            if (enabled) {
+                return pullAndMerge();
+            }
+            rerenderHomeIfOpen();
+        });
+    }
+
+    // código de invitación: se valida en Supabase (redeem_invite compara contra un hash; 5 intentos por hora)
+    function redeemInvite(code) {
+        var normalized = String(code || "").trim().normalize("NFC").toLowerCase();
+        if (!normalized) {
+            return;
+        }
+        client.rpc("redeem_invite", { code: normalized }).then(function(result) {
+            var answer = result.error ? "error" : result.data;
+            if (answer === "ok") {
+                enabled = true;
+                status = "";
+                pullAndMerge();
+                return;
+            }
+            status = answer === "locked"
+                ? "Too many tries. Try again in an hour."
+                : answer === "wrong"
+                    ? "Wrong code."
+                    : "Could not check the code. Try again later.";
+            rerenderHomeIfOpen();
+        });
+    }
+
     function init() {
-        if (!enabled) {
+        if (!configured) {
             return;
         }
         client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
@@ -64,8 +102,9 @@
             user = session ? session.user : null;
             if (user && user.id !== previousId) {
                 // fuera del callback: Supabase recomienda no esperar otras llamadas adentro de onAuthStateChange
-                setTimeout(pullAndMerge, 0);
+                setTimeout(checkEnabled, 0);
             } else if (!user && previousId) {
+                enabled = false;
                 rerenderHomeIfOpen();
             }
         });
@@ -84,11 +123,11 @@
 
     window.cloudSave = {
         isEnabled: function() {
-            return enabled;
+            return configured;
         },
         // motor.js avisa cada vez que guarda la Story: se sube con una pequeña espera para juntar cambios
         onStorySaved: function(snapshot) {
-            if (!user) {
+            if (!user || !enabled) {
                 return;
             }
             pendingSnapshot = snapshot;
@@ -99,7 +138,7 @@
             }, PUSH_DELAY_MS);
         },
         renderAccount: function(container) {
-            if (!enabled) {
+            if (!configured) {
                 return;
             }
             var box = document.createElement("div");
@@ -109,6 +148,44 @@
             var button = document.createElement("button");
             button.type = "button";
             button.className = "wizard-choice cloud-account-button";
+            if (user && !enabled) {
+                if (checking) {
+                    return;
+                }
+                text.textContent = "Enter your invite code to save your career online.";
+                var form = document.createElement("form");
+                form.className = "cloud-account-form";
+                var input = document.createElement("input");
+                input.type = "text";
+                input.className = "cloud-account-input";
+                input.autocomplete = "off";
+                input.setAttribute("aria-label", "Invite code");
+                input.placeholder = "Invite code";
+                button.type = "submit";
+                button.textContent = "Unlock";
+                form.addEventListener("submit", function(event) {
+                    event.preventDefault();
+                    redeemInvite(input.value);
+                });
+                var signOutButton = document.createElement("button");
+                signOutButton.type = "button";
+                signOutButton.className = "wizard-choice cloud-account-button";
+                signOutButton.textContent = "Sign out";
+                signOutButton.addEventListener("click", signOut);
+                form.appendChild(input);
+                form.appendChild(button);
+                box.appendChild(text);
+                box.appendChild(form);
+                box.appendChild(signOutButton);
+                if (status) {
+                    var codeNote = document.createElement("p");
+                    codeNote.className = "cloud-account-status";
+                    codeNote.textContent = status;
+                    box.appendChild(codeNote);
+                }
+                container.appendChild(box);
+                return;
+            }
             if (user) {
                 text.textContent = "Career synced · " + (user.email || "Google account");
                 button.textContent = "Sign out";
