@@ -11370,12 +11370,26 @@ function getLastPlayerInFormationRole(team, role) {
             goal(actualAttacker);
             recieverPlayer = kickoffReceiver;
             difference = 1;
-        } else if (difference > 0) {
+        } else if (difference > 2) {
             result.outcome = "Goal";
             result.summary = playerKey(actualAttacker) + " wins the header and scores";
             addMatchStat("shots", actualAttacker);
             goal(actualAttacker);
             recieverPlayer = kickoffReceiver;
+        } else if (difference === 2) {
+            // gana por dos: el cabezazo se va al córner
+            result.outcome = "Corner";
+            setAvailableSetPiece("corner_kick");
+            addMatchStat("corners", getTeamForPlayer(actualAttacker));
+            result.summary = playerKey(actualAttacker) + " wins by two and the header goes out for a corner";
+            recieverPlayer = actualAttacker;
+        } else if (difference === 1) {
+            // gana por uno: cabezazo flojo, la agarra el arquero
+            var crossSaveTeam = getTeamForPlayer(resolvedDefender);
+            result.outcome = "Save";
+            result.summary = playerKey(actualAttacker) + " wins narrowly and the keeper takes the header";
+            addMatchStat("shots", actualAttacker);
+            recieverPlayer = crossSaveTeam && crossSaveTeam.lineup ? crossSaveTeam.lineup[0] || null : null;
         } else if (difference === 0) {
             result.outcome = "Attacking foul";
             result.summary = "Header tied: attacking foul, yellow card for " + playerKey(actualAttacker) + " and the ball goes to " + playerKey(resolvedDefender);
