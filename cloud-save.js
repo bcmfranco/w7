@@ -131,4 +131,6 @@
     };
 
     init();
+    // motor.js dibuja el inicio antes de que cargue este archivo: se vuelve a dibujar para que aparezca la cuenta
+    rerenderHomeIfOpen();
 })();
