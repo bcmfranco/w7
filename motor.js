@@ -5352,10 +5352,23 @@ var cupReturnButton = document.getElementById("cup-return-button");
 cupReturnButton.addEventListener("click", function() {
     if (storyCurrentFixture) {
         returnToStory();
-    } else {
+    } else if (cupCurrentMatch) {
         returnToCupDashboard();
+    } else {
+        returnHomeFromFriendly();
     }
 });
+
+// fin de un amistoso: vuelve a la home recargando la página, así el próximo partido arranca de cero
+// (el tema y el perfil están guardados); la pantalla 0 se saltea
+function returnHomeFromFriendly() {
+    try {
+        window.sessionStorage.setItem("w7.skipTitleScreen", "1");
+    } catch (error) {
+        // sin sessionStorage se vuelve igual, pasando por la pantalla 0
+    }
+    window.location.reload();
+}
 var currentPlayerLabel = document.querySelector("#current-player strong");
 var visualizerContent = document.getElementById("visualizer-content");
 var attackerDieButton = document.getElementById("attacker-die");
@@ -7249,7 +7262,8 @@ defenderDieButton.addEventListener("click", function() {
             );
             settleBallAfterAction("intercept", result);
             if (recieverPlayer === activeAction.defender) {
-                rememberBypassedDribbleOpponent(activeAction.defender, activeAction.attacker);
+                // robar el pase no es superar a nadie: el que intercepta arranca frente a su marca normal
+                clearBypassedDribbleOpponent();
                 resetFatigue();
                 resetBias();
             } else if (recieverPlayer === activeAction.attacker) {
@@ -9257,11 +9271,18 @@ function finishMatch() {
     if (choiceList) {
         choiceList.innerHTML = "";
     }
-    if (cupCurrentMatch) {
-        cupReturnButton.textContent = storyCurrentFixture ? "Back to Story" : "Back to the cup";
-        cupReturnButton.classList.remove("hidden");
-    }
+    // botón de vuelta: a Story (o a la copa) si el partido era de ahí; a la home si era un amistoso
+    cupReturnButton.textContent = storyCurrentFixture
+        ? "Back to Story"
+        : cupCurrentMatch ? "Back to the cup" : "Back to home";
+    cupReturnButton.classList.remove("hidden");
     setMatchFinishedMenu(true);
+    // al terminar se muestran directamente las stats (después de que cierre la jugada en curso)
+    setTimeout(function() {
+        if (matchController.isMatchFinished()) {
+            renderChronicle();
+        }
+    }, 0);
 }
 
 function advanceMatchClock(minutes) {
@@ -9698,7 +9719,8 @@ function showMatchIncident(notices, onComplete) {
     showNextIncident();
 }
 
-function showGoalSnackbar(team, scorer) {
+// extraNotices: avisos que van después del gol y antes del saque (ej. el cambio de la Computadora)
+function showGoalSnackbar(team, scorer, extraNotices) {
     // el número del marcador late una vez
     var goalElement = teamGoalElements[team.id];
     if (goalElement) {
@@ -9711,7 +9733,7 @@ function showGoalSnackbar(team, scorer) {
         detail: scorer ? (scorer.name || playerKey(scorer)) : "Scorer not specified",
         team: team,
         type: "goal"
-    }], function() {
+    }].concat(extraNotices || []), function() {
         renderVisualizer([]);
         if (kickoffReceiver) {
             options(kickoffReceiver);
@@ -10973,8 +10995,23 @@ function goal(teamName) {
             team: scoringTeam.name,
             player: scorer ? playerKey(scorer) : null
         });
-        showGoalSnackbar(scoringTeam, scorer);
+        // el cambio de la Computadora que recibió el gol se hace ya y se avisa después del gol,
+        // antes del saque (no queda pendiente para cuando la pelota ya está en juego)
         executeComputerGoalSubstitution(kickoffTeam);
+        var goalSubstitutionNotices = [];
+        pendingCardIncidents = pendingCardIncidents.filter(function(card) {
+            if (card.type === "s" && card.team === kickoffTeam) {
+                goalSubstitutionNotices.push({
+                    label: "SUBSTITUTION · " + card.team.name,
+                    detail: card.player,
+                    team: card.team,
+                    type: "substitution"
+                });
+                return false;
+            }
+            return true;
+        });
+        showGoalSnackbar(scoringTeam, scorer, goalSubstitutionNotices);
     } else {
         result = "Couldn't find the scorer's team";
     }

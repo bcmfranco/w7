@@ -6089,7 +6089,7 @@
                         </div>
                         <div class="choice-list" id="choice-list"></div>
                         <button type="button" id="cup-return-button" class="wizard-nav-button primary hidden">
-                            Volver a la Copa
+                            Back to home
                         </button>
                         <div id="dice-panel" class="dice-panel hidden">
                             <fieldset class="dice-fieldset">
@@ -6320,6 +6320,18 @@
             var titleScreen = document.getElementById("title-screen");
             var startButton = document.getElementById("title-start");
             if (!titleScreen || !startButton) {
+                return;
+            }
+            // volviendo de un amistoso terminado se va directo a la home
+            var skipTitle = false;
+            try {
+                skipTitle = window.sessionStorage.getItem("w7.skipTitleScreen") === "1";
+                window.sessionStorage.removeItem("w7.skipTitleScreen");
+            } catch (error) {
+                skipTitle = false;
+            }
+            if (skipTitle) {
+                titleScreen.classList.add("hidden");
                 return;
             }
             startButton.focus();
