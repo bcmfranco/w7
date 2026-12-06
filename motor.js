@@ -939,6 +939,7 @@ function createStoryTransferChips(label, options, selectedValue, onPick) {
 }
 
 function renderStoryTransfers(panel) {
+    renderStoryTransferRound(panel);
     var filters = storyTransferFilters;
     var search = document.createElement("input");
     search.type = "search";
@@ -1931,6 +1932,7 @@ function closeStorySeasonLeagues() {
 function onStoryDayStart(day) {
     if (day === STORY_TRANSFER_DAYS[0]) {
         closeStorySeasonLeagues();
+        rollStoryTransferRound();
     } else if (day === STORY_TRANSFER_DAYS[1]) {
         closeStorySeasonLeagues();
         storyNextSeason = buildStorySeason();
@@ -2040,6 +2042,9 @@ function createStoryNextMatchBar() {
             wizardStep = 9;
             renderPreMatchWizard();
         } else if (isMarketDay) {
+            if (storyCurrentDay === STORY_TRANSFER_DAYS[STORY_TRANSFER_DAYS.length - 1]) {
+                autoSignStoryRoundPlayer();
+            }
             fixture.done = true;
             advanceStoryToNextFixtureDay();
             renderPreMatchWizard();
@@ -2468,6 +2473,175 @@ function moveStoryPlayer(playerId, toTeamId) {
     return true;
 }
 
+// ---- ronda de pases de fin de temporada (día 31) ----
+// Todos los clubes en una ronda, en el orden del selector (el último de una liga pegado al primero de la
+// siguiente; el último del todo con el primero). Una tirada de dado (1-6) y una posición al azar para toda
+// la ronda: cada club se lleva al mejor de esa posición del club que tiene N lugares a la derecha.
+// P1 elige a mano del club que le toca; el que tiene N lugares a su izquierda se lleva al mejor de P1.
+// storyTransferRound: { season, die, position, sourceTeamId, options: [ids], userPick, moves: [{ playerId, from, to }] }
+var storyTransferRound = null;
+var STORY_TRANSFER_POSITIONS = ["Q", "D", "M", "A"];
+
+function getStoryTransferRing() {
+    return tournamentTeams.filter(function(team) {
+        return HIDDEN_PICKER_REGIONS.indexOf(team.region) === -1 && team.region !== "especial";
+    }).map(function(team, index) {
+        return { team: team, index: index };
+    }).sort(function(first, second) {
+        var a = teamGridRegionOrder.indexOf(first.team.region);
+        var b = teamGridRegionOrder.indexOf(second.team.region);
+        a = a === -1 ? teamGridRegionOrder.length : a;
+        b = b === -1 ? teamGridRegionOrder.length : b;
+        return a - b || first.index - second.index;
+    }).map(function(entry) {
+        return entry.team;
+    });
+}
+
+// jugadores de una posición en un club, del mejor al peor (a igual energía, el orden del plantel)
+function getStoryPlayersByPosition(team, position) {
+    return team.lineup.concat(team.substitutes).filter(function(player) {
+        return player.position === position;
+    }).map(function(player, index) {
+        return { player: player, index: index };
+    }).sort(function(a, b) {
+        return (getNaturalEnergy(b.player) || 0) - (getNaturalEnergy(a.player) || 0) || a.index - b.index;
+    }).map(function(entry) {
+        return entry.player;
+    });
+}
+
+// tira la ronda: los NPC eligen y se mueven todos a la vez (se elige con los planteles de antes de mover)
+function rollStoryTransferRound() {
+    if (storyTransferRound && storyTransferRound.season === storyCurrentSeason) {
+        return;
+    }
+    captureStoryBaseSquads();
+    var ring = getStoryTransferRing();
+    var die = Math.floor(Math.random() * 6) + 1;
+    var position = STORY_TRANSFER_POSITIONS[Math.floor(Math.random() * STORY_TRANSFER_POSITIONS.length)];
+    var userIndex = ring.findIndex(function(team) {
+        return team.id === storyTeamId;
+    });
+    var picks = [];
+    var options = [];
+    var sourceTeamId = null;
+    ring.forEach(function(team, index) {
+        var source = ring[(index + die) % ring.length];
+        if (source === team) {
+            return;
+        }
+        var candidates = getStoryPlayersByPosition(source, position);
+        if (index === userIndex) {
+            sourceTeamId = source.id;
+            options = candidates.map(function(player) {
+                return player.storyId;
+            });
+            return;
+        }
+        if (candidates[0]) {
+            picks.push({ playerId: candidates[0].storyId, from: source.id, to: team.id });
+        }
+    });
+    picks.forEach(function(pick) {
+        moveStoryPlayer(pick.playerId, pick.to);
+    });
+    storyTransferRound = {
+        season: storyCurrentSeason,
+        die: die,
+        position: position,
+        sourceTeamId: sourceTeamId,
+        options: options,
+        userPick: null,
+        moves: picks
+    };
+}
+
+// P1 se lleva a un jugador del club que le tocó (una sola vez por ronda)
+function signStoryRoundPlayer(playerId) {
+    var round = storyTransferRound;
+    if (!round || round.userPick || round.options.indexOf(playerId) === -1) {
+        return false;
+    }
+    if (!moveStoryPlayer(playerId, storyTeamId)) {
+        return false;
+    }
+    round.userPick = playerId;
+    round.moves.push({ playerId: playerId, from: round.sourceTeamId, to: storyTeamId });
+    return true;
+}
+
+// si P1 no eligió antes de terminar el mercado, se lleva al mejor
+function autoSignStoryRoundPlayer() {
+    var round = storyTransferRound;
+    if (round && round.season === storyCurrentSeason && !round.userPick && round.options.length) {
+        signStoryRoundPlayer(round.options[0]);
+    }
+}
+
+function renderStoryTransferRound(panel) {
+    var round = storyTransferRound;
+    if (!round || round.season !== storyCurrentSeason) {
+        return;
+    }
+    var heading = document.createElement("h3");
+    heading.className = "story-section-heading";
+    heading.textContent = "Transfer round · die " + round.die + " · " + getPositionLabel(round.position);
+    panel.appendChild(heading);
+    var source = getStoryTeam(round.sourceTeamId);
+    var note = document.createElement("p");
+    note.className = "story-league-note";
+    if (round.userPick) {
+        var picked = findStoryPlayer(round.userPick);
+        note.textContent = "You signed " + (picked ? picked.name : "") + " from " + (source ? source.name : "") + ".";
+        panel.appendChild(note);
+    } else if (source && round.options.length) {
+        note.textContent = "Pick one " + getPositionLabel(round.position) + " from " + source.name +
+            " (" + round.die + " clubs to your right). If you don't, you get the best one.";
+        panel.appendChild(note);
+        var list = document.createElement("div");
+        list.className = "story-transfer-filter";
+        round.options.forEach(function(playerId) {
+            var player = findStoryPlayer(playerId);
+            if (!player) {
+                return;
+            }
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "wizard-choice story-transfer-chip";
+            button.textContent = player.name + " · " + getNaturalEnergy(player) + " · " +
+                getStoryTransferPrice(player) + window.storyPlayerPrices.currency;
+            button.addEventListener("click", function() {
+                signStoryRoundPlayer(playerId);
+                renderPreMatchWizard();
+            });
+            list.appendChild(button);
+        });
+        panel.appendChild(list);
+    }
+    // todos los movimientos de la ronda; arriba los que tocan a P1
+    var details = document.createElement("details");
+    details.className = "story-transfer-moves";
+    var summary = document.createElement("summary");
+    summary.textContent = "All moves (" + round.moves.length + ")";
+    details.appendChild(summary);
+    var moves = round.moves.slice().sort(function(a, b) {
+        var aMine = a.to === storyTeamId || a.from === storyTeamId ? 0 : 1;
+        var bMine = b.to === storyTeamId || b.from === storyTeamId ? 0 : 1;
+        return aMine - bMine;
+    });
+    moves.forEach(function(move) {
+        var player = findStoryPlayer(move.playerId);
+        var from = getStoryTeam(move.from);
+        var to = getStoryTeam(move.to);
+        var row = document.createElement("p");
+        row.className = "story-league-note";
+        row.textContent = (player ? player.name : move.playerId) + ": " + (from ? from.name : "") + " → " + (to ? to.name : "");
+        details.appendChild(row);
+    });
+    panel.appendChild(details);
+}
+
 // ---- guardado de la Story: JSON versionado en localStorage (caché offline); cloud-save.js lo sube a Supabase ----
 var STORY_SAVE_KEY = "w7.story";
 var STORY_SAVE_VERSION = 1;
@@ -2498,7 +2672,8 @@ function createStorySnapshot() {
         playerClubs: storyPlayerClubs,
         contract: storyContract,
         contractFired: storyContractFired,
-        contractNotice: storyContractNotice
+        contractNotice: storyContractNotice,
+        transferRound: storyTransferRound
     };
 }
 
@@ -2573,6 +2748,7 @@ function applyStorySnapshot(snapshot) {
     storyContract = snapshot.contract || null;
     storyContractFired = Boolean(snapshot.contractFired);
     storyContractNotice = snapshot.contractNotice || null;
+    storyTransferRound = snapshot.transferRound || null;
     if (!storyContract) {
         signStoryContract(storyTeamId, storyCurrentSeason);
     }
@@ -2846,6 +3022,7 @@ function renderStorySelection(list) {
         } else if (previewTeam) {
             storyTeamId = previewTeam.id;
             storyPlayerClubs = {};
+            storyTransferRound = null;
             applyStoryPlayerClubs();
             signStoryContract(previewTeam.id, 1);
             storyContractNotice = null;
