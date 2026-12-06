@@ -3581,8 +3581,13 @@ function fillCupSlotsRandomly() {
     renderPreMatchWizard();
 }
 
+// equipos especiales (Sega): siguen en teams.js pero por ahora no se muestran en el selector
+var HIDDEN_PICKER_REGIONS = ["especial"];
+
 function renderWizardTeamGrid(list, isSelected, isDisabled, onSelect, pool) {
-    var orderedTeams = (pool || tournamentTeams).map(function(team, index) {
+    var orderedTeams = (pool || tournamentTeams).filter(function(team) {
+        return HIDDEN_PICKER_REGIONS.indexOf(team.region) === -1;
+    }).map(function(team, index) {
         return { team: team, index: index };
     }).sort(function(first, second) {
         var firstRegionIndex = teamGridRegionOrder.indexOf(first.team.region);
@@ -9719,8 +9724,8 @@ function showMatchIncident(notices, onComplete) {
     showNextIncident();
 }
 
-// extraNotices: avisos que van después del gol y antes del saque (ej. el cambio de la Computadora)
-function showGoalSnackbar(team, scorer, extraNotices) {
+// concedingTeam: el que recibió el gol; si es la Computadora puede hacer su cambio antes del saque
+function showGoalSnackbar(team, scorer, concedingTeam) {
     // el número del marcador late una vez
     var goalElement = teamGoalElements[team.id];
     if (goalElement) {
@@ -9733,10 +9738,36 @@ function showGoalSnackbar(team, scorer, extraNotices) {
         detail: scorer ? (scorer.name || playerKey(scorer)) : "Scorer not specified",
         team: team,
         type: "goal"
-    }].concat(extraNotices || []), function() {
-        renderVisualizer([]);
-        if (kickoffReceiver) {
-            options(kickoffReceiver);
+    }], function() {
+        // corre el tiempo de la jugada del gol: si con eso termina el partido o el tiempo, no hay saque
+        // y tampoco cambio
+        flushPendingClock();
+        var notices = [];
+        if (!matchController.isMatchFinished() && !halftimePending) {
+            executeComputerGoalSubstitution(concedingTeam);
+            pendingCardIncidents = pendingCardIncidents.filter(function(card) {
+                if (card.type === "s" && card.team === concedingTeam) {
+                    notices.push({
+                        label: "SUBSTITUTION · " + card.team.name,
+                        detail: card.player,
+                        team: card.team,
+                        type: "substitution"
+                    });
+                    return false;
+                }
+                return true;
+            });
+        }
+        var continueToKickoff = function() {
+            renderVisualizer([]);
+            if (kickoffReceiver) {
+                options(kickoffReceiver);
+            }
+        };
+        if (notices.length) {
+            showMatchIncident(notices, continueToKickoff);
+        } else {
+            continueToKickoff();
         }
     });
 }
@@ -10166,9 +10197,11 @@ if (biasInputControl) {
     });
 }
 
-// si el panel de Stats está abierto, se vuelve a dibujar con los números al día
+// si el panel de Stats está abierto, se vuelve a dibujar con los números al día.
+// Solo el panel de Stats (.stats-group): el resumen del entretiempo también tiene una tabla de stats y
+// no hay que reemplazarlo (eso abría unas stats de más, sin vestuarios, al llegar al 45')
 function refreshStatsPanelIfOpen() {
-    if (document.querySelector("#choice-list .stats-board")) {
+    if (document.querySelector("#choice-list .stats-group .stats-board")) {
         renderChronicle();
     }
 }
@@ -10995,23 +11028,9 @@ function goal(teamName) {
             team: scoringTeam.name,
             player: scorer ? playerKey(scorer) : null
         });
-        // el cambio de la Computadora que recibió el gol se hace ya y se avisa después del gol,
-        // antes del saque (no queda pendiente para cuando la pelota ya está en juego)
-        executeComputerGoalSubstitution(kickoffTeam);
-        var goalSubstitutionNotices = [];
-        pendingCardIncidents = pendingCardIncidents.filter(function(card) {
-            if (card.type === "s" && card.team === kickoffTeam) {
-                goalSubstitutionNotices.push({
-                    label: "SUBSTITUTION · " + card.team.name,
-                    detail: card.player,
-                    team: card.team,
-                    type: "substitution"
-                });
-                return false;
-            }
-            return true;
-        });
-        showGoalSnackbar(scoringTeam, scorer, goalSubstitutionNotices);
+        // el cambio de la Computadora que recibió el gol se decide al cerrar el aviso del gol,
+        // antes del saque (ver showGoalSnackbar)
+        showGoalSnackbar(scoringTeam, scorer, kickoffTeam);
     } else {
         result = "Couldn't find the scorer's team";
     }
