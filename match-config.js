@@ -133,3 +133,49 @@ window.storyQualification = Object.freeze({
         constellationCupSecondRound: Object.freeze([3])
     })
 });
+
+// Mercado de pases: precio de un jugador en Wen (w) según su energía; se duplica con cada punto (ver ENERGIA.md)
+window.storyPlayerPrices = Object.freeze({
+    currency: "w",
+    byEnergy: Object.freeze({ 4: 5, 5: 10, 6: 20, 7: 40, 8: 80, 9: 160 }),
+    // multiplicador por posición (A delantero, Q arquero, M mediocampista, D defensor)
+    byPosition: Object.freeze({ A: 1.15, Q: 1.1, M: 1.05, D: 1 })
+});
+
+// precio de un jugador: energía x posición, redondeado al Wen entero (ej. delantero de 9 = 184w)
+window.getStoryPlayerPrice = function(energy, position) {
+    var prices = window.storyPlayerPrices;
+    var base = prices.byEnergy[energy] || 0;
+    return Math.round(base * (prices.byPosition[position] || 1));
+};
+
+// premios en Wen, de peor a mejor resultado (los partidos no dan Wen, solo las competencias; ver ENERGIA.md)
+window.storyCompetitionPrizes = Object.freeze({
+    // 8.º puesto, 7.º puesto, 6.º puesto, 5.º puesto, 4.º puesto, 3.º puesto, 2.º puesto, Campeón (1.º)
+    league: Object.freeze([0, 0, 20, 20, 50, 50, 50, 100]),
+    // Afuera en cuartos, Afuera en semis, Finalista, Campeón
+    homeCup: Object.freeze([0, 10, 20, 40]),
+    // No clasificó, 4.º de grupo, 3.º de grupo (baja a la Constellation), Afuera en cuartos, Afuera en semis, Finalista, Campeón
+    championsCup: Object.freeze([0, 0, 0, 25, 50, 100, 200]),
+    // No la juega, Afuera en 1.ª ronda, Afuera en cuartos, Afuera en semis, Finalista, Campeón
+    constellationCup: Object.freeze([0, 0, 0, 25, 50, 100])
+});
+
+// Story: contratos del DT. Cada club tiene un nivel de exigencia (por energía promedio de su plantel de base,
+// ver getStoryClubTier en motor.js) con un objetivo a cumplir al menos una vez en las temporadas del contrato.
+window.storyContracts = Object.freeze({
+    seasons: 2,
+    // energía promedio desde la que un club es gigante
+    giantAverageEnergy: 7.15,
+    // por liga: los mejores N que no son gigantes son grandes y los últimos N son chicos
+    bigClubsPerLeague: 2,
+    smallClubsPerLeague: 1,
+    objectives: Object.freeze({
+        giant: "Win the Champions Cup",
+        big: "Win the league",
+        medium: "Finish in the league top 4",
+        small: "Don't finish last in the league"
+    }),
+    // correcciones a mano: { idDelClub: "giant" | "big" | "medium" | "small" }
+    overrides: Object.freeze({})
+});

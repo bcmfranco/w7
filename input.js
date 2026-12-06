@@ -258,7 +258,12 @@
             return;
         }
         var typing = event.target && event.target.matches && event.target.matches("input, textarea, select, [contenteditable=\"true\"]");
-        if (typing && event.key !== "Escape") {
+        // escribiendo: las letras van al campo; ↑ ↓ salen del campo hacia otros botones, Esc lo suelta
+        if (typing && event.key === "Escape") {
+            event.target.blur();
+            return;
+        }
+        if (typing && action !== "up" && action !== "down") {
             return;
         }
         event.preventDefault();

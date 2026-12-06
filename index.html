@@ -6059,6 +6059,14 @@ html:not(.input-nav) .nav-focus { outline: none; }
 #input-hints { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; display: none; justify-content: center; flex-wrap: wrap; gap: 4px 18px; padding: 6px 12px; font-size: 0.8rem; color: var(--ink); background: var(--surface); border-top: 1px solid var(--line); pointer-events: none; }
 html.input-nav #input-hints:not(:empty) { display: flex; }
 #input-hints b { color: var(--accent); font-weight: 700; }
+/* Transfers: buscador de jugadores */
+.story-transfer-search { width: 100%; box-sizing: border-box; margin: 8px 0 12px; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 0; }
+.story-transfer-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.story-transfer-filter-label { flex-basis: 100%; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.story-transfer-chip { width: auto; min-width: 0; padding: 6px 12px; }
+/* Story: contrato del DT (objetivo y temporadas que quedan) */
+.story-contract { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
+.story-contract.is-alert { color: var(--ink); font-weight: 700; border-left: 4px solid var(--accent); padding-left: 8px; }
 </style>
 </head>
 <body>

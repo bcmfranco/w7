@@ -52,3 +52,51 @@ El 4 queda para el motor: un titular lesionado o fuera de su posición juega con
 - Ajuste por liga en `regionOffset`, que se suma a la tabla. Ejemplo: `{ japon: -1 }` baja un
   punto a todos los japoneses, incluidas sus figuras.
 - `min` y `max` acotan el resultado (hoy 4 y 9).
+
+## Precio de los jugadores (Wen)
+
+La moneda del mercado de pases es el **Wen** (`w`). El precio sale solo de la energía y se duplica
+con cada punto. Es una constante única (`window.storyPlayerPrices` en `match-config.js`), no un
+atributo de cada jugador.
+
+| Energía | Precio |
+|---|---|
+| 4 | 5w |
+| 5 | 10w |
+| 6 | 20w |
+| 7 | 40w |
+| 8 | 80w |
+| 9 | 160w |
+
+Al precio por energía se le aplica un multiplicador por posición (`byPosition`, misma constante) y
+se redondea al Wen entero (`window.getStoryPlayerPrice(energía, posición)`):
+
+| Posición | Multiplicador |
+|---|---|
+| Delantero (A) | x1.15 |
+| Arquero (Q) | x1.1 |
+| Mediocampista (M) | x1.05 |
+| Defensor (D) | x1 |
+
+Ejemplo: un delantero de 9 vale 160 x 1.15 = 184w.
+
+## Premios por competencia (Wen)
+
+Los partidos no dan Wen: solo las competencias, según hasta dónde llegó el club. Constante
+`window.storyCompetitionPrizes` en `match-config.js`.
+
+| Liga | 8.º | 7.º | 6.º | 5.º | 4.º | 3.º | 2.º | Campeón |
+|---|---|---|---|---|---|---|---|---|
+| | 0 | 0 | 20 | 20 | 50 | 50 | 50 | 100 |
+
+| Home Cup | Afuera en cuartos | Afuera en semis | Finalista | Campeón |
+|---|---|---|---|---|
+| | 0 | 10 | 20 | 40 |
+
+| Champions Cup | No clasificó | 4.º de grupo | 3.º de grupo (baja a la Constellation) | Afuera en cuartos | Afuera en semis | Finalista | Campeón |
+|---|---|---|---|---|---|---|---|
+| | 0 | 0 | 0 | 25 | 50 | 100 | 200 |
+
+| Constellation Cup | No la juega | Afuera en 1.ª ronda | Afuera en cuartos | Afuera en semis | Finalista | Campeón |
+|---|---|---|---|---|---|---|
+| | 0 | 0 | 0 | 25 | 50 | 100 |

@@ -787,6 +787,18 @@ function renderStoryPanel() {
     panel.className = "wizard-cup-tab-panel";
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", "story-tab-" + storyActiveTab);
+    // contrato del DT arriba de cada pestaña; al cerrarse, el aviso de renovación o despido
+    if (storyContract) {
+        var contractNote = document.createElement("p");
+        contractNote.className = "story-contract";
+        contractNote.textContent = storyContractFired
+            ? "You're fired: the objective wasn't met. Choose a new club."
+            : storyContractNotice === "renewed"
+                ? "Objective met: contract renewed for " + window.storyContracts.seasons + " seasons. You can also change club."
+                : "Contract: " + getStoryContractLabel();
+        contractNote.classList.toggle("is-alert", storyContractFired);
+        panel.appendChild(contractNote);
+    }
     // contenido de cada apartado: por ahora solo My Team tiene algo
     if (storyActiveTab === "my-team") {
         renderStoryMyTeam(panel);
@@ -802,6 +814,8 @@ function renderStoryPanel() {
         appendStoryNextSeasonNote(panel);
         renderKirinBracket(panel, storyNextSeason ? storyNextSeason.letdown : storyLetdownCupRounds,
             storyTeamId, "Constelation Cup");
+    } else if (storyActiveTab === "transfers") {
+        renderStoryTransfers(panel);
     }
     dashboard.appendChild(panel);
     dashboard.appendChild(createStoryNextMatchBar());
@@ -814,6 +828,156 @@ function renderStoryPanel() {
 }
 
 // My Team: la plantilla (titulares y suplentes) y abajo Stats, vacío por ahora
+// Transfers: buscador de jugadores de los otros clubes, con filtros por posición, energía y nombre
+// (el nombre filtra desde la 4.ª letra). Los filtros se recuerdan al cambiar de pestaña.
+var storyTransferFilters = { position: "", energy: 0, name: "" };
+var STORY_TRANSFER_MIN_CHARS = 4;
+var STORY_TRANSFER_MAX_RESULTS = 50;
+var STORY_TRANSFER_ENERGY_STEPS = [0, 4, 5, 6, 7, 8, 9];
+
+function normalizeStorySearch(text) {
+    return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function getStoryTransferPrice(player) {
+    return window.getStoryPlayerPrice(getNaturalEnergy(player), player.position);
+}
+
+// jugadores que cumplen los filtros, del más caro al más barato
+function findStoryTransferPlayers(filters) {
+    var name = normalizeStorySearch(filters.name);
+    var useName = name.length >= STORY_TRANSFER_MIN_CHARS;
+    var results = [];
+    tournamentTeams.forEach(function(team) {
+        if (team.id === storyTeamId || team.region === "especial") {
+            return;
+        }
+        (team.lineup || []).concat(team.substitutes || []).forEach(function(player) {
+            var price = getStoryTransferPrice(player);
+            if ((filters.position && player.position !== filters.position) ||
+                (filters.energy && getNaturalEnergy(player) !== filters.energy) ||
+                (useName && normalizeStorySearch(player.name).indexOf(name) === -1)) {
+                return;
+            }
+            results.push({ player: player, team: team, price: price });
+        });
+    });
+    results.sort(function(a, b) {
+        return b.price - a.price || a.player.name.localeCompare(b.player.name);
+    });
+    return results;
+}
+
+function renderStoryTransferResults(container) {
+    container.textContent = "";
+    var filters = storyTransferFilters;
+    var typed = normalizeStorySearch(filters.name).length;
+    var results = findStoryTransferPlayers(filters);
+    var note = document.createElement("p");
+    note.className = "story-league-note";
+    note.textContent = typed > 0 && typed < STORY_TRANSFER_MIN_CHARS
+        ? "Type at least " + STORY_TRANSFER_MIN_CHARS + " letters to search by name."
+        : results.length + (results.length === 1 ? " player" : " players") +
+            (results.length > STORY_TRANSFER_MAX_RESULTS ? " · showing the first " + STORY_TRANSFER_MAX_RESULTS : "");
+    container.appendChild(note);
+    if (!results.length) {
+        return;
+    }
+    var table = document.createElement("table");
+    table.className = "wizard-cup-table story-squad-table story-transfer-table";
+    var header = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    ["Pos.", "Player", "Club", "Energy", "Price"].forEach(function(label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+    });
+    header.appendChild(headerRow);
+    table.appendChild(header);
+    var body = document.createElement("tbody");
+    results.slice(0, STORY_TRANSFER_MAX_RESULTS).forEach(function(item) {
+        var row = document.createElement("tr");
+        [getPositionLabel(item.player.position), item.player.name, item.team.name,
+            getNaturalEnergy(item.player), item.price + window.storyPlayerPrices.currency].forEach(function(value, columnIndex) {
+            var cell = document.createElement("td");
+            cell.textContent = String(value);
+            if (columnIndex === 1) {
+                cell.className = "wizard-cup-team-name";
+            }
+            row.appendChild(cell);
+        });
+        body.appendChild(row);
+    });
+    table.appendChild(body);
+    container.appendChild(table);
+}
+
+// fila de botones de filtro (se recorren con flechas / cruz como cualquier botón)
+function createStoryTransferChips(label, options, selectedValue, onPick) {
+    var group = document.createElement("div");
+    group.className = "story-transfer-filter";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", label);
+    var title = document.createElement("span");
+    title.className = "story-transfer-filter-label";
+    title.textContent = label;
+    group.appendChild(title);
+    options.forEach(function(option) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "wizard-choice story-transfer-chip";
+        chip.textContent = option.label;
+        chip.setAttribute("aria-pressed", option.value === selectedValue ? "true" : "false");
+        chip.addEventListener("click", function() {
+            onPick(option.value);
+            renderPreMatchWizard();
+        });
+        group.appendChild(chip);
+    });
+    return group;
+}
+
+function renderStoryTransfers(panel) {
+    var filters = storyTransferFilters;
+    var search = document.createElement("input");
+    search.type = "search";
+    search.className = "story-transfer-search";
+    search.placeholder = "Search players by name";
+    search.setAttribute("aria-label", "Search players by name");
+    search.autocomplete = "off";
+    search.value = filters.name;
+    panel.appendChild(search);
+
+    panel.appendChild(createStoryTransferChips("Position",
+        [{ label: "All", value: "" }].concat(["Q", "D", "M", "A"].map(function(code) {
+            return { label: getPositionLabel(code), value: code };
+        })),
+        filters.position,
+        function(value) {
+            filters.position = value;
+        }));
+    panel.appendChild(createStoryTransferChips("Energy",
+        STORY_TRANSFER_ENERGY_STEPS.map(function(step) {
+            return { label: step ? String(step) : "All", value: step };
+        }),
+        filters.energy,
+        function(value) {
+            filters.energy = value;
+        }));
+
+    var results = document.createElement("div");
+    results.className = "story-transfer-results";
+    results.setAttribute("aria-live", "polite");
+    panel.appendChild(results);
+    renderStoryTransferResults(results);
+    // el nombre solo redibuja la lista, así no se pierde el foco del campo
+    search.addEventListener("input", function() {
+        filters.name = search.value;
+        renderStoryTransferResults(results);
+    });
+}
+
 function renderStoryMyTeam(panel) {
     var team = tournamentTeams.find(function(candidate) {
         return candidate.id === storyTeamId;
@@ -1760,6 +1924,7 @@ function closeStorySeasonLeagues() {
         storyLeagueOrders[storyTeam.region] = storyPreviousLeagueOrder.slice();
     }
     storyLeaguesClosedSeason = storyCurrentSeason;
+    evaluateStoryContract(storyPreviousLeagueOrder);
 }
 
 // lo que pasa al llegar a un día: 31 cierre de ligas, 32 sorteo de la temporada siguiente
@@ -1863,10 +2028,18 @@ function createStoryNextMatchBar() {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "wizard-nav-button primary";
-    button.textContent = isMarketDay ? "Continue" : "Next match";
-    button.disabled = !opponent && !picksOpponent && !isMarketDay;
+    // despedido: no hay Continue, solo elegir club nuevo
+    var mustChooseClub = storyContractFired;
+    button.textContent = mustChooseClub ? "Choose a new club" : isMarketDay ? "Continue" : "Next match";
+    button.disabled = !mustChooseClub && !opponent && !picksOpponent && !isMarketDay;
     button.addEventListener("click", function() {
-        if (isMarketDay) {
+        if (mustChooseClub) {
+            storyChangingClub = true;
+            previewTeamId = null;
+            teamGridPage = 0;
+            wizardStep = 9;
+            renderPreMatchWizard();
+        } else if (isMarketDay) {
             fixture.done = true;
             advanceStoryToNextFixtureDay();
             renderPreMatchWizard();
@@ -1880,7 +2053,7 @@ function createStoryNextMatchBar() {
         }
     });
     // mercado de pases: el DT puede irse a otro club (sigue la misma temporada y el mismo día)
-    if (isMarketDay) {
+    if (isMarketDay && !storyContractFired) {
         var changeClubButton = document.createElement("button");
         changeClubButton.type = "button";
         changeClubButton.className = "wizard-nav-button";
@@ -1906,6 +2079,8 @@ function changeStoryClub(teamId) {
     }
     storyTeamId = teamId;
     storyLeagueView = null;
+    signStoryContract(teamId, storyCurrentSeason + 1);
+    storyContractNotice = null;
     if (storyNextSeason) {
         storyNextSeason = buildStorySeason();
     }
@@ -1921,6 +2096,7 @@ function advanceStoryDay() {
     storyCurrentDay++;
     if (storyCurrentDay > STORY_CALENDAR_SLOTS) {
         storyCurrentDay = 1;
+        storyContractNotice = null;
         storyCurrentSeason++;
     }
 }
@@ -2052,6 +2228,246 @@ function returnToStory() {
     leaveStoryMatch();
 }
 
+// ---- contratos del DT: 2 temporadas con un objetivo según el nivel del club ----
+// storyContract: { teamId, tier, startSeason, achieved }. Se evalúa al cerrar cada temporada (día 31).
+// Al terminar: si lo cumplió, renueva solo (y puede irse con Change club); si no, lo echan y tiene que elegir club.
+var storyContract = null;
+var storyContractFired = false;
+// aviso del último cierre de contrato para mostrar en el panel ("renewed" | "fired"), de la temporada en curso
+var storyContractNotice = null;
+var storyClubTiers = null;
+
+function getStoryTeamAverageEnergy(team) {
+    var players = (storyBaseSquads && storyBaseSquads[team.id])
+        ? storyBaseSquads[team.id].lineup.concat(storyBaseSquads[team.id].substitutes)
+        : (team.lineup || []).concat(team.substitutes || []);
+    return players.length ? players.reduce(function(sum, player) {
+        return sum + (getNaturalEnergy(player) || 0);
+    }, 0) / players.length : 0;
+}
+
+// nivel de cada club: gigante por energía promedio; en cada liga, los 2 mejores que no son gigantes son
+// grandes y el último es chico; el resto, medio. A igual promedio decide el orden de teams.js.
+function getStoryClubTier(teamId) {
+    var rules = window.storyContracts;
+    if (rules.overrides[teamId]) {
+        return rules.overrides[teamId];
+    }
+    if (!storyClubTiers) {
+        captureStoryBaseSquads();
+        storyClubTiers = {};
+        getStoryLeagueRegions().forEach(function(region) {
+            var ranked = tournamentTeams.filter(function(team) {
+                return team.region === region;
+            }).map(function(team, index) {
+                return { team: team, average: getStoryTeamAverageEnergy(team), index: index };
+            }).sort(function(a, b) {
+                return b.average - a.average || a.index - b.index;
+            });
+            var bigCount = 0;
+            ranked.forEach(function(item, position) {
+                var tier = "medium";
+                if (item.average >= rules.giantAverageEnergy) {
+                    tier = "giant";
+                } else if (position >= ranked.length - rules.smallClubsPerLeague) {
+                    tier = "small";
+                } else if (bigCount < rules.bigClubsPerLeague) {
+                    tier = "big";
+                    bigCount++;
+                }
+                storyClubTiers[item.team.id] = tier;
+            });
+        });
+    }
+    return storyClubTiers[teamId] || "medium";
+}
+
+function getStoryClubObjective(teamId) {
+    return window.storyContracts.objectives[getStoryClubTier(teamId)];
+}
+
+// contrato nuevo: arranca esta temporada (inicio de la historia) o la próxima (firmado en el mercado)
+function signStoryContract(teamId, startSeason) {
+    storyContract = { teamId: teamId, tier: getStoryClubTier(teamId), startSeason: startSeason, achieved: false };
+    storyContractFired = false;
+}
+
+function getStoryContractSeasonsLeft() {
+    if (!storyContract) {
+        return 0;
+    }
+    var lastSeason = storyContract.startSeason + window.storyContracts.seasons - 1;
+    return Math.max(0, lastSeason - Math.max(storyCurrentSeason, storyContract.startSeason) + 1);
+}
+
+// campeón de la Champions Cup de la temporada (null si la final no se jugó)
+function getStoryChampionsWinner() {
+    var rounds = storyChampionsCup && storyChampionsCup.rounds;
+    var finalRound = rounds && rounds[rounds.length - 1];
+    var finalMatch = finalRound && finalRound.matches && finalRound.matches[0];
+    return finalMatch && finalMatch.result ? finalMatch.result.winnerTeamId || null : null;
+}
+
+// ¿cumplió el objetivo esta temporada? order = tabla final de su liga (ids)
+function isStoryObjectiveMet(tier, teamId, order) {
+    var position = order.indexOf(teamId) + 1;
+    if (tier === "giant") {
+        return getStoryChampionsWinner() === teamId;
+    }
+    if (tier === "big") {
+        return position === 1;
+    }
+    if (tier === "medium") {
+        return position >= 1 && position <= 4;
+    }
+    return position >= 1 && position < order.length;
+}
+
+// cierre de temporada (día 31): anota si cumplió; en la última temporada del contrato renueva o lo echan
+function evaluateStoryContract(order) {
+    storyContractNotice = null;
+    if (!storyContract || storyContract.teamId !== storyTeamId || storyCurrentSeason < storyContract.startSeason) {
+        return;
+    }
+    if (isStoryObjectiveMet(storyContract.tier, storyTeamId, order)) {
+        storyContract.achieved = true;
+    }
+    var lastSeason = storyContract.startSeason + window.storyContracts.seasons - 1;
+    if (storyCurrentSeason < lastSeason) {
+        return;
+    }
+    if (storyContract.achieved) {
+        signStoryContract(storyTeamId, storyCurrentSeason + 1);
+        storyContractNotice = "renewed";
+    } else {
+        storyContractFired = true;
+        storyContractNotice = "fired";
+    }
+}
+
+// texto del contrato: "Win the league · 2 seasons left"
+function getStoryContractLabel() {
+    if (!storyContract) {
+        return "";
+    }
+    var left = getStoryContractSeasonsLeft();
+    return getStoryClubObjective(storyContract.teamId) + " · " + left + (left === 1 ? " season left" : " seasons left") +
+        (storyContract.achieved ? " · objective met" : "");
+}
+
+// ---- pases: club actual de cada jugador sin reescribir teams.js ----
+// teams.js queda como base. La partida guarda solo los jugadores que cambiaron de club
+// (storyPlayerClubs: id del jugador -> id del club donde está esta temporada, sin historial).
+// El id de un jugador es "club de origen/key", porque hay keys repetidas entre clubes.
+var storyPlayerClubs = {};
+// planteles de teams.js tal como vienen (se toman una sola vez, antes de cualquier pase)
+var storyBaseSquads = null;
+
+function captureStoryBaseSquads() {
+    if (storyBaseSquads) {
+        return;
+    }
+    storyBaseSquads = {};
+    tournamentTeams.forEach(function(team) {
+        var lineup = (team.lineup || []).slice();
+        var substitutes = (team.substitutes || []).slice();
+        lineup.concat(substitutes).forEach(function(player) {
+            player.storyId = team.id + "/" + player.key;
+            player.storyOriginTeamId = team.id;
+        });
+        storyBaseSquads[team.id] = { lineup: lineup, substitutes: substitutes };
+    });
+}
+
+function findStoryPlayer(playerId) {
+    captureStoryBaseSquads();
+    var originTeamId = String(playerId).split("/")[0];
+    var base = storyBaseSquads[originTeamId];
+    return base ? base.lineup.concat(base.substitutes).find(function(player) {
+        return player.storyId === playerId;
+    }) || null : null;
+}
+
+// saca a un jugador de su club: si era titular, entra el primer suplente de su misma posición (o el primero)
+function removeStoryPlayerFromTeam(team, player) {
+    var lineupIndex = team.lineup.indexOf(player);
+    if (lineupIndex !== -1) {
+        var replacement = team.substitutes.find(function(candidate) {
+            return candidate.position === player.position;
+        }) || team.substitutes[0] || null;
+        if (replacement) {
+            team.substitutes.splice(team.substitutes.indexOf(replacement), 1);
+            team.lineup[lineupIndex] = replacement;
+        } else {
+            team.lineup.splice(lineupIndex, 1);
+        }
+        return;
+    }
+    var substituteIndex = team.substitutes.indexOf(player);
+    if (substituteIndex !== -1) {
+        team.substitutes.splice(substituteIndex, 1);
+    }
+}
+
+// arma los planteles en memoria: base de teams.js + pases guardados (el que llega va al banco)
+function applyStoryPlayerClubs() {
+    captureStoryBaseSquads();
+    tournamentTeams.forEach(function(team) {
+        var base = storyBaseSquads[team.id];
+        if (base) {
+            team.lineup = base.lineup.slice();
+            team.substitutes = base.substitutes.slice();
+        }
+    });
+    Object.keys(storyPlayerClubs).forEach(function(playerId) {
+        var player = findStoryPlayer(playerId);
+        var fromTeam = player && getStoryTeam(player.storyOriginTeamId);
+        var toTeam = getStoryTeam(storyPlayerClubs[playerId]);
+        if (!player || !fromTeam || !toTeam) {
+            delete storyPlayerClubs[playerId];
+            return;
+        }
+        removeStoryPlayerFromTeam(fromTeam, player);
+        toTeam.substitutes.push(player);
+    });
+}
+
+// fuera de la Story (amistoso) se juega con los planteles originales de teams.js
+function restoreBaseSquads() {
+    if (!storyBaseSquads) {
+        return;
+    }
+    tournamentTeams.forEach(function(team) {
+        var base = storyBaseSquads[team.id];
+        if (base) {
+            team.lineup = base.lineup.slice();
+            team.substitutes = base.substitutes.slice();
+        }
+    });
+}
+
+// un pase: el jugador deja su club actual y entra al banco del nuevo; si vuelve a su club de origen,
+// se borra su entrada del mapa
+function moveStoryPlayer(playerId, toTeamId) {
+    var player = findStoryPlayer(playerId);
+    var toTeam = getStoryTeam(toTeamId);
+    if (!player || !toTeam) {
+        return false;
+    }
+    var currentTeam = getStoryTeam(storyPlayerClubs[playerId] || player.storyOriginTeamId);
+    if (currentTeam === toTeam) {
+        return false;
+    }
+    removeStoryPlayerFromTeam(currentTeam, player);
+    toTeam.substitutes.push(player);
+    if (toTeamId === player.storyOriginTeamId) {
+        delete storyPlayerClubs[playerId];
+    } else {
+        storyPlayerClubs[playerId] = toTeamId;
+    }
+    return true;
+}
+
 // ---- guardado de la Story: JSON versionado en localStorage (caché offline); cloud-save.js lo sube a Supabase ----
 var STORY_SAVE_KEY = "w7.story";
 var STORY_SAVE_VERSION = 1;
@@ -2078,7 +2494,11 @@ function createStorySnapshot() {
         calendar: storyCalendar,
         homeCup: storyHomeCupRounds,
         champions: storyChampionsCup,
-        letdown: storyLetdownCupRounds
+        letdown: storyLetdownCupRounds,
+        playerClubs: storyPlayerClubs,
+        contract: storyContract,
+        contractFired: storyContractFired,
+        contractNotice: storyContractNotice
     };
 }
 
@@ -2147,6 +2567,15 @@ function applyStorySnapshot(snapshot) {
     storyHomeCupRounds = snapshot.homeCup || [];
     storyChampionsCup = snapshot.champions || null;
     storyLetdownCupRounds = snapshot.letdown || [];
+    storyPlayerClubs = Object.assign({}, snapshot.playerClubs || {});
+    applyStoryPlayerClubs();
+    // partidas de antes de los contratos: arranca uno con el club actual desde esta temporada
+    storyContract = snapshot.contract || null;
+    storyContractFired = Boolean(snapshot.contractFired);
+    storyContractNotice = snapshot.contractNotice || null;
+    if (!storyContract) {
+        signStoryContract(storyTeamId, storyCurrentSeason);
+    }
     storyLeagueView = null;
     storyCurrentFixture = null;
     syncStoryCalendar();
@@ -2392,6 +2821,13 @@ function renderStorySelection(list) {
     previewName.textContent = previewTeam ? previewTeam.name : "Pick a team";
     preview.appendChild(previewName);
     preview.appendChild(createTeamEnergy(previewTeam || null));
+    if (previewTeam) {
+        var objective = document.createElement("p");
+        objective.className = "story-contract";
+        objective.textContent = "Objective: " + getStoryClubObjective(previewTeam.id) + " · " +
+            window.storyContracts.seasons + "-season contract";
+        preview.appendChild(objective);
+    }
     var startStoryButton = document.createElement("button");
     startStoryButton.type = "button";
     startStoryButton.className = "wizard-nav-button primary";
@@ -2409,6 +2845,10 @@ function renderStorySelection(list) {
             renderPreMatchWizard();
         } else if (previewTeam) {
             storyTeamId = previewTeam.id;
+            storyPlayerClubs = {};
+            applyStoryPlayerClubs();
+            signStoryContract(previewTeam.id, 1);
+            storyContractNotice = null;
             storyCurrentSeason = 1;
             storyCurrentDay = 1;
             storyLeague = null;
@@ -4577,6 +5017,8 @@ function renderPreMatchWizard() {
 
         var friendlyButton = createCompetitionTile("One match", tournamentConfig.competitions.friendly.name.toLowerCase(), "Two teams, play now.");
         friendlyButton.addEventListener("click", function() {
+            // los pases existen solo dentro de la Story
+            restoreBaseSquads();
             selectedCompetitionId = tournamentConfig.competitions.friendly.id;
             wizardStep = 1;
             renderPreMatchWizard();
