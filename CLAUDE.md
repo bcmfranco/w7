@@ -34,8 +34,9 @@ Vanilla JS, sin build ni dependencias. Se abre `index.html` directo.
 - **Jugadas** (`activeAction`): duelos de dados (energía + dado). `swapRolesToReceiver` invierte roles
   cuando gana el defensor. Las acciones están en `optionCatalog`.
 - **Energía**: un titular lesionado o fuera de su posición natural juega con energía 4 (`syncPositionEnergy`).
-- **Reloj**: cada jugada suma minutos pendientes (`passingTime`) que se aplican cuando la jugada termina
-  (`flushPendingClock`), así el final del tiempo nunca corta una jugada.
+- **Reloj**: cada jugada suma sus 3 minutos al empezar (`passingTime`) y se registra con ese minuto. La
+  última de cada tiempo es la del 42 / 87 (102 / 117 en el alargue): cuando termina, `closePeriodIfOver`
+  lleva el reloj a 45 / 90 y cierra el tiempo sin ofrecer otra jugada.
 - **Crónica** (`chronicle`): goles, tarjetas, lesiones, cambios; de ahí salen stats, expulsiones y lesiones.
 - **Copas**: todos contra todos o eliminación directa, con pantalla 0 (`showCupTitleScreen`, dibujos en
   `CUP_TITLE_ART`) y pantalla de campeón (`showCupChampionScreen`).

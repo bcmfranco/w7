@@ -4051,7 +4051,6 @@ function startCupMatch(match) {
         teamGoals[team.id] = 0;
     });
     gameTime = 0;
-    pendingClockMinutes = 0;
     matchStartPending = true;
     halftimePending = false;
     secondHalfStarted = false;
@@ -6784,6 +6783,10 @@ function syncDiceSides(action) {
 }
 
 function setActiveAction(action) {
+    // la jugada arranca: primero corre el reloj y después se tiran los dados
+    if (action) {
+        passingTime(3);
+    }
     activeAction = action;
     // la flecha del pase desaparece apenas el receptor o su pareja accionan (dribble, intercepción, etc.)
     if (action) {
@@ -8665,6 +8668,18 @@ function beginPassDefense(passReceiver) {
     visualizerActionId = "pass";
     visualizerResultText = null;
     showBallPath(ballState.holder || ballState.locationPlayer, passReceiver);
+
+    // el pase fue la última jugada del tiempo: no queda tiempo para disputarlo
+    if (isPeriodOver()) {
+        recieverPlayer = passReceiver;
+        setBallPossession(passReceiver, "pass", passReceiver);
+        setChoiceListVisible(false);
+        pendingActionTimeout = setTimeout(function() {
+            options(passReceiver);
+        }, ACTION_PAUSE_MS);
+        return;
+    }
+
     var pair = duel(passReceiver);
     if (!pair) {
         renderVisualizer([
@@ -8729,13 +8744,12 @@ function beginPassDefense(passReceiver) {
 }
 
 function options(player) {
-    // terminó la jugada: recién ahora pasa el tiempo que consumió
-    if (!activeAction) {
-        flushPendingClock();
+    // terminó la jugada: si era la última del tiempo, se cierra (con un aviso abierto, al cerrarlo)
+    if (!activeAction && !visualizerSnackbarVisible) {
+        closePeriodIfOver();
     }
     if (matchController.isMatchFinished()) {
-        setChoiceListVisible(false);
-        setDicePanelVisible(false);
+        renderFullTimeSummary();
         return Promise.resolve(null);
     }
 
@@ -10074,10 +10088,10 @@ function finishMatch() {
         : cupCurrentMatch ? "Back to the cup" : "Back to home";
     cupReturnButton.classList.remove("hidden");
     setMatchFinishedMenu(true);
-    // al terminar se muestran directamente las stats (después de que cierre la jugada en curso)
+    // al terminar se muestra el resumen con las stats (después de que cierre la jugada en curso)
     setTimeout(function() {
         if (matchController.isMatchFinished()) {
-            renderChronicle();
+            renderFullTimeSummary();
         }
     }, 0);
 }
@@ -10531,9 +10545,8 @@ function showGoalSnackbar(team, scorer, concedingTeam) {
         team: team,
         type: "goal"
     }], function() {
-        // corre el tiempo de la jugada del gol: si con eso termina el partido o el tiempo, no hay saque
-        // y tampoco cambio
-        flushPendingClock();
+        // si el gol fue en la última jugada del partido o del tiempo, no hay saque y tampoco cambio
+        closePeriodIfOver();
         var notices = [];
         if (!matchController.isMatchFinished() && !halftimePending) {
             executeComputerGoalSubstitution(concedingTeam);
@@ -11143,7 +11156,7 @@ function time() {
     }
 
     showFunctionResult("time", displayTime);
-    if (halftimePending) {
+    if (halftimePending || isPeriodOver()) {
         options(currentSelection.attacker || defaultAttacker);
     }
     return displayTime;
@@ -11477,13 +11490,47 @@ function getInjured(player) {
 // tabla de estadísticas al estilo de los joysticks: local | etiqueta | visitante
 // resumen del entretiempo: marcador, stats, vestuarios de los equipos humanos y arrancar el segundo tiempo
 function renderHalftimeSummary(startButton) {
+    return createPeriodSummary("Half time", "Half time · 45'", startButton);
+}
+
+// resumen del final: igual al del entretiempo, con la crónica y el botón de vuelta
+function renderFullTimeSummary() {
+    var decision = chronicle.find(function(entry) {
+        return entry.type === "shootout_decision";
+    });
+    var returnButton = document.createElement("button");
+    returnButton.type = "button";
+    returnButton.className = "choice-btn is-action";
+    returnButton.textContent = cupReturnButton.textContent;
+    returnButton.addEventListener("click", function() {
+        cupReturnButton.click();
+    });
+    var summary = createPeriodSummary(
+        "Full time",
+        "Full time · " + gameTime + "'" + (decision ? " · " + decision.team + " won on penalties" : ""),
+        returnButton
+    );
+    var logButton = document.createElement("button");
+    logButton.type = "button";
+    logButton.className = "choice-btn";
+    logButton.textContent = "Match log";
+    logButton.addEventListener("click", renderChronicle);
+    summary.appendChild(logButton);
+
+    choiceList.innerHTML = "";
+    choiceList.appendChild(summary);
+    setChoiceListVisible(true);
+    setDicePanelVisible(false);
+}
+
+function createPeriodSummary(label, eyebrowText, startButton) {
     var summary = document.createElement("section");
     summary.className = "halftime-summary";
-    summary.setAttribute("aria-label", "Half time");
+    summary.setAttribute("aria-label", label);
 
     var eyebrow = document.createElement("span");
     eyebrow.className = "halftime-eyebrow";
-    eyebrow.textContent = "Half time · 45'";
+    eyebrow.textContent = eyebrowText;
     summary.appendChild(eyebrow);
 
     var score = document.createElement("div");
@@ -11510,7 +11557,7 @@ function renderHalftimeSummary(startButton) {
         { team: awayTeam, button: lockerAwayButton, controller: selectedTeamIds[1] }
     ].forEach(function(entry) {
         // la computadora hace sus cambios sola: su vestuario no aparece
-        if (!entry.button || matchController.isComputerTeam(entry.team.id, entry.controller)) {
+        if (matchController.isMatchFinished() || !entry.button || matchController.isComputerTeam(entry.team.id, entry.controller)) {
             return;
         }
         var locker = document.createElement("button");
@@ -11929,7 +11976,6 @@ function cabezazo(attacker, defender, attackerDice, defenderDice) {
     if (difference === 0) {
         highlightRecieverPlayer();
     }
-    passingTime(3);
     showFunctionResult("cabezazo", summary);
     return result;
 }
@@ -12086,7 +12132,6 @@ function getLastPlayerInFormationRole(team, role) {
             : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
         highlightPlayerSlots(crossWinners);
         highlightRecieverPlayer();
-        passingTime(3);
         showFunctionResult("cross", result.summary);
         return result;
     }
@@ -12261,7 +12306,6 @@ function dribble(attacker, defender, bias, attackerDice, defenderDice) {
     highlightRecieverPlayer();
     resetBias();
     var outcome = winner;
-    passingTime(3);
     showFunctionResult("dribble", outcome);
     return outcome;
 }
@@ -12374,7 +12418,6 @@ function kickup(attacker, diceRoll) {
     highlightPlayerSlots([advancedPlayer, rivalPlayer]);
     highlightRecieverPlayer();
 
-    passingTime(3);
     showFunctionResult("kickup", result.summary);
     return result;
 }
@@ -12455,7 +12498,6 @@ function goal_kick(attacker, diceRoll) {
     }
 
     highlightRecieverPlayer();
-    passingTime(3);
     showFunctionResult("goal_kick", result.summary);
     return result;
 }
@@ -12485,31 +12527,44 @@ function passingTime(minutes) {
         return gameTime;
     }
 
-    // el reloj no corre en medio de la jugada: los minutos quedan pendientes y se suman
-    // cuando la jugada termina (al volver a mostrar las opciones), así el final del tiempo
-    // nunca corta una jugada a la mitad
-    pendingClockMinutes += minutes;
+    if (shootoutState) {
+        return gameTime;
+    }
+
+    // los minutos se suman al empezar la jugada: lo que pase en ella queda con ese minuto
+    gameTime += minutes;
+    if (clockElement) {
+        clockElement.textContent = gameTime + "'";
+    }
     return gameTime;
 }
 
-var pendingClockMinutes = 0;
+function getPeriodEnd() {
+    if (!secondHalfStarted) {
+        return 45;
+    }
+    if (!extraTimeStarted) {
+        return 90;
+    }
+    return extraTimeSecondHalfStarted ? 120 : 105;
+}
 
-// suma al reloj los minutos de la jugada que acaba de terminar; true si cambió el período
-function flushPendingClock() {
-    if (!pendingClockMinutes) {
-        return false;
+// true si ya se jugó la última jugada del tiempo (la del 42, 87, 102 o 117): otra llegaría al final
+function isPeriodOver() {
+    return !matchStartPending && !halftimePending && !shootoutState &&
+        !matchController.isMatchFinished() && gameTime + 3 >= getPeriodEnd();
+}
+
+// al terminar la última jugada, el reloj pasa a 45, 90, 105 o 120 y se cierra el tiempo
+function closePeriodIfOver() {
+    if (!isPeriodOver()) {
+        return;
     }
-    var minutes = pendingClockMinutes;
-    pendingClockMinutes = 0;
-    if (matchStartPending || halftimePending || matchController.isMatchFinished()) {
-        return false;
-    }
-    var displayTime = advanceMatchClock(minutes);
+    var displayTime = advanceMatchClock(3);
     if (clockElement) {
         clockElement.textContent = displayTime;
     }
     showFunctionResult("passingTime", displayTime);
-    return true;
 }
 
 function pass(attacker) {
@@ -12611,7 +12666,6 @@ function intercept(attacker, defender, defenderDice) {
     if (recieverPlayer === defender) {
         drawFieldArrow(attacker, defender, "steal");
     }
-    passingTime(3);
     showFunctionResult("intercept", result);
     return result;
 }
@@ -12676,7 +12730,6 @@ function shot(attacker, bias, attackerDice, defenderDice) {
     resetBias();
     resetFatigue();
     var outcome = winner + " " + attacker_power + "-" + defender_power;
-    passingTime(3);
     showFunctionResult("shot", outcome);
     return outcome;
 }
@@ -12748,7 +12801,6 @@ function dribbleGoalkeeper(attacker, bias, attackerDice, defenderDice) {
     resetBias();
     resetFatigue();
     var outcome = winner + " " + attacker_power + "-" + defender_power;
-    passingTime(3);
     showFunctionResult("dribble_gk", outcome);
     return outcome;
 }
@@ -12780,7 +12832,6 @@ function free_kick(attacker, attackerDice, fromDefenseLine) {
 
     var result = winner;
     highlightRecieverPlayer();
-    passingTime(3);
     showFunctionResult("free_kick", result);
     return result;
 }
@@ -12812,7 +12863,6 @@ function penalty_kick(attacker, attackerDice) {
         highlightPlayerSlots([attacker]);
     }
     highlightRecieverPlayer();
-    passingTime(3);
     showFunctionResult("penalty_kick", result);
     return result;
 }
@@ -12922,7 +12972,6 @@ function corner_kick(attacker, attackerDice, defenderDice) {
         : (difference < 0 ? [resolvedDefender] : [actualAttacker, resolvedDefender]);
     highlightPlayerSlots(cornerWinners);
     highlightRecieverPlayer();
-    passingTime(3);
     showFunctionResult("corner_kick", result.summary);
     return result;
 }
