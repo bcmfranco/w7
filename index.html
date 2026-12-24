@@ -4852,7 +4852,7 @@
             opacity: 1;
         }
 
-        /* ---- entretiempo: resumen con stats y vestuarios ---- */
+        /* ---- entretiempo y final: resumen con stats (y vestuarios en el entretiempo) ---- */
         .halftime-summary {
             grid-column: 1 / -1;
             display: flex;
@@ -4915,7 +4915,8 @@
 
         /* desktop: el resumen ocupa todo el panel derecho */
         body:has(#choice-list .halftime-summary) #visualizer,
-        body:has(#choice-list .halftime-summary) #mobile-menu-button {
+        body:has(#choice-list .halftime-summary) #mobile-menu-button,
+        body:has(#choice-list .halftime-summary) #cup-return-button {
             display: none;
         }
 
@@ -6384,13 +6385,9 @@ html.input-nav #input-hints:not(:empty) { display: flex; }
                     setDicePanelVisible(true);
                     return;
                 }
-                // partido terminado: volver de stats solo cierra la lista (no hay jugadas)
+                // partido terminado: volver de la crónica muestra de nuevo el resumen del final
                 if (document.body.classList.contains("match-finished")) {
-                    var finishedList = document.getElementById("choice-list");
-                    finishedList.innerHTML = "";
-                    if (typeof setChoiceListVisible === "function") {
-                        setChoiceListVisible(false);
-                    }
+                    renderFullTimeSummary();
                     return;
                 }
                 document.getElementById("options-reset-button").click();
